@@ -1,4 +1,5 @@
 # DETTYCONNECT build roadmap
+
 - [x] Enable Lovable Cloud for account and persisted event foundations.
 - [ ] Build the branded home page, shared navigation, and reusable event cards.
 - [ ] Add public event discovery, event details, December guide, and checkout preview pages.

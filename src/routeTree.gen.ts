@@ -10,33 +10,190 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as OrganizerRouteImport } from './routes/organizer'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as CheckoutOrderIdRouteImport } from './routes/checkout/$orderId'
+import { Route as EventsSlugRouteImport } from './routes/events/$slug'
+import { Route as OrganizerApplyRouteImport } from './routes/organizer/apply'
+import { Route as OrganizerCheckinRouteImport } from './routes/organizer/checkin'
+import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
+import { Route as CheckoutOrderIdVerifyRouteImport } from './routes/checkout/$orderId/verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverRoute = DiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerRoute = OrganizerRouteImport.update({
+  id: '/organizer',
+  path: '/organizer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutOrderIdRoute = CheckoutOrderIdRouteImport.update({
+  id: '/checkout/$orderId',
+  path: '/checkout/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsSlugRoute = EventsSlugRouteImport.update({
+  id: '/events/$slug',
+  path: '/events/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerApplyRoute = OrganizerApplyRouteImport.update({
+  id: '/apply',
+  path: '/apply',
+  getParentRoute: () => OrganizerRoute,
+} as any)
+const OrganizerCheckinRoute = OrganizerCheckinRouteImport.update({
+  id: '/checkin',
+  path: '/checkin',
+  getParentRoute: () => OrganizerRoute,
+} as any)
+const TicketsTicketIdRoute = TicketsTicketIdRouteImport.update({
+  id: '/tickets/$ticketId',
+  path: '/tickets/$ticketId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutOrderIdVerifyRoute = CheckoutOrderIdVerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => CheckoutOrderIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/admin': typeof AdminRoute
+  '/discover': typeof DiscoverRoute
+  '/login': typeof LoginRoute
+  '/organizer': typeof OrganizerRouteWithChildren
+  '/signup': typeof SignupRoute
+  '/checkout/$orderId': typeof CheckoutOrderIdRouteWithChildren
+  '/events/$slug': typeof EventsSlugRoute
+  '/organizer/apply': typeof OrganizerApplyRoute
+  '/organizer/checkin': typeof OrganizerCheckinRoute
+  '/tickets/$ticketId': typeof TicketsTicketIdRoute
+  '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/admin': typeof AdminRoute
+  '/discover': typeof DiscoverRoute
+  '/login': typeof LoginRoute
+  '/organizer': typeof OrganizerRouteWithChildren
+  '/signup': typeof SignupRoute
+  '/checkout/$orderId': typeof CheckoutOrderIdRouteWithChildren
+  '/events/$slug': typeof EventsSlugRoute
+  '/organizer/apply': typeof OrganizerApplyRoute
+  '/organizer/checkin': typeof OrganizerCheckinRoute
+  '/tickets/$ticketId': typeof TicketsTicketIdRoute
+  '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/admin': typeof AdminRoute
+  '/discover': typeof DiscoverRoute
+  '/login': typeof LoginRoute
+  '/organizer': typeof OrganizerRouteWithChildren
+  '/signup': typeof SignupRoute
+  '/checkout/$orderId': typeof CheckoutOrderIdRouteWithChildren
+  '/events/$slug': typeof EventsSlugRoute
+  '/organizer/apply': typeof OrganizerApplyRoute
+  '/organizer/checkin': typeof OrganizerCheckinRoute
+  '/tickets/$ticketId': typeof TicketsTicketIdRoute
+  '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/discover'
+    | '/login'
+    | '/organizer'
+    | '/signup'
+    | '/checkout/$orderId'
+    | '/events/$slug'
+    | '/organizer/apply'
+    | '/organizer/checkin'
+    | '/tickets/$ticketId'
+    | '/checkout/$orderId/verify'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/discover'
+    | '/login'
+    | '/organizer'
+    | '/signup'
+    | '/checkout/$orderId'
+    | '/events/$slug'
+    | '/organizer/apply'
+    | '/organizer/checkin'
+    | '/tickets/$ticketId'
+    | '/checkout/$orderId/verify'
+  id:
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/discover'
+    | '/login'
+    | '/organizer'
+    | '/signup'
+    | '/checkout/$orderId'
+    | '/events/$slug'
+    | '/organizer/apply'
+    | '/organizer/checkin'
+    | '/tickets/$ticketId'
+    | '/checkout/$orderId/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  AdminRoute: typeof AdminRoute
+  DiscoverRoute: typeof DiscoverRoute
+  LoginRoute: typeof LoginRoute
+  OrganizerRoute: typeof OrganizerRouteWithChildren
+  SignupRoute: typeof SignupRoute
+  CheckoutOrderIdRoute: typeof CheckoutOrderIdRouteWithChildren
+  EventsSlugRoute: typeof EventsSlugRoute
+  TicketsTicketIdRoute: typeof TicketsTicketIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +205,130 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer': {
+      id: '/organizer'
+      path: '/organizer'
+      fullPath: '/organizer'
+      preLoaderRoute: typeof OrganizerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout/$orderId': {
+      id: '/checkout/$orderId'
+      path: '/checkout/$orderId'
+      fullPath: '/checkout/$orderId'
+      preLoaderRoute: typeof CheckoutOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/$slug': {
+      id: '/events/$slug'
+      path: '/events/$slug'
+      fullPath: '/events/$slug'
+      preLoaderRoute: typeof EventsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer/apply': {
+      id: '/organizer/apply'
+      path: '/apply'
+      fullPath: '/organizer/apply'
+      preLoaderRoute: typeof OrganizerApplyRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
+    '/organizer/checkin': {
+      id: '/organizer/checkin'
+      path: '/checkin'
+      fullPath: '/organizer/checkin'
+      preLoaderRoute: typeof OrganizerCheckinRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
+    '/tickets/$ticketId': {
+      id: '/tickets/$ticketId'
+      path: '/tickets/$ticketId'
+      fullPath: '/tickets/$ticketId'
+      preLoaderRoute: typeof TicketsTicketIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout/$orderId/verify': {
+      id: '/checkout/$orderId/verify'
+      path: '/verify'
+      fullPath: '/checkout/$orderId/verify'
+      preLoaderRoute: typeof CheckoutOrderIdVerifyRouteImport
+      parentRoute: typeof CheckoutOrderIdRoute
+    }
   }
 }
 
+interface OrganizerRouteChildren {
+  OrganizerApplyRoute: typeof OrganizerApplyRoute
+  OrganizerCheckinRoute: typeof OrganizerCheckinRoute
+}
+
+const OrganizerRouteChildren: OrganizerRouteChildren = {
+  OrganizerApplyRoute: OrganizerApplyRoute,
+  OrganizerCheckinRoute: OrganizerCheckinRoute,
+}
+
+const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
+  OrganizerRouteChildren,
+)
+
+interface CheckoutOrderIdRouteChildren {
+  CheckoutOrderIdVerifyRoute: typeof CheckoutOrderIdVerifyRoute
+}
+
+const CheckoutOrderIdRouteChildren: CheckoutOrderIdRouteChildren = {
+  CheckoutOrderIdVerifyRoute: CheckoutOrderIdVerifyRoute,
+}
+
+const CheckoutOrderIdRouteWithChildren = CheckoutOrderIdRoute._addFileChildren(
+  CheckoutOrderIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
+  AdminRoute: AdminRoute,
+  DiscoverRoute: DiscoverRoute,
+  LoginRoute: LoginRoute,
+  OrganizerRoute: OrganizerRouteWithChildren,
+  SignupRoute: SignupRoute,
+  CheckoutOrderIdRoute: CheckoutOrderIdRouteWithChildren,
+  EventsSlugRoute: EventsSlugRoute,
+  TicketsTicketIdRoute: TicketsTicketIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
