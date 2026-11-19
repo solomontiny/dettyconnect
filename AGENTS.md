@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## DETTYCONNECT product structure
+
+- Keep product pages in TanStack file-based routes, shared marketplace types and account helpers in reusable `src/lib` modules, and visual design tokens in `src/styles.css`; this keeps customer, organizer, and admin surfaces consistent and maintainable.
+- Use Lovable Cloud for app-owned accounts and persisted marketplace records; payment confirmation, ticket issuance, and check-in must remain trusted server-side operations so the interface cannot claim unverified outcomes.
