@@ -1,7 +1,7 @@
 import { Link, useSearch, useNavigate, createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -146,7 +146,7 @@ function EventCard({ event }: { event: Event }) {
   const hasPaidTickets = event.ticket_types.some((t) => t.price_ngn > 0);
 
   return (
-    <Link to={`/events/${event.slug}`} className="group block">
+    <Link to="/events/$slug" params={{ slug: event.slug }} className="group block">
       <Card className="h-full overflow-hidden transition-all hover:shadow-lg">
         <div className="relative aspect-video overflow-hidden bg-muted">
           {event.banner_url ? (
@@ -238,18 +238,18 @@ function DiscoverFiltersPanel({
   onClearFilters: () => void;
   hasActiveFilters: boolean;
 }) {
-  const search = useSearch({ from: "/discover", strict: false });
+  const search = useSearch({ from: "/discover", strict: false }) as DiscoverFilters;
   const navigate = useNavigate();
 
   const updateSearch = (key: string, value: string | undefined) => {
-    const newSearch = { ...search };
+    const newSearch = { ...search } as Record<string, string | undefined>;
     if (value) {
       newSearch[key] = value;
     } else {
       delete newSearch[key];
     }
-    delete newSearch.page;
-    navigate({ search: newSearch });
+    delete newSearch["page"];
+    navigate({ search: newSearch as DiscoverFilters } as any);
   };
 
   return (
@@ -381,7 +381,7 @@ function DiscoverResults({
   totalPages: number;
   isLoading: boolean;
 }) {
-  const search = useSearch({ from: "/discover", strict: false });
+  const search = useSearch({ from: "/discover", strict: false }) as DiscoverFilters;
   const navigate = useNavigate();
 
   if (isLoading) {
@@ -406,7 +406,7 @@ function DiscoverResults({
         <Ticket className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
         <h3 className="text-xl font-semibold mb-2">No events found</h3>
         <p className="text-muted-foreground mb-6">Try adjusting your filters or search terms</p>
-        <Button variant="outline" onClick={() => navigate({ search: {} })} className="gap-2">
+        <Button variant="outline" onClick={() => navigate({ search: {} as DiscoverFilters } as any)} className="gap-2">
           <X className="h-4 w-4" />
           Clear all filters
         </Button>
@@ -428,7 +428,7 @@ function DiscoverResults({
             variant="outline"
             size="sm"
             disabled={page === 1}
-            onClick={() => navigate({ search: { ...search, page: String(page - 1) } })}
+            onClick={() => navigate({ search: { ...search, page: String(page - 1) } as DiscoverFilters } as any)}
           >
             <ChevronDown className="h-4 w-4 rotate-180" />
             Previous
@@ -452,7 +452,8 @@ function DiscoverResults({
 }
 
 function DiscoverPage() {
-  const search = useSearch({ from: "/discover", strict: false });
+  const search = useSearch({ from: "/discover", strict: false }) as DiscoverFilters;
+  const navigate = useNavigate();
 
   const { data: categories, isLoading: categoriesLoading } = useQuery({
     queryKey: ["categories"],
@@ -466,11 +467,11 @@ function DiscoverPage() {
 
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
     queryKey: ["events", search],
-    queryFn: () => getEvents(search),
+    queryFn: () => getEvents({ data: search }),
   });
 
   const hasActiveFilters = Object.keys(search).some(
-    (key) => key !== "page" && key !== "limit" && search[key],
+    (key) => key !== "page" && key !== "limit" && search[key as keyof DiscoverFilters],
   );
 
   return (
@@ -485,7 +486,7 @@ function DiscoverPage() {
           <DiscoverFiltersPanel
             categories={categories ?? []}
             cities={cities ?? []}
-            onClearFilters={() => navigate({ search: {} })}
+            onClearFilters={() => navigate({ search: {} as DiscoverFilters })}
             hasActiveFilters={hasActiveFilters}
           />
         </aside>

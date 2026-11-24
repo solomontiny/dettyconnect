@@ -20,6 +20,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import { requireAuth, assertAuthorized, type AuthContext } from "@/lib/authz";
 
 export const applyOrganizer = createServerFn({ method: "POST" })
   .validator(
@@ -27,8 +28,10 @@ export const applyOrganizer = createServerFn({ method: "POST" })
       data,
   )
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
+    const userId = context!.userId;
 
     const { data: existing } = await supabase
       .from("organizers")

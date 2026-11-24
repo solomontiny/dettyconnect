@@ -22,6 +22,8 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import { validateTicket } from "@/routes/api/-validate-ticket";
+import { requireOrganizer, assertAuthorized, getOrganizerId, type AuthContext } from "@/lib/authz";
 
 interface OrganizerEvent {
   id: string;
@@ -32,21 +34,16 @@ interface OrganizerEvent {
 export const getOrganizerEventsForCheckin = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireOrganizer(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
-    const { data: organizer } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
-
-    if (!organizer) throw new Error("Not an organizer");
+    const organizerId = await getOrganizerId(context!.userId);
+    if (!organizerId) throw new Error("Not an organizer");
 
     const { data, error } = await supabase
       .from("events")
       .select("id, name, status")
-      .eq("organizer_id", organizer.id)
+      .eq("organizer_id", organizerId)
       .in("status", ["published", "cancelled"])
       .order("starts_at", { ascending: true });
 
@@ -56,7 +53,7 @@ export const getOrganizerEventsForCheckin = createServerFn({ method: "GET" })
 
 interface CheckinResult {
   valid: boolean;
-  status: "valid" | "already_used" | "invalid" | "wrong_event";
+  status: "valid" | "already_used" | "invalid" | "wrong_event" | "unauthorized";
   ticket?: {
     id: string;
     ticket_number: string;
@@ -99,27 +96,17 @@ function CheckinPage() {
     }
   };
 
-  const handleScan = async (scannedTicketNumber: string, scannedEventId: string) => {
+  const handleValidate = async (scannedTicketNumber: string, scannedEventId: string) => {
     if (!selectedEventId || selectedEventId !== scannedEventId) {
       toast.error("Scanned ticket is for a different event");
       return;
     }
 
     try {
-      const checkinApiKey = import.meta.env.VITE_CHECKIN_API_KEY || "";
-      const response = await fetch("/api/validate-ticket", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${checkinApiKey}`,
-        },
-        body: JSON.stringify({
-          ticketNumber: scannedTicketNumber,
-          eventId: scannedEventId,
-        }),
+      const result = await validateTicket({
+        ticketNumber: scannedTicketNumber,
+        eventId: scannedEventId,
       });
-
-      const result = await response.json();
       setScanResult(result);
 
       if (result.valid) {
@@ -140,20 +127,10 @@ function CheckinPage() {
     }
 
     try {
-      const checkinApiKey = import.meta.env.VITE_CHECKIN_API_KEY || "";
-      const response = await fetch("/api/validate-ticket", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${checkinApiKey}`,
-        },
-        body: JSON.stringify({
-          ticketNumber: ticketNumber.trim(),
-          eventId: selectedEventId,
-        }),
+      const result = await validateTicket({
+        ticketNumber: ticketNumber.trim(),
+        eventId: selectedEventId,
       });
-
-      const result = await response.json();
       setScanResult(result);
 
       if (result.valid) {
@@ -166,6 +143,14 @@ function CheckinPage() {
       toast.error("Validation failed");
       console.error(err);
     }
+  };
+
+  const stopScanner = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setIsScanning(false);
   };
 
   useEffect(() => {
@@ -197,6 +182,11 @@ function CheckinPage() {
       color: "bg-amber-500/10 text-amber-500 border-amber-500/20",
       icon: <AlertCircle className="h-5 w-5" />,
       label: "Wrong Event",
+    },
+    unauthorized: {
+      color: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+      icon: <AlertCircle className="h-5 w-5" />,
+      label: "Unauthorized",
     },
   };
 

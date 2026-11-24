@@ -45,6 +45,14 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import {
+  requireOrganizer,
+  requireOrganizerOwnership,
+  assertAuthorized,
+  getOrganizerId,
+  getEventOrganizerId,
+  type AuthContext,
+} from "@/lib/authz";
 
 interface OrganizerEvent {
   id: string;
@@ -81,16 +89,11 @@ interface OrganizerEvent {
 export const getOrganizerEvents = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireOrganizer(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
-    const { data: organizer } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
-
-    if (!organizer) throw new Error("Not an organizer");
+    const organizerId = await getOrganizerId(context!.userId);
+    if (!organizerId) throw new Error("Not an organizer");
 
     const { data: events, error } = await supabase
       .from("events")
@@ -102,7 +105,7 @@ export const getOrganizerEvents = createServerFn({ method: "GET" })
         tickets (id)
       `,
       )
-      .eq("organizer_id", organizer.id)
+      .eq("organizer_id", organizerId)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -130,21 +133,16 @@ export const getOrganizerEvents = createServerFn({ method: "GET" })
 export const getOrganizerStats = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireOrganizer(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
-    const { data: organizer } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
-
-    if (!organizer) throw new Error("Not an organizer");
+    const organizerId = await getOrganizerId(context!.userId);
+    if (!organizerId) throw new Error("Not an organizer");
 
     const { data: events } = await supabase
       .from("events")
       .select("id, status, tickets (id), orders (amount_ngn, payment_status)")
-      .eq("organizer_id", organizer.id);
+      .eq("organizer_id", organizerId);
 
     const totalEvents = events?.length ?? 0;
     const publishedEvents = events?.filter((e) => e.status === "published").length ?? 0;
@@ -165,16 +163,11 @@ export const getOrganizerStats = createServerFn({ method: "GET" })
 export const createEvent = createServerFn({ method: "POST" })
   .validator((data: Record<string, unknown>) => data)
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireOrganizer(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
-    const { data: organizer } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
-
-    if (!organizer) throw new Error("Not an organizer");
+    const organizerId = await getOrganizerId(context!.userId);
+    if (!organizerId) throw new Error("Not an organizer");
 
     const slug =
       data.name
@@ -187,7 +180,7 @@ export const createEvent = createServerFn({ method: "POST" })
     const { data: event, error } = await supabase
       .from("events")
       .insert({
-        organizer_id: organizer.id,
+        organizer_id: organizerId,
         name: data.name,
         slug,
         description: data.description,
@@ -210,10 +203,13 @@ export const createEvent = createServerFn({ method: "POST" })
 export const updateEvent = createServerFn({ method: "POST" })
   .validator((data: Record<string, unknown>) => data)
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireOrganizer(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     const { id, ...updates } = data;
+
+    const ownershipResult = await requireOrganizerOwnership(context as AuthContext | undefined, id);
+    assertAuthorized(ownershipResult);
 
     const { data: event, error } = await supabase
       .from("events")
@@ -229,8 +225,14 @@ export const updateEvent = createServerFn({ method: "POST" })
 export const deleteEvent = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireOrganizer(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
+    const ownershipResult = await requireOrganizerOwnership(
+      context as AuthContext | undefined,
+      data.id,
+    );
+    assertAuthorized(ownershipResult);
 
     const { error } = await supabase.from("events").delete().eq("id", data.id);
 

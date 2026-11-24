@@ -44,6 +44,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import { requireAdmin, assertAuthorized, type AuthContext } from "@/lib/authz";
 
 interface AdminUser {
   id: string;
@@ -81,8 +82,8 @@ interface AdminOrder {
 export const getAdminStats = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAdmin(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     const [
       { count: totalUsers },
@@ -108,7 +109,10 @@ export const getAdminStats = createServerFn({ method: "GET" })
 
 export const getAdminUsers = createServerFn({ method: "GET" })
   .validator((search: { q?: string; role?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ search }) => {
+  .handler(async ({ search, context }) => {
+    const authResult = await requireAdmin(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
     const { q, role, page = "1", limit = "20" } = search;
     const pageNum = parseInt(page, 10);
     const limitNum = parseInt(limit, 10);
@@ -166,7 +170,10 @@ export const getAdminUsers = createServerFn({ method: "GET" })
 
 export const getAdminEvents = createServerFn({ method: "GET" })
   .validator((search: { q?: string; status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ search }) => {
+  .handler(async ({ search, context }) => {
+    const authResult = await requireAdmin(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
     const { q, status, page = "1", limit = "20" } = search;
     const pageNum = parseInt(page, 10);
     const limitNum = parseInt(limit, 10);
@@ -207,7 +214,10 @@ export const getAdminEvents = createServerFn({ method: "GET" })
 
 export const getAdminOrders = createServerFn({ method: "GET" })
   .validator((search: { status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ search }) => {
+  .handler(async ({ search, context }) => {
+    const authResult = await requireAdmin(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
     const { status, page = "1", limit = "20" } = search;
     const pageNum = parseInt(page, 10);
     const limitNum = parseInt(limit, 10);
@@ -246,14 +256,8 @@ export const getAdminOrders = createServerFn({ method: "GET" })
 export const updateUserRole = createServerFn({ method: "POST" })
   .validator((data: { userId: string; role: string; action: "add" | "remove" }) => data)
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
-
-    const { data: adminRoles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-    if (!adminRoles?.some((r) => r.role === "admin")) throw new Error("Forbidden");
+    const authResult = await requireAdmin(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     if (data.action === "add") {
       const { error } = await supabase
@@ -276,14 +280,8 @@ export const updateUserRole = createServerFn({ method: "POST" })
 export const updateEventStatus = createServerFn({ method: "POST" })
   .validator((data: { eventId: string; status: string }) => data)
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
-
-    const { data: adminRoles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-    if (!adminRoles?.some((r) => r.role === "admin")) throw new Error("Forbidden");
+    const authResult = await requireAdmin(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     const { error } = await supabase
       .from("events")

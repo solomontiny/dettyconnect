@@ -15,6 +15,7 @@ import {
   Heart,
   Loader2,
   Users,
+  ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -22,8 +23,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { requireAuth, assertAuthorized, type AuthContext } from "@/lib/authz";
 
 interface Event {
   id: string;
@@ -45,6 +47,8 @@ interface Event {
     name: string;
     price_ngn: number;
     total_quantity: number;
+    reserved_quantity: number;
+    sold_quantity: number;
     max_per_customer: number;
     sales_start_at: string | null;
     sales_end_at: string | null;
@@ -65,7 +69,7 @@ export const getEventBySlug = createServerFn({ method: "GET" })
       .select(
         `
         *,
-        ticket_types (id, name, price_ngn, total_quantity, max_per_customer, sales_start_at, sales_end_at),
+        ticket_types (id, name, price_ngn, total_quantity, reserved_quantity, sold_quantity, max_per_customer, sales_start_at, sales_end_at),
         organizers (business_name, contact_email, phone, verification_status)
       `,
       )
@@ -79,64 +83,42 @@ export const getEventBySlug = createServerFn({ method: "GET" })
 export const createOrder = createServerFn({ method: "POST" })
   .validator((data: { eventId: string; ticketTypeId: string; quantity: number }) => data)
   .handler(async ({ data, context }) => {
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
     const { eventId, ticketTypeId, quantity } = data;
-    const userId = context?.userId;
+    const userId = context!.userId;
 
-    if (!userId) {
-      throw new Error("Authentication required");
-    }
+    // Atomic order creation with inventory reservation via database RPC
+    const { data: rpcResult, error: rpcError } = await supabase.rpc("create_order_with_inventory", {
+      p_user_id: userId,
+      p_event_id: eventId,
+      p_ticket_type_id: ticketTypeId,
+      p_quantity: quantity,
+    });
 
-    const { data: ticketType, error: ttError } = await supabase
-      .from("ticket_types")
-      .select("*")
-      .eq("id", ticketTypeId)
-      .single();
-
-    if (ttError || !ticketType) {
-      throw new Error("Ticket type not found");
-    }
-
-    if (quantity > ticketType.max_per_customer) {
-      throw new Error(`Maximum ${ticketType.max_per_customer} tickets per customer`);
-    }
-
-    if (ticketType.total_quantity < quantity) {
-      throw new Error("Not enough tickets available");
-    }
-
-    const amount = ticketType.price_ngn * quantity;
-    const transactionRef = `DC-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        user_id: userId,
-        event_id: eventId,
-        quantity,
-        amount_ngn: amount,
-        transaction_reference: transactionRef,
-        payment_status: "pending",
-      })
-      .select()
-      .single();
-
-    if (orderError || !order) {
+    if (rpcError) {
+      console.error("[createOrder] RPC error:", rpcError);
       throw new Error("Failed to create order");
     }
 
-    const { error: itemError } = await supabase.from("order_items").insert({
-      order_id: order.id,
-      ticket_type_id: ticketTypeId,
-      quantity,
-      unit_price_ngn: ticketType.price_ngn,
-    });
+    const result = rpcResult as {
+      success: boolean;
+      message?: string;
+      order_id?: string;
+      transaction_reference?: string;
+      amount?: number;
+    };
 
-    if (itemError) {
-      await supabase.from("orders").delete().eq("id", order.id);
-      throw new Error("Failed to create order items");
+    if (!result.success) {
+      throw new Error(result.message || "Failed to create order");
     }
 
-    return { orderId: order.id, transactionReference: transactionRef, amount };
+    return {
+      orderId: result.order_id,
+      transactionReference: result.transaction_reference,
+      amount: result.amount,
+    };
   });
 
 function TicketSelector({
@@ -163,7 +145,8 @@ function TicketSelector({
     const salesEnd = t.sales_end_at ? new Date(t.sales_end_at) : null;
     if (salesStart && salesStart > now) return false;
     if (salesEnd && salesEnd < now) return false;
-    return t.total_quantity > 0;
+    const available = t.total_quantity - t.reserved_quantity - t.sold_quantity;
+    return available > 0;
   });
 
   if (availableTickets.length === 0) {
@@ -215,7 +198,8 @@ function TicketSelector({
                   <p className="font-medium">{ticket.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {ticket.price_ngn === 0 ? "Free" : `₦${ticket.price_ngn.toLocaleString()}`}
-                    {ticket.total_quantity > 0 && ` • ${ticket.total_quantity} left`}
+                    {ticket.total_quantity > 0 &&
+                      ` • ${ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity} left`}
                   </p>
                 </div>
               </div>
@@ -252,7 +236,8 @@ function TicketSelector({
                   }}
                   disabled={
                     (quantities[ticket.id] || 1) >= ticket.max_per_customer ||
-                    (quantities[ticket.id] || 1) >= ticket.total_quantity
+                    (quantities[ticket.id] || 1) >=
+                      ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity
                   }
                 >
                   <svg

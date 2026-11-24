@@ -32,9 +32,13 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
   };
 }
 
-function createSupabaseAdminClient() {
-  const SUPABASE_URL = process.env["SUPABASE_URL"];
-  const SUPABASE_SERVICE_ROLE_KEY = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+function createSupabaseAdminClient(env?: {
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+}): ReturnType<typeof createClient<Database>> {
+  const SUPABASE_URL = env?.SUPABASE_URL ?? process.env["SUPABASE_URL"];
+  const SUPABASE_SERVICE_ROLE_KEY =
+    env?.SUPABASE_SERVICE_ROLE_KEY ?? process.env["SUPABASE_SERVICE_ROLE_KEY"];
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     const missing = [
@@ -59,14 +63,26 @@ function createSupabaseAdminClient() {
 }
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseAdminClient> | undefined;
+let _supabaseAdminEnv: { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string } | undefined;
 
 // Server-side Supabase client with service role - bypasses RLS
-// SECURITY: Only use this for trusted server-side operations, never expose to client code
+// SECURITY: Only use for trusted server-side operations, never expose to client code
 // Load inside server handlers: const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 // Top-level import is safe only in other .server.ts modules - route files and *.functions.ts ship to the client bundle.
 export const supabaseAdmin = new Proxy({} as ReturnType<typeof createSupabaseAdminClient>, {
   get(_, prop, receiver) {
-    if (!_supabaseAdmin) _supabaseAdmin = createSupabaseAdminClient();
+    if (!_supabaseAdmin || _supabaseAdminEnv === undefined) {
+      _supabaseAdmin = createSupabaseAdminClient();
+      _supabaseAdminEnv = {};
+    }
     return Reflect.get(_supabaseAdmin, prop, receiver);
   },
 });
+
+// Create admin client with explicit Cloudflare env bindings
+export function createSupabaseAdminClientWithEnv(env: {
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+}) {
+  return createSupabaseAdminClient(env);
+}

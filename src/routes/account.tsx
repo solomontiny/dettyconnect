@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { requireAuth, assertAuthorized, getUserRoles, type AuthContext } from "@/lib/authz";
 
 interface TicketWithEvent {
   id: string;
@@ -72,8 +73,8 @@ interface OrderWithItems {
 export const getUserTickets = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     const { data, error } = await supabase
       .from("tickets")
@@ -84,7 +85,7 @@ export const getUserTickets = createServerFn({ method: "GET" })
         ticket_types (name, price_ngn)
       `,
       )
-      .eq("user_id", userId)
+      .eq("user_id", context!.userId)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -94,8 +95,8 @@ export const getUserTickets = createServerFn({ method: "GET" })
 export const getUserOrders = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     const { data, error } = await supabase
       .from("orders")
@@ -106,7 +107,7 @@ export const getUserOrders = createServerFn({ method: "GET" })
         order_items (quantity, unit_price_ngn, ticket_types (name))
       `,
       )
-      .eq("user_id", userId)
+      .eq("user_id", context!.userId)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -116,20 +117,22 @@ export const getUserOrders = createServerFn({ method: "GET" })
 export const getUserProfile = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("*")
-      .eq("id", userId)
+      .eq("id", context!.userId)
       .single();
 
     if (profileError) throw profileError;
 
-    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+    const roles = await getUserRoles(context!.userId);
+    const claims = (context as AuthContext | undefined)?.claims ?? {};
+    const email = claims["email"] as string | undefined;
 
-    return { profile, roles: roles?.map((r) => r.role) ?? [] };
+    return { profile, roles, email };
   });
 
 function AccountPage() {
@@ -170,22 +173,10 @@ function AccountPage() {
 
   const profile = profileData?.profile;
   const roles = profileData?.roles ?? [];
+  const email = profileData?.email;
 
   const upcomingTickets = tickets?.filter((t) => new Date(t.events.starts_at) > new Date()) ?? [];
   const pastTickets = tickets?.filter((t) => new Date(t.events.starts_at) <= new Date()) ?? [];
-
-  const getStatusBadge = (status: string) => {
-    const config: Record<
-      string,
-      { variant: "default" | "secondary" | "destructive" | "outline"; label: string }
-    > = {
-      valid: { variant: "default", label: "Valid" },
-      used: { variant: "secondary", label: "Used" },
-      cancelled: { variant: "destructive", label: "Cancelled" },
-      pending_payment: { variant: "outline", label: "Pending Payment" },
-    };
-    return config[status] ?? { variant: "outline", label: status };
-  };
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
@@ -206,7 +197,7 @@ function AccountPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-lg">{profile?.full_name || "User"}</p>
-                  <p className="text-sm text-muted-foreground">{profile?.email || "No email"}</p>
+                  <p className="text-sm text-muted-foreground">{email || "No email"}</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-1">
                   {roles.map((role) => (
@@ -230,28 +221,15 @@ function AccountPage() {
           <nav className="mt-6 space-y-1" aria-label="Account navigation">
             <Link
               to="/account"
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent",
-                )
-              }
+              className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-primary text-primary-foreground"
             >
               <Ticket className="h-4 w-4" />
               My Tickets
             </Link>
             <Link
-              to="/account/orders"
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent",
-                )
-              }
+              to="/tickets/$ticketId"
+              params={{ ticketId: "00000000-0000-0000-0000-000000000000" }}
+              className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
             >
               <TicketCheck className="h-4 w-4" />
               Order History
@@ -259,14 +237,7 @@ function AccountPage() {
             {roles.includes("organizer") && (
               <Link
                 to="/organizer"
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent",
-                  )
-                }
+                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
               >
                 <Calendar className="h-4 w-4" />
                 Organizer Dashboard
@@ -275,14 +246,7 @@ function AccountPage() {
             {roles.includes("admin") && (
               <Link
                 to="/admin"
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent",
-                  )
-                }
+                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -377,6 +341,19 @@ function AccountPage() {
   );
 }
 
+function getStatusBadge(status: string) {
+  const config: Record<
+    string,
+    { variant: "default" | "secondary" | "destructive" | "outline"; label: string }
+  > = {
+    valid: { variant: "default", label: "Valid" },
+    used: { variant: "secondary", label: "Used" },
+    cancelled: { variant: "destructive", label: "Cancelled" },
+    pending_payment: { variant: "outline", label: "Pending Payment" },
+  };
+  return config[status] ?? { variant: "outline", label: status };
+}
+
 function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
   const event = ticket.events;
   const ticketType = ticket.ticket_types;
@@ -384,7 +361,7 @@ function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
   const statusConfig = getStatusBadge(ticket.status);
 
   return (
-    <Link to={`/tickets/${ticket.id}`} className="block">
+    <Link to="/tickets/$ticketId" params={{ ticketId: ticket.id }} className="block">
       <Card className="overflow-hidden transition-all hover:shadow-lg">
         <div className="relative h-40 bg-muted overflow-hidden">
           {event.banner_url ? (

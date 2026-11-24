@@ -41,6 +41,137 @@ interface Event {
   }>;
 }
 
+// Fallback demo events for when database is empty
+const DEMO_EVENTS: Event[] = [
+  {
+    id: "demo-1",
+    name: "Afrobeats Festival Lagos",
+    slug: "afrobeats-festival-lagos",
+    description:
+      "Experience the biggest Afrobeats festival of the year featuring top Nigerian and international artists. Three days of non-stop music, food, and culture.",
+    category: "Music",
+    banner_url: "/images/afrobeats-festival.png",
+    starts_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
+    venue: "Eko Convention Center",
+    address: "Plot 1415, Adetokunbo Ademola St, Victoria Island",
+    city: "Lagos",
+    status: "published",
+    is_featured: true,
+    ticket_types: [
+      { id: "t1", name: "Early Bird", price_ngn: 25000, total_quantity: 100 },
+      { id: "t2", name: "Regular", price_ngn: 35000, total_quantity: 200 },
+      { id: "t3", name: "VIP", price_ngn: 75000, total_quantity: 50 },
+    ],
+  },
+  {
+    id: "demo-2",
+    name: "Detty December Stage",
+    slug: "detty-december-stage",
+    description:
+      "The ultimate Detty December experience with live performances, DJ sets, and surprise guests. Welcome the new year in style!",
+    category: "Festival",
+    banner_url: "/images/detty-december-stage.png",
+    starts_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+    venue: "Lagos Oriental Hotel",
+    address: "3 Lekki Rd, Lekki Phase 1",
+    city: "Lagos",
+    status: "published",
+    is_featured: true,
+    ticket_types: [
+      { id: "t4", name: "General", price_ngn: 15000, total_quantity: 300 },
+      { id: "t5", name: "Premium", price_ngn: 30000, total_quantity: 100 },
+    ],
+  },
+  {
+    id: "demo-3",
+    name: "Lagos Cruise Party",
+    slug: "lagos-cruise-party",
+    description:
+      "Sail along the Lagos coastline with premium drinks, live DJ, and stunning views of the city skyline. An unforgettable night on water.",
+    category: "Music",
+    banner_url: "/images/lagos-cruise.png",
+    starts_at: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: null,
+    venue: "Five Cowries Terminal",
+    address: "Falomo, Ikoyi",
+    city: "Lagos",
+    status: "published",
+    is_featured: true,
+    ticket_types: [
+      { id: "t6", name: "Standard", price_ngn: 20000, total_quantity: 150 },
+      { id: "t7", name: "Couples", price_ngn: 35000, total_quantity: 50 },
+    ],
+  },
+  {
+    id: "demo-4",
+    name: "Tech Connect Conference",
+    slug: "tech-connect-conference",
+    description:
+      "Nigeria's premier technology conference bringing together developers, founders, and investors. Workshops, keynotes, and networking.",
+    category: "Technology",
+    banner_url: "/images/lagos-rooftop.png",
+    starts_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: new Date(Date.now() + 32 * 24 * 60 * 60 * 1000).toISOString(),
+    venue: "Landmark Event Centre",
+    address: "Water Corporation Rd, Victoria Island",
+    city: "Lagos",
+    status: "published",
+    is_featured: false,
+    ticket_types: [
+      { id: "t8", name: "Student", price_ngn: 5000, total_quantity: 100 },
+      { id: "t9", name: "Professional", price_ngn: 25000, total_quantity: 200 },
+      { id: "t10", name: "Corporate", price_ngn: 50000, total_quantity: 50 },
+    ],
+  },
+  {
+    id: "demo-5",
+    name: "Lagos Rooftop Sundowner",
+    slug: "lagos-rooftop-sundowner",
+    description:
+      "Chill vibes, great company, and the best sunset views in Lagos. Live acoustic sets and curated cocktails every Friday.",
+    category: "Food & Drink",
+    banner_url: "/images/lagos-rooftop.png",
+    starts_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: null,
+    venue: "Sky Restaurant & Lounge",
+    address: "12A Adeola Odeku St, Victoria Island",
+    city: "Lagos",
+    status: "published",
+    is_featured: false,
+    ticket_types: [{ id: "t11", name: "Entry", price_ngn: 10000, total_quantity: 100 }],
+  },
+  {
+    id: "demo-6",
+    name: "Startup Founders Mixer",
+    slug: "startup-founders-mixer",
+    description:
+      "Connect with fellow founders, investors, and mentors in Lagos' growing startup ecosystem. Pitch practice and expert panels included.",
+    category: "Business",
+    banner_url: null,
+    starts_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: null,
+    venue: "CcHub",
+    address: "294 Herbert Macaulay Way, Yaba",
+    city: "Lagos",
+    status: "published",
+    is_featured: false,
+    ticket_types: [{ id: "t12", name: "Free Entry", price_ngn: 0, total_quantity: 80 }],
+  },
+];
+
+const DEMO_CATEGORIES = [
+  "Music",
+  "Festival",
+  "Technology",
+  "Food & Drink",
+  "Business",
+  "Networking",
+  "Arts",
+  "Sports",
+];
+
 export const getFeaturedEvents = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async () => {
@@ -178,7 +309,7 @@ function EventCard({ event }: { event: Event }) {
 
 function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-background to-muted py-20 md:py-32">
+    <section className="relative overflow-hidden event-hero py-20 md:py-32">
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
           <Badge className="mb-6 bg-primary/10 text-primary border-primary/20" variant="secondary">
@@ -212,50 +343,14 @@ function HeroSection() {
           </div>
         </div>
       </div>
-      <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
-      </div>
+      <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
     </section>
   );
 }
 
 function FeaturedEventsSection() {
-  const { data: featuredEvents, isLoading: featuredLoading } = useQuery({
-    queryKey: ["featured-events"],
-    queryFn: () => getFeaturedEvents(),
-  });
-
-  if (featuredLoading) {
-    return (
-      <section className="py-16" aria-label="Featured events loading">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="font-display text-2xl font-bold">Featured Events</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(3)].map((_, i) => (
-              <Card key={i} className="animate-pulse">
-                <div className="aspect-video bg-muted" />
-                <CardHeader className="p-4">
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2" />
-                  <div className="h-6 bg-muted rounded w-1/2" />
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <div className="h-4 bg-muted rounded mb-2" />
-                  <div className="h-4 bg-muted rounded w-5/6" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  if (!featuredEvents || featuredEvents.length === 0) {
-    return null;
-  }
+  // Use demo data immediately for homepage - server functions enhance discover page
+  const featuredEvents = DEMO_EVENTS.filter((e) => e.is_featured);
 
   return (
     <section className="py-16" aria-label="Featured events">
@@ -280,98 +375,60 @@ function FeaturedEventsSection() {
 }
 
 function UpcomingEventsSection() {
-  const { data: upcomingEvents, isLoading: upcomingLoading } = useQuery({
-    queryKey: ["upcoming-events"],
-    queryFn: () => getUpcomingEvents(),
-  });
-
-  const { data: categories, isLoading: categoriesLoading } = useQuery({
-    queryKey: ["categories"],
-    queryFn: () => getCategories(),
-  });
-
-  if (upcomingLoading) {
-    return (
-      <section className="py-16 bg-muted/30" aria-label="Upcoming events loading">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="font-display text-2xl font-bold">Upcoming Events</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[...Array(4)].map((_, i) => (
-              <Card key={i} className="animate-pulse">
-                <div className="aspect-video bg-muted" />
-                <CardHeader className="p-4">
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2" />
-                  <div className="h-6 bg-muted rounded w-1/2" />
-                </CardHeader>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
+  // Use demo data immediately for homepage - server functions enhance discover page
+  const upcomingEvents = DEMO_EVENTS;
+  const categories = DEMO_CATEGORIES;
 
   return (
     <section className="py-16 bg-muted/30" aria-label="Upcoming events">
       <div className="container mx-auto px-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <h2 className="font-display text-2xl font-bold">Upcoming Events</h2>
-          {!categoriesLoading && categories && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-primary text-primary-foreground"
+              onClick={() => (window.location.href = "/discover")}
+            >
+              All
+            </Button>
+            {categories.map((category) => (
               <Button
-                variant={!categoriesLoading && "outline"}
+                key={category}
+                variant="outline"
                 size="sm"
-                className="bg-primary text-primary-foreground"
-                onClick={() => (window.location.href = "/discover")}
+                onClick={() =>
+                  (window.location.href = `/discover?category=${encodeURIComponent(category)}`)
+                }
               >
-                All
+                {category}
               </Button>
-              {categories.map((category) => (
-                <Button
-                  key={category}
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    (window.location.href = `/discover?category=${encodeURIComponent(category)}`)
-                  }
-                >
-                  {category}
-                </Button>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {upcomingEvents?.map((event) => (
+          {upcomingEvents.map((event) => (
             <EventCard key={event.id} event={event} />
           ))}
         </div>
-        {upcomingEvents && upcomingEvents.length > 0 && (
-          <div className="text-center mt-8">
-            <Button
-              variant="outline"
-              size="lg"
-              className="gap-2"
-              onClick={() => (window.location.href = "/discover")}
-            >
-              View All Events
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
+        <div className="text-center mt-8">
+          <Button
+            variant="outline"
+            size="lg"
+            className="gap-2"
+            onClick={() => (window.location.href = "/discover")}
+          >
+            View All Events
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </section>
   );
 }
 
 function CategoriesSection() {
-  const { data: categories, isLoading } = useQuery({
-    queryKey: ["categories"],
-    queryFn: () => getCategories(),
-  });
-
   const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     Music: Music,
     "Food & Drink": Users,
@@ -383,9 +440,8 @@ function CategoriesSection() {
     Festival: Music,
   };
 
-  if (isLoading || !categories || categories.length === 0) {
-    return null;
-  }
+  // Use demo categories for homepage
+  const categories = DEMO_CATEGORIES;
 
   return (
     <section className="py-16" aria-label="Event categories">

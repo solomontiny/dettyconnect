@@ -8,6 +8,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import {
+  requireAuth,
+  requireOrderOwnership,
+  assertAuthorized,
+  type AuthContext,
+} from "@/lib/authz";
 
 interface VerificationResult {
   success: boolean;
@@ -18,8 +24,17 @@ interface VerificationResult {
 
 export const verifyPaystackPayment = createServerFn({ method: "POST" })
   .validator((data: { orderId: string; reference: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { orderId, reference } = data;
+
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
+    const ownershipResult = await requireOrderOwnership(
+      context as AuthContext | undefined,
+      orderId,
+    );
+    assertAuthorized(ownershipResult);
 
     const { data: order, error: orderError } = await supabase
       .from("orders")
@@ -36,7 +51,7 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
       return { success: true, orderId, message: "Payment already verified", ticketsIssued: 0 };
     }
 
-    const paystackSecret = process.env["PAYSTACK_SECRET_KEY"];
+    const paystackSecret = context?.env?.PAYSTACK_SECRET_KEY ?? process.env["PAYSTACK_SECRET_KEY"];
     if (!paystackSecret) {
       throw new Error("Payment configuration error");
     }
@@ -62,65 +77,39 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
       return { success: false, orderId, message: "Amount mismatch" };
     }
 
-    const { data: existingPayment } = await supabase
-      .from("payments")
-      .select("id")
-      .eq("order_id", orderId)
-      .eq("provider_reference", reference)
-      .single();
-
-    if (existingPayment) {
-      return { success: true, orderId, message: "Payment already processed", ticketsIssued: 0 };
-    }
-
-    const { error: paymentError } = await supabase.from("payments").insert({
-      order_id: orderId,
-      provider: "paystack",
-      provider_reference: reference,
-      status: "verified",
-      verified_at: new Date().toISOString(),
+    // Atomic payment processing via database RPC
+    const { data: rpcResult, error: rpcError } = await supabase.rpc("process_payment_atomic", {
+      p_order_id: orderId,
+      p_provider_reference: reference,
+      p_provider: "paystack",
     });
 
-    if (paymentError) {
-      throw new Error("Failed to record payment");
+    if (rpcError) {
+      console.error("[Verify] RPC error:", rpcError);
+      return { success: false, orderId, message: "Payment processing failed" };
     }
 
-    const { data: orderItems } = await supabase
-      .from("order_items")
-      .select("*, ticket_types(*)")
-      .eq("order_id", orderId);
+    const rpcData = rpcResult as { success: boolean; message: string; tickets_issued: number };
 
-    let ticketsIssued = 0;
-    if (orderItems && orderItems.length > 0) {
-      for (const item of orderItems) {
-        const ticketType = item.ticket_types;
-        for (let i = 0; i < item.quantity; i++) {
-          const ticketNumber = `DC-${orderId.slice(0, 8).toUpperCase()}-${ticketType.id.slice(0, 8).toUpperCase()}-${Date.now().toString(36).toUpperCase()}-${i}`;
-
-          const { error: ticketError } = await supabase.from("tickets").insert({
-            order_id: orderId,
-            user_id: order.user_id,
-            event_id: order.event_id,
-            ticket_type_id: ticketType.id,
-            ticket_number: ticketNumber,
-            status: "valid",
-          });
-
-          if (!ticketError) {
-            ticketsIssued++;
-          }
-        }
-
-        await supabase
-          .from("ticket_types")
-          .update({ total_quantity: ticketType.total_quantity - item.quantity })
-          .eq("id", ticketType.id);
+    if (!rpcData.success) {
+      // Check if it's an "already processed" case
+      if (
+        rpcData.message === "Already processed" ||
+        rpcData.message === "Payment already verified" ||
+        rpcData.message === "Payment already processed"
+      ) {
+        return { success: true, orderId, message: rpcData.message, ticketsIssued: 0 };
       }
+      console.error("[Verify] Payment processing failed:", rpcData.message);
+      return { success: false, orderId, message: rpcData.message };
     }
 
-    await supabase.from("orders").update({ payment_status: "paid" }).eq("id", orderId);
-
-    return { success: true, orderId, message: "Payment verified successfully", ticketsIssued };
+    return {
+      success: true,
+      orderId,
+      message: "Payment verified successfully",
+      ticketsIssued: rpcData.tickets_issued,
+    };
   });
 
 function VerifyPage() {

@@ -24,6 +24,12 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import {
+  requireAuth,
+  requireTicketOwnership,
+  assertAuthorized,
+  type AuthContext,
+} from "@/lib/authz";
 
 interface TicketWithDetails {
   id: string;
@@ -52,8 +58,14 @@ interface TicketWithDetails {
 export const getTicketDetails = createServerFn({ method: "GET" })
   .validator((ticketId: string) => ticketId)
   .handler(async ({ data: ticketId, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
+    const ownershipResult = await requireTicketOwnership(
+      context as AuthContext | undefined,
+      ticketId,
+    );
+    assertAuthorized(ownershipResult);
 
     const { data, error } = await supabase
       .from("tickets")
@@ -65,7 +77,6 @@ export const getTicketDetails = createServerFn({ method: "GET" })
       `,
       )
       .eq("id", ticketId)
-      .eq("user_id", userId)
       .single();
 
     if (error || !data) throw new Error("Ticket not found");

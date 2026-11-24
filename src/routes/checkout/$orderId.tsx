@@ -24,6 +24,12 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import {
+  requireAuth,
+  requireOrderOwnership,
+  assertAuthorized,
+  type AuthContext,
+} from "@/lib/authz";
 
 interface OrderWithDetails {
   id: string;
@@ -54,8 +60,14 @@ interface OrderWithDetails {
 export const getOrderForCheckout = createServerFn({ method: "GET" })
   .validator((orderId: string) => orderId)
   .handler(async ({ data: orderId, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
+
+    const ownershipResult = await requireOrderOwnership(
+      context as AuthContext | undefined,
+      orderId,
+    );
+    assertAuthorized(ownershipResult);
 
     const { data, error } = await supabase
       .from("orders")
@@ -67,7 +79,6 @@ export const getOrderForCheckout = createServerFn({ method: "GET" })
       `,
       )
       .eq("id", orderId)
-      .eq("user_id", userId)
       .single();
 
     if (error || !data) throw new Error("Order not found");
@@ -75,38 +86,49 @@ export const getOrderForCheckout = createServerFn({ method: "GET" })
   });
 
 export const initializePaystackPayment = createServerFn({ method: "POST" })
-  .validator((data: { orderId: string; email: string }) => data)
+  .validator((data: { orderId: string; email: string; origin: string }) => data)
   .handler(async ({ data, context }) => {
-    const userId = context?.userId;
-    if (!userId) throw new Error("Unauthorized");
+    const authResult = await requireAuth(context as AuthContext | undefined);
+    assertAuthorized(authResult);
 
-    const { orderId, email } = data;
+    const { orderId, email, origin } = data;
+
+    const ownershipResult = await requireOrderOwnership(
+      context as AuthContext | undefined,
+      orderId,
+    );
+    assertAuthorized(ownershipResult);
 
     const { data: order, error } = await supabase
       .from("orders")
       .select("*")
       .eq("id", orderId)
-      .eq("user_id", userId)
       .single();
 
     if (error || !order) throw new Error("Order not found");
 
-    const paystackSecret = process.env["PAYSTACK_SECRET_KEY"];
+    const paystackSecret = context?.env?.PAYSTACK_SECRET_KEY ?? process.env["PAYSTACK_SECRET_KEY"];
     if (!paystackSecret) {
       throw new Error("Payment configuration error");
     }
+
+    const callbackUrl = `${origin}/checkout/${orderId}/verify`;
+
+    // Use order's transaction_reference as idempotency key
+    const idempotencyKey = order.transaction_reference;
 
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${paystackSecret}`,
         "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify({
         email,
         amount: order.amount_ngn * 100,
         reference: order.transaction_reference,
-        callback_url: `${new URL(request.url).origin}/checkout/${orderId}/verify`,
+        callback_url: callbackUrl,
         metadata: { orderId },
         channels: ["card", "bank", "ussd", "qr", "mobile_money", "bank_transfer"],
       }),
@@ -149,9 +171,12 @@ function CheckoutPage() {
         .eq("id", order.user_id)
         .single();
 
+      const origin = window.location.origin;
+
       const result = await initializePaystackPayment({
         orderId,
         email: profile?.email || "",
+        origin,
       });
 
       if (result.authorizationUrl) {
