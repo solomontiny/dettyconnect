@@ -405,7 +405,7 @@ function AdminDashboard() {
                 <p className="text-sm text-muted-foreground">Total Orders</p>
                 <p className="text-3xl font-bold">{stats?.totalOrders ?? 0}</p>
               </div>
-              <DollarSign className="h-10 w-10 text-green-600/50" />
+              <DollarSign className="h-10 w-10 text-muted-foreground/50" />
             </div>
           </CardContent>
         </Card>
@@ -456,16 +456,16 @@ function AdminDashboard() {
               </CardHeader>
               <CardContent className="pt-0">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                  <div className="p-4 bg-green-500/10 rounded-lg">
-                    <p className="text-2xl font-bold text-green-600">Operational</p>
+                  <div className="p-4 bg-gray-800/50 rounded-lg">
+                    <p className="text-2xl font-bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Database</p>
                   </div>
-                  <div className="p-4 bg-green-500/10 rounded-lg">
-                    <p className="text-2xl font-bold text-green-600">Operational</p>
+                  <div className="p-4 bg-gray-800/50 rounded-lg">
+                    <p className="text-2xl font-bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Payments</p>
                   </div>
-                  <div className="p-4 bg-green-500/10 rounded-lg">
-                    <p className="text-2xl font-bold text-green-600">Operational</p>
+                  <div className="p-4 bg-gray-800/50 rounded-lg">
+                    <p className="text-2xl font-bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Auth</p>
                   </div>
                 </div>

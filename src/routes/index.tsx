@@ -309,7 +309,7 @@ function EventCard({ event }: { event: Event }) {
 
 function HeroSection() {
   return (
-    <section className="relative overflow-hidden event-hero py-20 md:py-32">
+    <section className="relative overflow-hidden py-20 md:py-32">
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
           <Badge className="mb-6 bg-primary/10 text-primary border-primary/20" variant="secondary">
@@ -343,7 +343,6 @@ function HeroSection() {
           </div>
         </div>
       </div>
-      <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
     </section>
   );
 }
@@ -359,7 +358,7 @@ function FeaturedEventsSection() {
           <h2 className="font-display text-2xl font-bold">Featured Events</h2>
           <Link
             to="/discover?featured=true"
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-sm font-medium transition-colors hover:text-primary"
           >
             View all →
           </Link>
@@ -380,7 +379,7 @@ function UpcomingEventsSection() {
   const categories = DEMO_CATEGORIES;
 
   return (
-    <section className="py-16 bg-muted/30" aria-label="Upcoming events">
+    <section className="py-16" aria-label="Upcoming events">
       <div className="container mx-auto px-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <h2 className="font-display text-2xl font-bold">Upcoming Events</h2>
@@ -388,7 +387,7 @@ function UpcomingEventsSection() {
             <Button
               variant="outline"
               size="sm"
-              className="bg-primary text-primary-foreground"
+              className="border border-primary text-primary hover:bg-primary/10"
               onClick={() => (window.location.href = "/discover")}
             >
               All
@@ -398,6 +397,7 @@ function UpcomingEventsSection() {
                 key={category}
                 variant="outline"
                 size="sm"
+                className="border border-primary text-primary hover:bg-primary/10"
                 onClick={() =>
                   (window.location.href = `/discover?category=${encodeURIComponent(category)}`)
                 }
@@ -462,7 +462,7 @@ function CategoriesSection() {
                 <div className="absolute inset-0 flex items-center justify-center p-6">
                   <Icon className="h-12 w-12 text-muted-foreground/50 group-hover:text-primary transition-colors" />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/10 to-transparent" />
+                <div className="absolute inset-0 bg-black/50" />
                 <div className="absolute bottom-0 left-0 right-0 p-4 text-center">
                   <h3 className="font-medium text-foreground">{category}</h3>
                 </div>
@@ -477,10 +477,10 @@ function CategoriesSection() {
 
 function CTASection() {
   return (
-    <section className="py-16 bg-primary text-primary-foreground relative overflow-hidden">
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary-foreground/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
+    <section className="py-16 bg-background relative overflow-hidden">
+      <div className="absolute inset-0" aria-hidden="true">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
       </div>
       <div className="container mx-auto px-4 relative">
         <div className="max-w-3xl mx-auto text-center">

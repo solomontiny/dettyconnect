@@ -355,10 +355,10 @@ function EventDetailPage() {
   const isPast = endsAt && endsAt <= now;
 
   const statusConfig = isUpcoming
-    ? { label: "Upcoming", color: "bg-blue-500/10 text-blue-500", icon: Clock }
+    ? { label: "Upcoming", color: "bg-primary/20 text-primary border-primary/20", icon: Clock }
     : isOngoing
-      ? { label: "Live Now", color: "bg-green-500/10 text-green-500", icon: CheckCircle }
-      : { label: "Ended", color: "bg-muted text-muted-foreground", icon: AlertCircle };
+      ? { label: "Live Now", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
+      : { label: "Ended", color: "bg-gray-800 text-muted-foreground", icon: AlertCircle };
 
   return (
     <div className="min-h-screen">
@@ -366,19 +366,19 @@ function EventDetailPage() {
         {event.banner_url ? (
           <img src={event.banner_url} alt={event.name} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 via-background to-accent/20">
+          <div className="w-full h-full flex items-center justify-center bg-gray-800">
             <Ticket className="h-24 w-24 text-muted-foreground/50" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="container mx-auto px-4 max-w-5xl">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <Badge className={statusConfig.color}>{statusConfig.label}</Badge>
+              <Badge className="bg-primary/20 text-primary border-primary/20">{statusConfig.label}</Badge>
               <Badge variant="secondary">{event.category}</Badge>
               {event.is_featured && (
-                <Badge className="bg-amber-500 text-amber-500-foreground flex items-center gap-1">
-                  <span className="text-[10px]">★</span> Featured
+                <Badge className="bg-primary/20 text-primary flex items-center gap-1">
+                  <Star className="h-3 w-3" /> Featured
                 </Badge>
               )}
             </div>

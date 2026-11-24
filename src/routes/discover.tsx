@@ -157,26 +157,21 @@ function EventCard({ event }: { event: Event }) {
               loading="lazy"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-accent/20">
+            <div className="w-full h-full flex items-center justify-center bg-gray-800">
               <Ticket className="h-12 w-12 text-muted-foreground" />
             </div>
           )}
-          <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+          <div className="absolute top-2 left-2 flex gap-1">
             <Badge className="bg-primary/90 text-primary-foreground">{event.category}</Badge>
             {event.is_featured && (
-              <Badge className="bg-amber-500 text-amber-500-foreground flex items-center gap-1">
-                <span className="text-[10px]">★</span> Featured
+              <Badge className="bg-primary/50 text-primary flex items-center gap-1">
+                <Star className="h-3 w-3" /> Featured
               </Badge>
             )}
           </div>
           {hasPaidTickets && (
-            <div className="absolute bottom-2 right-2 bg-background/90 backdrop-blur px-2 py-1 rounded-full text-xs font-medium">
+            <div className="absolute bottom-2 right-2 bg-gray-800/80 rounded-full text-xs font-medium">
               From ₦{minPrice.toLocaleString()}
-            </div>
-          )}
-          {!hasPaidTickets && minPrice === 0 && event.ticket_types.length > 0 && (
-            <div className="absolute bottom-2 right-2 bg-green-500/90 text-green-500-foreground px-2 py-1 rounded-full text-xs font-medium">
-              Free
             </div>
           )}
         </div>
@@ -206,11 +201,7 @@ function EventCard({ event }: { event: Event }) {
         </CardContent>
         <CardFooter className="p-4 pt-0 flex items-center justify-between">
           <span className="text-sm font-medium text-primary">
-            {hasPaidTickets
-              ? `From ₦${minPrice.toLocaleString()}`
-              : event.ticket_types.length > 0
-                ? "Free"
-                : "TBA"}
+            {hasPaidTickets ? `From ₦${minPrice.toLocaleString()}` : "Free"}
           </span>
           <Button
             variant="outline"

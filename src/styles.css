@@ -26,16 +26,6 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-highlight: var(--highlight);
-  --color-highlight-foreground: var(--highlight-foreground);
-  --color-success: var(--success);
 }
 
 :root {
@@ -46,22 +36,22 @@
   --card-foreground: oklch(0.96 0.008 86);
   --popover: oklch(0.18 0.018 255);
   --popover-foreground: oklch(0.96 0.008 86);
-  --primary: oklch(0.72 0.19 42);
-  --primary-foreground: oklch(0.14 0.02 255);
+  --primary: oklch(0.18 0.018 255);
+  --primary-foreground: oklch(0.96 0.008 86);
   --secondary: oklch(0.24 0.02 255);
   --secondary-foreground: oklch(0.92 0.01 86);
   --muted: oklch(0.22 0.018 255);
   --muted-foreground: oklch(0.72 0.018 250);
-  --accent: oklch(0.82 0.15 88);
-  --accent-foreground: oklch(0.15 0.018 255);
-  --highlight: oklch(0.82 0.15 88);
-  --highlight-foreground: oklch(0.15 0.018 255);
+  --accent: oklch(0.24 0.02 255);
+  --accent-foreground: oklch(0.92 0.01 86);
+  --highlight: oklch(0.24 0.02 255);
+  --highlight-foreground: oklch(0.96 0.008 86);
   --success: oklch(0.76 0.14 151);
   --destructive: oklch(0.64 0.2 25);
   --destructive-foreground: oklch(0.97 0.01 86);
   --border: oklch(0.31 0.02 255);
   --input: oklch(0.28 0.02 255);
-  --ring: oklch(0.72 0.19 42);
+  --ring: oklch(0.18 0.018 255);
 }
 
 html {
@@ -76,6 +66,7 @@ body {
   background: color-mix(in oklab, var(--primary) 44%, transparent);
 }
 .event-hero {
+  background: var(--background);
   background-image:
     linear-gradient(
       90deg,
@@ -90,6 +81,7 @@ body {
   background-size: cover;
 }
 .guide-hero {
+  background: var(--background);
   background-image:
     linear-gradient(90deg, oklch(0.1 0.016 255 / 92%), oklch(0.1 0.016 255 / 52%)),
     url("/images/lagos-cruise.png");
@@ -111,47 +103,15 @@ body {
   }
 }
 
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
 }
 
 .dark {
@@ -161,8 +121,8 @@ body {
   --card-foreground: oklch(0.984 0.003 247.858);
   --popover: oklch(0.208 0.042 265.755);
   --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
+  --primary: oklch(0.18 0.018 255);
+  --primary-foreground: oklch(0.96 0.008 86);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.984 0.003 247.858);
   --muted: oklch(0.279 0.041 260.031);
@@ -187,15 +147,4 @@ body {
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
-}
-
-@layer base {
-  * {
-    border-color: var(--color-border);
-  }
-
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-  }
 }

@@ -179,10 +179,10 @@ function TicketDetailPage() {
   const isUsed = ticket.status === "used";
 
   const statusConfig = isValid
-    ? { label: "Valid", color: "bg-green-500/10 text-green-500", icon: CheckCircle }
+    ? { label: "Valid", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
     : isUsed
-      ? { label: "Used", color: "bg-blue-500/10 text-blue-500", icon: CheckCircle }
-      : { label: ticket.status, color: "bg-destructive/10 text-destructive", icon: AlertCircle };
+      ? { label: "Used", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
+      : { label: ticket.status, color: "bg-gray-800 text-muted-foreground", icon: AlertCircle };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted">

@@ -498,9 +498,9 @@ function OrganizerDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Published</p>
-                <p className="text-3xl font-bold text-green-600">{stats?.publishedEvents ?? 0}</p>
+                <p className="text-3xl font-bold">{(stats?.publishedEvents ?? 0)}</p>
               </div>
-              <Eye className="h-10 w-10 text-green-600/50" />
+              <Eye className="h-10 w-10 text-muted-foreground/50" />
             </div>
           </CardContent>
         </Card>
