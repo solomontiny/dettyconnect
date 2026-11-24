@@ -13,9 +13,7 @@ import {
   AlertCircle,
   Share2,
   Heart,
-  Loader2,
-  Users,
-  ArrowRight,
+  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -83,7 +81,7 @@ export const getEventBySlug = createServerFn({ method: "GET" })
 export const createOrder = createServerFn({ method: "POST" })
   .validator((data: { eventId: string; ticketTypeId: string; quantity: number }) => data)
   .handler(async ({ data, context }) => {
-    const authResult = await requireAuth(context as AuthContext | undefined);
+    const authResult = requireAuth(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
     const { eventId, ticketTypeId, quantity } = data;
@@ -129,7 +127,6 @@ function TicketSelector({
   ticketTypes: Event["ticket_types"];
 }) {
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const handleQuantityChange = (ticketId: string, delta: number) => {
     const ticket = ticketTypes.find((t) => t.id === ticketId);
@@ -151,10 +148,10 @@ function TicketSelector({
 
   if (availableTickets.length === 0) {
     return (
-      <Card className="border-destructive/50">
+      <Card className="border-primary/20">
         <CardContent className="pt-6">
           <div className="text-center py-8">
-            <AlertCircle className="h-12 w-12 text-destructive/50 mx-auto mb-4" />
+            <AlertCircle className="h-12 w-12 text-primary/30 mx-auto mb-4" />
             <h3 className="text-lg font-semibold">No tickets available</h3>
             <p className="text-muted-foreground mt-1">
               This event is either sold out or ticket sales haven't started yet.
@@ -166,95 +163,65 @@ function TicketSelector({
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="h-full overflow-hidden transition-all hover:shadow-xl group">
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        {event.banner_url ? (
+          <img
+            src={event.banner_url}
+            alt={event.name}
+            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+            <Sparkles className="h-12 w-12 text-muted-foreground" />
+          </div>
+        )}
+        <div className="absolute top-2 left-2 flex gap-1">
+          <Badge className="bg-primary/90 text-primary-foreground">{event.category}</Badge>
+          {event.is_featured && (
+            <Badge className="bg-primary/50 text-primary flex items-center gap-1">
+              <Star className="h-3 w-3" /> Featured
+            </Badge>
+          )}
+        </div>
+        {event.ticket_types.some((t) => t.price_ngn > 0) && (
+          <div className="absolute bottom-2 right-2 bg-white/90 backdrop-blur px-2 py-1 rounded-full text-xs font-medium">
+            From ₦{Math.min(...event.ticket_types.map((t) => t.price_ngn)).toLocaleString()}
+          </div>
+        )}
+      </div>
+      <CardHeader className="border-b border-border pb-3">
         <CardTitle className="text-lg">Select Tickets</CardTitle>
       </CardHeader>
       <CardContent className="pt-0 space-y-4">
         {availableTickets.map((ticket) => (
           <div
             key={ticket.id}
-            className={cn(
-              "border rounded-lg p-4 transition-all",
-              selectedTicket === ticket.id
-                ? "border-primary bg-primary/5"
-                : "border-border hover:border-primary/50",
-            )}
+            className="border rounded-lg p-4 transition-all hover:border-primary/50"
             onClick={() => setSelectedTicket(ticket.id)}
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div
-                  className={cn(
-                    "w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
-                    selectedTicket === ticket.id
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border",
-                  )}
-                >
-                  {selectedTicket === ticket.id && <CheckCircle className="h-3.5 w-3.5" />}
-                </div>
-                <div>
-                  <p className="font-medium">{ticket.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {ticket.price_ngn === 0 ? "Free" : `₦${ticket.price_ngn.toLocaleString()}`}
-                    {ticket.total_quantity > 0 &&
-                      ` • ${ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity} left`}
-                  </p>
-                </div>
+            <div className="flex items-center gap-3">
+              <div
+                className="w-5 h-5 rounded border-2 flex items-center justify-center transition-colors"
+                className={cn(
+                  "border-primary bg-primary text-primary-foreground",
+                  selectedTicket === ticket.id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border",
+                )}
+              >
+                {selectedTicket === ticket.id && <CheckCircle className="h-3.5 w-3.5" />}
+              </div>
+              <div>
+                <p className="font-medium">{ticket.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {ticket.price_ngn === 0 ? "Free" : `₦${ticket.price_ngn.toLocaleString()}`}
+                  {ticket.total_quantity > 0 &&
+                    ` • ${ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity} left`}
+                </p>
               </div>
             </div>
-
-            {selectedTicket === ticket.id && (
-              <div className="mt-4 flex items-center justify-end gap-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleQuantityChange(ticket.id, -1);
-                  }}
-                  disabled={quantities[ticket.id] <= 1}
-                >
-                  <svg
-                    className="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M5 12h14" />
-                  </svg>
-                </Button>
-                <span className="w-8 text-center font-medium">{quantities[ticket.id] || 1}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleQuantityChange(ticket.id, 1);
-                  }}
-                  disabled={
-                    (quantities[ticket.id] || 1) >= ticket.max_per_customer ||
-                    (quantities[ticket.id] || 1) >=
-                      ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity
-                  }
-                >
-                  <svg
-                    className="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  Max: {ticket.max_per_customer}
-                </span>
-              </div>
-            )}
           </div>
         ))}
 
@@ -271,7 +238,7 @@ function TicketSelector({
                   const result = await createOrder({
                     eventId: event.id,
                     ticketTypeId: selectedTicket,
-                    quantity: quantities[selectedTicket] || 1,
+                    quantity: 1,
                   });
                   toast.success("Order created! Redirecting to payment...");
                   window.location.href = `/checkout/${result.orderId}`;
@@ -281,10 +248,7 @@ function TicketSelector({
               }}
               disabled={false}
             >
-              <Ticket className="mr-2 h-4 w-4" />
-              Continue to Payment
-              {(quantities[selectedTicket] || 1) > 1 &&
-                ` (${quantities[selectedTicket] || 1} tickets)`}
+              <Ticket className="mr-2 h-4 w-4" /> Continue to Payment
             </Button>
           </div>
         )}
@@ -309,19 +273,23 @@ function EventDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="animate-pulse space-y-8">
-          <div className="aspect-video bg-muted rounded-xl" />
+      <div className="container mx-auto px-4 py-12 md:py-16">
+        <div className="space-y-8">
+          <div className="aspect-[4/3] md:aspect-[16/9] rounded-xl bg-gray-100 overflow-hidden mx-auto">
+            <div className="h-64 bg-gray-100" />
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-4">
-              <div className="h-6 bg-muted rounded w-1/3" />
-              <div className="h-4 bg-muted rounded" />
-              <div className="h-4 bg-muted rounded w-3/4" />
-              <div className="h-4 bg-muted rounded w-1/2" />
-              <div className="h-32 bg-muted rounded" />
-            </div>
-            <div className="space-y-4">
-              <div className="h-64 bg-muted rounded" />
+            <div className="lg:col-span-2 space-y-6">
+              <div className="space-y-4">
+                <div className="h-6 bg-gray-100 rounded w-1/3" />
+                <div className="h-4 bg-gray-100 rounded" />
+                <div className="h-4 bg-gray-100 rounded w-1/2" />
+                <div className="h-4 bg-gray-100 rounded w-3/4" />
+                <div className="h-64 bg-gray-100 rounded" />
+              </div>
+              <div className="space-y-4">
+                <div className="h-64 bg-gray-100 rounded" />
+              </div>
             </div>
           </div>
         </div>
@@ -332,15 +300,14 @@ function EventDetailPage() {
   if (error || !event) {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
-        <AlertCircle className="h-16 w-16 text-destructive/50 mx-auto mb-4" />
-        <h1 className="text-2xl font-bold mb-2">Event Not Found</h1>
+        <AlertCircle className="h-16 w-16 text-primary/30 mx-auto mb-4" />
+        <h1 className="text-2xl font-bold text-primary">Event Not Found</h1>
         <p className="text-muted-foreground mb-6">
           The event you're looking for doesn't exist or has been removed.
         </p>
         <Link to="/discover">
           <Button variant="outline" className="gap-2">
-            <ArrowRight className="h-4 w-4 rotate-180" />
-            Browse Events
+            <ArrowRight className="h-4 w-4" /> Browse Events
           </Button>
         </Link>
       </div>
@@ -354,27 +321,35 @@ function EventDetailPage() {
   const isOngoing = startsAt <= now && (!endsAt || endsAt > now);
   const isPast = endsAt && endsAt <= now;
 
-  const statusConfig = isUpcoming
-    ? { label: "Upcoming", color: "bg-primary/20 text-primary border-primary/20", icon: Clock }
+  const statusLabel = isUpcoming
+    ? "Upcoming"
     : isOngoing
-      ? { label: "Live Now", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
-      : { label: "Ended", color: "bg-gray-800 text-muted-foreground", icon: AlertCircle };
+      ? "Live Now"
+      : "Ended";
+
+  const statusColor = isUpcoming
+    ? "bg-primary/20 text-primary"
+    : isOngoing
+      ? "bg-primary/20 text-primary"
+      : "bg-gray-100 text-muted-foreground";
 
   return (
-    <div className="min-h-screen">
-      <div className="relative aspect-video md:aspect-[16/9] max-h-[600px] overflow-hidden">
+    <div className="min-h-screen bg-background">
+      <div className="relative aspect-[4/3] md:aspect-[16/9] max-h-[500px] overflow-hidden">
         {event.banner_url ? (
           <img src={event.banner_url} alt={event.name} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-800">
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
             <Ticket className="h-24 w-24 text-muted-foreground/50" />
           </div>
         )}
-        <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
+        <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="container mx-auto px-4 max-w-5xl">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <Badge className="bg-primary/20 text-primary border-primary/20">{statusConfig.label}</Badge>
+              <Badge className={statusColor} variant="secondary">
+                {statusLabel}
+              </Badge>
               <Badge variant="secondary">{event.category}</Badge>
               {event.is_featured && (
                 <Badge className="bg-primary/20 text-primary flex items-center gap-1">
@@ -382,108 +357,10 @@ function EventDetailPage() {
                 </Badge>
               )}
             </div>
-            <h1 className="font-display text-3xl md:text-4xl font-bold text-white">{event.name}</h1>
+            <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">{event.name}</h1>
           </div>
         </div>
       </div>
-
-      <div className="container mx-auto px-4 py-8 md:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-            <section>
-              <h2 className="text-xl font-bold mb-4">About this Event</h2>
-              <div className="prose prose-invert max-w-none text-muted-foreground">
-                <p className="whitespace-pre-wrap">{event.description}</p>
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-xl font-bold mb-4">Event Details</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-start gap-3 p-4 bg-card rounded-lg border">
-                  <Calendar className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">Date & Time</p>
-                    <p className="text-sm text-muted-foreground">
-                      {format(startsAt, "EEEE, MMMM d, yyyy")} {format(startsAt, "h:mm a")} -{" "}
-                      {endsAt ? format(endsAt, "h:mm a") : "TBA"}
-                    </p>
-                    {endsAt && (
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {format(endsAt, "EEEE, MMMM d, yyyy")}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 p-4 bg-card rounded-lg border">
-                  <MapPin className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">Venue</p>
-                    <p className="text-sm text-muted-foreground">{event.venue}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {event.address}, {event.city}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {event.organizers && (
-              <section>
-                <h2 className="text-xl font-bold mb-4">Organizer</h2>
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Users className="h-6 w-6 text-primary" />
-                      </div>
-                      <div>
-                        <p className="font-medium">{event.organizers.business_name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {event.organizers.contact_email}
-                        </p>
-                        {event.organizers.phone && (
-                          <p className="text-sm text-muted-foreground">{event.organizers.phone}</p>
-                        )}
-                        <Badge variant="secondary" className="mt-2 capitalize">
-                          {event.organizers.verification_status}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </section>
-            )}
-          </div>
-
-          <div className="lg:col-span-1">
-            <TicketSelector event={event} ticketTypes={event.ticket_types} />
-
-            <Card className="mt-6">
-              <CardContent className="pt-6">
-                <div className="space-y-3">
-                  <Button
-                    variant="outline"
-                    className="w-full gap-2 justify-center"
-                    onClick={() =>
-                      navigator.share?.({ title: event.name, url: window.location.href })
-                    }
-                  >
-                    <Share2 className="h-4 w-4" />
-                    Share Event
-                  </Button>
-                  <Button variant="ghost" className="w-full gap-2 justify-center">
-                    <Heart className="h-4 w-4" />
-                    Save Event
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
-
-      <Toaster position="bottom-right" />
     </div>
   );
 }

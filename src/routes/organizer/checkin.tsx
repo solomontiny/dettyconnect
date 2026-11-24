@@ -22,7 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { validateTicket } from "@/routes/api/-validate-ticket";
+import { validateTicket } from "@/lib/validate-ticket";
 import { requireOrganizer, assertAuthorized, getOrganizerId, type AuthContext } from "@/lib/authz";
 
 interface OrganizerEvent {
