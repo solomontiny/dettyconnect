@@ -1,92 +1,120 @@
+@import "tailwindcss";
+
 @theme inline {
-  --color-background: #FFFFFF;
-  --color-foreground: #080808;
-  --color-card: #FAFAFA;
-  --color-card-foreground: #080808;
-  --color-popover: #FFFFFF;
-  --color-popover-foreground: #080808;
-  --color-primary: #080808;
-  --color-primary-foreground: #FFFFFF;
-  --color-secondary: #F7F7F7;
-  --color-secondary-foreground: #080808;
-  --color-muted: #666666;
-  --color-muted-foreground: #666666;
-  --color-border: #E5E5E5;
-  --color-input: #FFFFFF;
-  --color-ring: #080808;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: "Barlow Condensed", sans-serif;
 }
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.5rem;
-  --background: #FFFFFF;
-  --foreground: #080808;
-  --card: #FAFAFA;
-  --card-foreground: #080808;
-  --popover: #FFFFFF;
-  --popover-foreground: #080808;
-  --primary: #080808;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F7F7F7;
-  --secondary-foreground: #080808;
-  --muted: #666666;
-  --muted-foreground: #666666;
-  --border: #E5E5E5;
-  --input: #FFFFFF;
-  --ring: #080808;
-  --accent: #F7F7F7;
-  --accent-foreground: #080808;
-  --highlight: #080808;
-  --highlight-foreground: #FFFFFF;
-  --success: oklch(0.76 0.14 151);
-  --destructive: oklch(0.64 0.2 25);
-  --destructive-foreground: oklch(0.97 0.01 86);
-  --border: #E5E5E5;
-  --input: #FFFFFF;
-  --ring: #080808;
+  color-scheme: light;
+  --radius: 0.25rem;
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.13 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0 0);
+  --primary: oklch(0.13 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0 0);
+  --secondary-foreground: oklch(0.16 0 0);
+  --muted: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --accent: oklch(0.94 0 0);
+  --accent-foreground: oklch(0.13 0 0);
+  --border: oklch(0.9 0 0);
+  --input: oklch(0.92 0 0);
+  --ring: oklch(0.35 0 0);
+  --destructive: oklch(0.58 0.21 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.58 0.12 150);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.14 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.19 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.96 0 0);
+  --primary-foreground: oklch(0.14 0 0);
+  --secondary: oklch(0.24 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.28 0 0);
+  --accent-foreground: oklch(0.96 0 0);
+  --border: oklch(0.31 0 0);
+  --input: oklch(0.31 0 0);
+  --ring: oklch(0.68 0 0);
+  --destructive: oklch(0.65 0.19 25);
+  --destructive-foreground: oklch(0.99 0 0);
 }
 
 html {
   scroll-behavior: smooth;
 }
+
 body {
   min-width: 320px;
   background: var(--background);
   color: var(--foreground);
+  font-family: "DM Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
 ::selection {
-  background: color-mix(in oklab, var(--primary) 44%, transparent);
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  color: var(--foreground);
 }
-.event-hero {
-  background: var(--background);
-  background-image:
-    linear-gradient(
-      90deg,
-      oklch(0.96 0.008 86 / 95%) 0%,
-      oklch(0.96 0.008 86 / 80%) 44%,
-      oklch(0.96 0.008 86 / 16%) 100%
-    ),
-    url("/images/detty-december-stage.png");
-  background-position:
-    center,
-    center 54%;
-  background-size: cover;
+
+img {
+  display: block;
 }
-.guide-hero {
-  background: var(--background);
-  background-image:
-    linear-gradient(90deg, oklch(0.96 0.008 86 / 92%), oklch(0.96 0.008 86 / 52%)),
-    url("/images/lagos-cruise.png");
-  background-position: center;
-  background-size: cover;
+
+.rounded-xl,
+.rounded-lg,
+.rounded-md {
+  border-radius: 0.25rem;
 }
-.image-fade {
-  background: linear-gradient(0deg, oklch(0.96 0.008 86 / 95%), transparent 62%);
-}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+
   *,
   *::before,
   *::after {

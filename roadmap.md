@@ -1,8 +1,7 @@
-# DETTYCONNECT build roadmap
+# DETTYCONNECT frontend completion roadmap
 
-- [x] Enable Lovable Cloud for account and persisted event foundations.
-- [ ] Build the branded home page, shared navigation, and reusable event cards.
-- [ ] Add public event discovery, event details, December guide, and checkout preview pages.
-- [ ] Add customer account, organizer workspace, event creation, ticket scanner, and admin overview pages.
-- [ ] Verify unique page metadata, route coverage, responsive UI, diagnostics, and tests.
-- [ ] Document the mock data and payment/security limitations; commit the completed work.
+- [x] Preserve the existing TanStack Start app and backend integrations.
+- [ ] Complete the DICE-inspired responsive design across all existing customer, organizer, and admin pages.
+- [ ] Improve event discovery and homepage sections using existing event data and imagery only.
+- [ ] Add unique metadata to every content page without changing APIs, auth, payments, or schemas.
+- [ ] Verify desktop/mobile rendering, diagnostics, available tests, and commit the frontend changes.
