@@ -83,7 +83,8 @@ export const getAdminStats = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireAdmin(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized)
+      return { totalUsers: 0, totalEvents: 0, totalOrders: 0, totalRevenue: 0 };
 
     const [
       { count: totalUsers },
@@ -111,7 +112,8 @@ export const getAdminUsers = createServerFn({ method: "GET" })
   .validator((search: { q?: string; role?: string; page?: string; limit?: string }) => search)
   .handler(async ({ search, context }) => {
     const authResult = await requireAdmin(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized)
+      return { users: [] as AdminUser[], totalCount: 0, page: 1, totalPages: 0 };
 
     const { q, role, page = "1", limit = "20" } = search;
     const pageNum = parseInt(page, 10);
@@ -172,7 +174,8 @@ export const getAdminEvents = createServerFn({ method: "GET" })
   .validator((search: { q?: string; status?: string; page?: string; limit?: string }) => search)
   .handler(async ({ search, context }) => {
     const authResult = await requireAdmin(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized)
+      return { events: [] as AdminEvent[], totalCount: 0, page: 1, totalPages: 0 };
 
     const { q, status, page = "1", limit = "20" } = search;
     const pageNum = parseInt(page, 10);
@@ -216,7 +219,8 @@ export const getAdminOrders = createServerFn({ method: "GET" })
   .validator((search: { status?: string; page?: string; limit?: string }) => search)
   .handler(async ({ search, context }) => {
     const authResult = await requireAdmin(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized)
+      return { orders: [] as AdminOrder[], totalCount: 0, page: 1, totalPages: 0 };
 
     const { status, page = "1", limit = "20" } = search;
     const pageNum = parseInt(page, 10);
@@ -257,7 +261,7 @@ export const updateUserRole = createServerFn({ method: "POST" })
   .validator((data: { userId: string; role: string; action: "add" | "remove" }) => data)
   .handler(async ({ data, context }) => {
     const authResult = await requireAdmin(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized) throw new Error("Admin access required");
 
     if (data.action === "add") {
       const { error } = await supabase
@@ -281,7 +285,7 @@ export const updateEventStatus = createServerFn({ method: "POST" })
   .validator((data: { eventId: string; status: string }) => data)
   .handler(async ({ data, context }) => {
     const authResult = await requireAdmin(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized) throw new Error("Admin access required");
 
     const { error } = await supabase
       .from("events")

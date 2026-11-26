@@ -3,7 +3,7 @@ export const validateTicket = async ({
   eventId,
 }: {
   ticketNumber: string;
-  eventId: string,
+  eventId: string;
 }) => {
   const { data: ticket, error: ticketError } = await fetch(
     `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/tickets`,
@@ -17,7 +17,7 @@ export const validateTicket = async ({
   )
     .then((res) => res.json())
     .then((data) => {
-      return data.find((t: any) => t.ticket_number === ticketNumber);
+      return data.find((t: { ticket_number: string }) => t.ticket_number === ticketNumber);
     });
 
   if (!ticket) {

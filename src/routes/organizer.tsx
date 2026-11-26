@@ -50,7 +50,6 @@ import {
   requireOrganizerOwnership,
   assertAuthorized,
   getOrganizerId,
-  getEventOrganizerId,
   type AuthContext,
 } from "@/lib/authz";
 
@@ -90,10 +89,10 @@ export const getOrganizerEvents = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireOrganizer(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized) return [] as OrganizerEvent[];
 
-    const organizerId = await getOrganizerId(context!.userId);
-    if (!organizerId) throw new Error("Not an organizer");
+    const organizerId = await getOrganizerId(context as AuthContext);
+    if (!organizerId.organizerId) return [] as OrganizerEvent[];
 
     const { data: events, error } = await supabase
       .from("events")
@@ -105,7 +104,7 @@ export const getOrganizerEvents = createServerFn({ method: "GET" })
         tickets (id)
       `,
       )
-      .eq("organizer_id", organizerId)
+      .eq("organizer_id", organizerId.organizerId)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -134,15 +133,17 @@ export const getOrganizerStats = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireOrganizer(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized)
+      return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
 
-    const organizerId = await getOrganizerId(context!.userId);
-    if (!organizerId) throw new Error("Not an organizer");
+    const organizerId = await getOrganizerId(context as AuthContext);
+    if (!organizerId.organizerId)
+      return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
 
     const { data: events } = await supabase
       .from("events")
       .select("id, status, tickets (id), orders (amount_ngn, payment_status)")
-      .eq("organizer_id", organizerId);
+      .eq("organizer_id", organizerId.organizerId);
 
     const totalEvents = events?.length ?? 0;
     const publishedEvents = events?.filter((e) => e.status === "published").length ?? 0;
@@ -166,8 +167,8 @@ export const createEvent = createServerFn({ method: "POST" })
     const authResult = await requireOrganizer(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
-    const organizerId = await getOrganizerId(context!.userId);
-    if (!organizerId) throw new Error("Not an organizer");
+    const organizerResult = await getOrganizerId(context as AuthContext);
+    if (!organizerResult.organizerId) throw new Error("Not an organizer");
 
     const slug =
       data.name
@@ -180,7 +181,7 @@ export const createEvent = createServerFn({ method: "POST" })
     const { data: event, error } = await supabase
       .from("events")
       .insert({
-        organizer_id: organizerId,
+        organizer_id: organizerResult.organizerId,
         name: data.name,
         slug,
         description: data.description,
@@ -498,7 +499,7 @@ function OrganizerDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Published</p>
-                <p className="text-3xl font-bold">{(stats?.publishedEvents ?? 0)}</p>
+                <p className="text-3xl font-bold">{stats?.publishedEvents ?? 0}</p>
               </div>
               <Eye className="h-10 w-10 text-muted-foreground/50" />
             </div>

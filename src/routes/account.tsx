@@ -74,7 +74,7 @@ export const getUserTickets = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized) return [] as TicketWithEvent[];
 
     const { data, error } = await supabase
       .from("tickets")
@@ -96,7 +96,7 @@ export const getUserOrders = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized) return [] as OrderWithItems[];
 
     const { data, error } = await supabase
       .from("orders")
@@ -118,7 +118,10 @@ export const getUserProfile = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!authResult.authorized) return { profile: null, roles: [], email: undefined };
+
+    const supabase = context?.supabase;
+    if (!supabase) throw new Error("Supabase client not available");
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
@@ -128,11 +131,15 @@ export const getUserProfile = createServerFn({ method: "GET" })
 
     if (profileError) throw profileError;
 
-    const roles = await getUserRoles(context!.userId);
+    const { data: rolesData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context!.userId);
+
     const claims = (context as AuthContext | undefined)?.claims ?? {};
     const email = claims["email"] as string | undefined;
 
-    return { profile, roles, email };
+    return { profile, roles: rolesData?.map((r: { role: string }) => r.role) ?? [], email };
   });
 
 function AccountPage() {

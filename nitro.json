@@ -1,0 +1,6 @@
+{
+  "cloudflare": {
+    "deployConfig": false,
+    "nodeCompat": true
+  }
+}

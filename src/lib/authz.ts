@@ -1,9 +1,13 @@
 import { createContext, useContext, DefaultModeContext } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export type AuthContext = {
   userId: string | null;
   session: boolean;
   organizationId: string | null;
+  supabase?: SupabaseClient<Database>;
+  claims?: Record<string, unknown>;
 };
 
 export const AuthContextContext = createContext<AuthContext | undefined>(undefined);
@@ -18,10 +22,7 @@ export async function requireAuth(context: AuthContext | undefined) {
   return { authorized: true };
 }
 
-export async function requireOrganizer(
-  context: AuthContext | undefined,
-  eventId?: string,
-) {
+export async function requireOrganizer(context: AuthContext | undefined, eventId?: string) {
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
@@ -43,28 +44,22 @@ export async function requireOrganizer(
   return { authorized: true };
 }
 
-export async function requireAdmin(
-  context: AuthContext | undefined,
-) {
+export async function requireAdmin(context: AuthContext | undefined) {
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
-  const { data: role, error } = await supabase
+  const { data: roles, error } = await supabase
     .from("user_roles")
     .select("role")
-    .eq("user_id", context.userId)
-    .single();
+    .eq("user_id", context.userId);
 
-  if (error || role?.role !== "admin") {
+  if (error || !roles?.some((r) => r.role === "admin")) {
     return { authorized: false, error: "Admin access required" };
   }
   return { authorized: true };
 }
 
-export async function requireOrderOwnership(
-  context: AuthContext | undefined,
-  orderId: string,
-) {
+export async function requireOrderOwnership(context: AuthContext | undefined, orderId: string) {
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
@@ -84,13 +79,13 @@ export async function requireOrderOwnership(
   return { authorized: true };
 }
 
-export async function assertAuthorized(
-  context: AuthContext | undefined,
-): { authorized: boolean; error?: string } {
-  if (!context?.userId) {
-    return { authorized: false, error: "Authentication required" };
+export function assertAuthorized(result: {
+  authorized: boolean;
+  error?: string;
+}): asserts result is { authorized: true } {
+  if (!result.authorized) {
+    throw new Error(result.error ?? "Unauthorized");
   }
-  return { authorized: true };
 }
 
 export async function getOrganizerId(
@@ -115,7 +110,18 @@ export async function getOrganizerId(
       return { organizerId: event.organizer_id };
     }
   }
-  return { organizerId: null };
+
+  // Look up the organizer record for the current user
+  const { data: organizer, error: orgError } = await supabase
+    .from("organizers")
+    .select("id")
+    .eq("user_id", context.userId)
+    .single();
+
+  if (orgError || !organizer) {
+    return { organizerId: null, error: "Organizer record not found" };
+  }
+  return { organizerId: organizer.id };
 }
 
 export async function getUserRoles(
@@ -160,10 +166,7 @@ export async function requireOrganizerOwnership(
   return { authorized: true };
 }
 
-export async function requireTicketOwnership(
-  context: AuthContext | undefined,
-  ticketId: string,
-) {
+export async function requireTicketOwnership(context: AuthContext | undefined, ticketId: string) {
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
