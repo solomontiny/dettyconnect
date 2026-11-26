@@ -497,6 +497,22 @@ function DiscoverPage() {
 }
 
 export const Route = createFileRoute("/discover")({
+  head: () => ({
+    meta: [
+      { title: "Discover Events in Lagos | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Browse Lagos events by category, date, and location on DETTYCONNECT.",
+      },
+      { property: "og:title", content: "Discover Events in Lagos | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Browse Lagos events by category, date, and location on DETTYCONNECT.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: DiscoverPage,
   validateSearch: z.object({
     q: z.string().optional(),

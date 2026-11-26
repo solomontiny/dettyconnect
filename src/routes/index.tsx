@@ -711,6 +711,22 @@ function CTASection() {
 }
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "DETTYCONNECT | Lagos Events & Experiences" },
+      {
+        name: "description",
+        content: "Find concerts, festivals, parties, and experiences in Lagos with DETTYCONNECT.",
+      },
+      { property: "og:title", content: "DETTYCONNECT | Lagos Events & Experiences" },
+      {
+        property: "og:description",
+        content: "Find concerts, festivals, parties, and experiences in Lagos with DETTYCONNECT.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 

@@ -191,5 +191,21 @@ function SignupPage() {
 }
 
 export const Route = createFileRoute("/signup")({
+  head: () => ({
+    meta: [
+      { title: "Create an Account | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Create a DETTYCONNECT account to explore events and manage your tickets.",
+      },
+      { property: "og:title", content: "Create an Account | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Create a DETTYCONNECT account to explore events and manage your tickets.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: SignupPage,
 });

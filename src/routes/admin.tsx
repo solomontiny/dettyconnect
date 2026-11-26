@@ -857,6 +857,22 @@ function AdminDashboard() {
 }
 
 export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "Admin Overview | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Review DETTYCONNECT platform activity and administration tools.",
+      },
+      { property: "og:title", content: "Admin Overview | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Review DETTYCONNECT platform activity and administration tools.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: AdminDashboard,
   beforeLoad: async ({ context }) => {
     const {
