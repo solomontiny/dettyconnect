@@ -375,6 +375,22 @@ function TicketDetailPage() {
 }
 
 export const Route = createFileRoute("/tickets/$ticketId")({
+  head: () => ({
+    meta: [
+      { title: "Ticket Details | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "View your DETTYCONNECT event ticket and its current status.",
+      },
+      { property: "og:title", content: "Ticket Details | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "View your DETTYCONNECT event ticket and its current status.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: TicketDetailPage,
   beforeLoad: async ({ context }) => {
     const {

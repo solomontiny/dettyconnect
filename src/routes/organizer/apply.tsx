@@ -209,6 +209,22 @@ function OrganizerApplyPage() {
 }
 
 export const Route = createFileRoute("/organizer/apply")({
+  head: () => ({
+    meta: [
+      { title: "Become an Organizer | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Apply to host and manage events with DETTYCONNECT.",
+      },
+      { property: "og:title", content: "Become an Organizer | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Apply to host and manage events with DETTYCONNECT.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: OrganizerApplyPage,
   beforeLoad: async ({ context }) => {
     const {

@@ -650,6 +650,22 @@ function OrganizerDashboard() {
 }
 
 export const Route = createFileRoute("/organizer")({
+  head: () => ({
+    meta: [
+      { title: "Organizer Dashboard | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Manage your DETTYCONNECT events, attendees, and organizer activity.",
+      },
+      { property: "og:title", content: "Organizer Dashboard | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Manage your DETTYCONNECT events, attendees, and organizer activity.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: OrganizerDashboard,
   beforeLoad: async ({ context }) => {
     const {

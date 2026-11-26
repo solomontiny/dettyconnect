@@ -168,5 +168,21 @@ function LoginPage() {
 }
 
 export const Route = createFileRoute("/login")({
+  head: () => ({
+    meta: [
+      { title: "Sign In | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Sign in to manage your DETTYCONNECT events, bookings, and tickets.",
+      },
+      { property: "og:title", content: "Sign In | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Sign in to manage your DETTYCONNECT events, bookings, and tickets.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: LoginPage,
 });

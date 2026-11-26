@@ -388,6 +388,22 @@ function CheckinPage() {
 }
 
 export const Route = createFileRoute("/organizer/checkin")({
+  head: () => ({
+    meta: [
+      { title: "Event Check-In | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Use the DETTYCONNECT organizer check-in tools for event entry validation.",
+      },
+      { property: "og:title", content: "Event Check-In | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Use the DETTYCONNECT organizer check-in tools for event entry validation.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: CheckinPage,
   beforeLoad: async ({ context }) => {
     const {

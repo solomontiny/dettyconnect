@@ -199,5 +199,21 @@ function VerifyPage() {
 }
 
 export const Route = createFileRoute("/checkout/$orderId/verify")({
+  head: () => ({
+    meta: [
+      { title: "Payment Status | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Check the result of your DETTYCONNECT event order payment.",
+      },
+      { property: "og:title", content: "Payment Status | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Check the result of your DETTYCONNECT event order payment.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: VerifyPage,
 });

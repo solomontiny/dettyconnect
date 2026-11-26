@@ -366,6 +366,22 @@ function EventDetailPage() {
 }
 
 export const Route = createFileRoute("/events/$slug")({
+  head: () => ({
+    meta: [
+      { title: "Event Details | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Explore event details, venue information, and ticket options on DETTYCONNECT.",
+      },
+      { property: "og:title", content: "Event Details | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Explore event details, venue information, and ticket options on DETTYCONNECT.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: EventDetailPage,
   validateSearch: z.object({}),
 });

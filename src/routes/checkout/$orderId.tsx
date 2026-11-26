@@ -406,6 +406,22 @@ function CheckoutPage() {
 }
 
 export const Route = createFileRoute("/checkout/$orderId")({
+  head: () => ({
+    meta: [
+      { title: "Ticket Checkout | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Review your event order and continue through the DETTYCONNECT checkout flow.",
+      },
+      { property: "og:title", content: "Ticket Checkout | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Review your event order and continue through the DETTYCONNECT checkout flow.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: CheckoutPage,
   beforeLoad: async ({ context }) => {
     const {

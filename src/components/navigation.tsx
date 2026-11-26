@@ -10,12 +10,21 @@ import {
   LogIn,
   User,
   LogOut,
-  ShoppingBag,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import brandLogo from "@/assets/dettyconnect-community-logo.png.asset.json";
 
 type UserRole = "customer" | "organizer" | "admin" | "staff" | null;
+type AppPath =
+  | "/"
+  | "/discover"
+  | "/account"
+  | "/organizer"
+  | "/admin"
+  | "/login"
+  | "/signup";
 
 interface NavUser {
   id: string;
@@ -24,8 +33,77 @@ interface NavUser {
   role: UserRole;
 }
 
-interface NavLink {
-  href: string;
+type NavAction =
+  | {
+      to: AppPath;
+      label: string;
+      icon: LucideIcon;
+      variant?: "default";
+    }
+  | {
+      onClick: () => Promise<void>;
+      label: string;
+      icon: LucideIcon;
+    };
+
+function BrandLogo({ className }: { className: string }) {
+  return (
+    <img
+      src={brandLogo.url}
+      alt="DETTYCONNECT — Find, Connect, Experience"
+      className={cn("block w-auto object-contain", className)}
+      width={1545}
+      height={919}
+    />
+  );
+}
+
+function AuthAction({
+  item,
+  compact = false,
+  onNavigate,
+}: {
+  item: NavAction;
+  compact?: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = item.icon;
+  const variant = item.variant === "default" ? "default" : "ghost";
+
+  if ("to" in item) {
+    return (
+      <Button
+        key={item.label}
+        asChild
+        size={compact ? "default" : "sm"}
+        variant={variant}
+        className={cn("w-full justify-start sm:w-auto", compact && "h-11")}
+      >
+        <Link to={item.to} onClick={onNavigate}>
+          <Icon aria-hidden="true" />
+          {item.label}
+        </Link>
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      key={item.label}
+      type="button"
+      size={compact ? "default" : "sm"}
+      variant="ghost"
+      className={cn("w-full justify-start sm:w-auto", compact && "h-11")}
+      onClick={() => {
+        void item.onClick();
+        onNavigate?.();
+      }}
+    >
+      <Icon aria-hidden="true" />
+      {item.label}
+    </Button>
+  );
+}
   label: string;
   icon: React.ForwardRefExoticComponent<
     Omit<React.SVGProps<SVGSVGElement>, "ref"> & { ref?: React.Ref<SVGSVGElement> }
@@ -82,68 +160,50 @@ export function Navigation() {
     setUser(null);
   }
 
-  const navLinks = [
-    { href: "/", label: "Events" },
-    { href: "/discover", label: "Discover" },
+  const navLinks: { to: AppPath; label: string }[] = [
+    { to: "/", label: "Events" },
+    { to: "/discover", label: "Discover" },
   ];
 
-  const authLinks: NavLink[] = user
+  const authLinks: NavAction[] = user
     ? [
-        { href: "/account", label: "My Tickets", icon: Ticket },
+        { to: "/account", label: "My Tickets", icon: Ticket },
         ...(user.role === "organizer" || user.role === "admin"
-          ? [{ href: "/organizer", label: "Organizer", icon: Users }]
+          ? [{ to: "/organizer" as const, label: "Organizer", icon: Users }]
           : []),
         ...(user.role === "admin"
-          ? [{ href: "/admin", label: "Admin", icon: LayoutDashboard }]
+          ? [{ to: "/admin" as const, label: "Admin", icon: LayoutDashboard }]
           : []),
-        { href: "#", label: "Sign out", icon: LogOut, onClick: signOut },
+        { label: "Sign out", icon: LogOut, onClick: signOut },
       ]
     : [
-        { href: "/login", label: "Sign in", icon: LogIn },
-        { href: "/signup", label: "Get Started", icon: User, variant: "default" },
+        { to: "/login", label: "Sign in", icon: LogIn },
+        { to: "/signup", label: "Get Started", icon: User, variant: "default" },
       ];
 
-  if (loading) {
-    return (
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2 font-display font-bold text-xl text-foreground"
-          >
-            DETTYCONNECT
-          </Link>
-          <div className="flex items-center gap-4">
-            <div className="h-8 w-20 animate-pulse bg-muted rounded" />
-            <div className="h-8 w-20 animate-pulse bg-muted rounded" />
-          </div>
-        </div>
-      </header>
-    );
-  }
-
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <nav
-        className="container mx-auto flex h-16 items-center justify-between px-4"
+        className="container mx-auto grid h-20 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:grid-cols-[auto_1fr_auto]"
         aria-label="Main navigation"
       >
         <Link
           to="/"
-          className="flex items-center gap-2 font-display font-bold text-xl text-foreground"
-          aria-label="DETTYCONNECT Home"
+          className="w-fit shrink-0"
+          aria-label="DETTYCONNECT home"
         >
-          <span className="text-primary">DETTY</span>CONNECT
+          <BrandLogo className="h-14 md:h-16" />
         </Link>
 
-        <div className="hidden md:flex md:items-center md:gap-6">
+        <div className="hidden min-w-0 items-center justify-center gap-8 md:flex">
           {navLinks.map((link) => (
             <Link
-              key={link.href}
-              to={link.href}
+              key={link.to}
+              to={link.to}
+              aria-current={location.pathname === link.to ? "page" : undefined}
               className={cn(
-                "text-sm font-medium transition-colors hover:text-primary",
-                location.pathname === link.href ? "text-primary" : "text-muted-foreground",
+                "text-sm font-medium transition-colors hover:text-foreground",
+                location.pathname === link.to ? "text-foreground" : "text-muted-foreground",
               )}
             >
               {link.label}
@@ -152,48 +212,40 @@ export function Navigation() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex sm:items-center sm:gap-3">
-            {authLinks.map((link, index) => (
-              <Link
-                key={index}
-                to={link.href}
-                onClick={link.onClick}
-                className={cn(
-                  "inline-flex items-center gap-2 text-sm font-medium transition-colors",
-                  link.variant === "default"
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 rounded-md"
-                    : "text-muted-foreground hover:text-foreground h-9 px-3 rounded-md",
-                )}
-              >
-                {link.icon && <link.icon className="h-4 w-4" aria-hidden="true" />}
-                {link.label}
-              </Link>
-            ))}
+          <div className="hidden items-center gap-2 sm:flex">
+            {loading ? (
+              <div className="h-9 w-36 animate-pulse rounded-sm bg-muted" aria-hidden="true" />
+            ) : (
+              authLinks.map((item) => <AuthAction key={item.label} item={item} />)
+            )}
           </div>
 
-          <button
-            className="md:hidden p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent"
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
-            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+            {mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </Button>
         </div>
       </nav>
 
       {mobileMenuOpen && (
-        <div id="mobile-menu" className="md:hidden border-t bg-background px-4 py-4">
-          <div className="flex flex-col gap-2">
+        <div id="mobile-menu" className="border-t border-border bg-background px-4 py-4 md:hidden">
+          <div className="container mx-auto grid gap-1">
             {navLinks.map((link) => (
               <Link
-                key={link.href}
-                to={link.href}
+                key={link.to}
+                to={link.to}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                  location.pathname === link.href
+                  "rounded-sm px-3 py-3 text-sm font-medium transition-colors",
+                  location.pathname === link.to
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-accent",
                 )}
@@ -201,26 +253,21 @@ export function Navigation() {
                 {link.label}
               </Link>
             ))}
-            <div className="border-t my-2" />
-            {authLinks.map((link, index) => (
-              <Link
-                key={index}
-                to={link.href}
-                onClick={() => {
-                  link.onClick?.();
-                  setMobileMenuOpen(false);
-                }}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                  link.variant === "default"
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent",
-                )}
-              >
-                {link.icon && <link.icon className="h-5 w-5" aria-hidden="true" />}
-                {link.label}
-              </Link>
-            ))}
+            <div className="my-2 border-t border-border" />
+            {loading ? (
+              <div className="h-11 animate-pulse rounded-sm bg-muted" aria-hidden="true" />
+            ) : (
+              <div className="grid gap-1">
+                {authLinks.map((item) => (
+                  <AuthAction
+                    key={item.label}
+                    item={item}
+                    compact
+                    onNavigate={() => setMobileMenuOpen(false)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -235,9 +282,42 @@ export function RootLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t bg-muted/30 py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} DETTYCONNECT. Lagos, What's the Move?</p>
+      <footer className="border-t border-border bg-background">
+        <div className="container mx-auto px-4 py-12 md:py-14">
+          <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_2fr] md:items-start">
+            <div>
+              <Link to="/" className="inline-flex w-fit" aria-label="DETTYCONNECT home">
+                <BrandLogo className="h-16 md:h-20" />
+              </Link>
+              <p className="mt-3 text-xs font-semibold uppercase text-muted-foreground">
+                Find · Connect · Experience
+              </p>
+            </div>
+            <nav
+              aria-label="Footer navigation"
+              className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
+            >
+              <div className="grid content-start gap-3">
+                <h2 className="text-sm font-semibold text-foreground">Explore</h2>
+                <Link to="/" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Events</Link>
+                <Link to="/discover" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Discover</Link>
+              </div>
+              <div className="grid content-start gap-3">
+                <h2 className="text-sm font-semibold text-foreground">For organisers</h2>
+                <Link to="/organizer/apply" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Host an event</Link>
+                <Link to="/organizer" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Organizer dashboard</Link>
+              </div>
+              <div className="grid content-start gap-3">
+                <h2 className="text-sm font-semibold text-foreground">Your account</h2>
+                <Link to="/account" className="text-sm text-muted-foreground transition-colors hover:text-foreground">My tickets</Link>
+                <Link to="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Sign in</Link>
+              </div>
+            </nav>
+          </div>
+          <div className="mt-10 flex flex-col gap-2 border-t border-border pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} DETTYCONNECT. All rights reserved.</p>
+            <p>Lagos, Nigeria</p>
+          </div>
         </div>
       </footer>
     </div>

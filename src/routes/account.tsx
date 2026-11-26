@@ -465,6 +465,22 @@ function OrderCard({ order }: { order: OrderWithItems }) {
 }
 
 export const Route = createFileRoute("/account")({
+  head: () => ({
+    meta: [
+      { title: "My Tickets & Account | DETTYCONNECT" },
+      {
+        name: "description",
+        content: "Review your DETTYCONNECT account, orders, and ticket details.",
+      },
+      { property: "og:title", content: "My Tickets & Account | DETTYCONNECT" },
+      {
+        property: "og:description",
+        content: "Review your DETTYCONNECT account, orders, and ticket details.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: AccountPage,
   beforeLoad: async ({ context }) => {
     const {
