@@ -12,6 +12,10 @@ import {
   Star,
   Users,
   Search,
+  Flame,
+  MapPin as MapPinIcon,
+  Crown,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -171,6 +175,111 @@ const DEMO_CATEGORIES = [
   "Arts",
   "Sports",
 ];
+
+// Demo venues for Popular Venues section
+const DEMO_VENUES = [
+  {
+    id: "venue-1",
+    name: "Eko Convention Center",
+    slug: "eko-convention-center",
+    image: "/images/afrobeats-festival.png",
+    address: "Plot 1415, Adetokunbo Ademola St, Victoria Island",
+    city: "Lagos",
+    capacity: 5000,
+    eventCount: 24,
+  },
+  {
+    id: "venue-2",
+    name: "Landmark Event Centre",
+    slug: "landmark-event-centre",
+    image: "/images/lagos-rooftop.png",
+    address: "Water Corporation Rd, Victoria Island",
+    city: "Lagos",
+    capacity: 3000,
+    eventCount: 18,
+  },
+  {
+    id: "venue-3",
+    name: "Lagos Oriental Hotel",
+    slug: "lagos-oriental-hotel",
+    image: "/images/detty-december-stage.png",
+    address: "3 Lekki Rd, Lekki Phase 1",
+    city: "Lagos",
+    capacity: 2000,
+    eventCount: 15,
+  },
+  {
+    id: "venue-4",
+    name: "Five Cowries Terminal",
+    slug: "five-cowries-terminal",
+    image: "/images/lagos-cruise.png",
+    address: "Falomo, Ikoyi",
+    city: "Lagos",
+    capacity: 800,
+    eventCount: 12,
+  },
+  {
+    id: "venue-5",
+    name: "Sky Restaurant & Lounge",
+    slug: "sky-restaurant-lounge",
+    image: "/images/lagos-rooftop.png",
+    address: "12A Adeola Odeku St, Victoria Island",
+    city: "Lagos",
+    capacity: 300,
+    eventCount: 8,
+  },
+  {
+    id: "venue-6",
+    name: "CcHub",
+    slug: "cchub",
+    image: null,
+    address: "294 Herbert Macaulay Way, Yaba",
+    city: "Lagos",
+    capacity: 200,
+    eventCount: 30,
+  },
+];
+
+function VenueCard({ venue }: { venue: typeof DEMO_VENUES[0] }) {
+  return (
+    <Link to={`/discover?venue=${encodeURIComponent(venue.name)}`} className="group block">
+      <Card className="h-full overflow-hidden transition-all hover:shadow-lg">
+        <div className="relative aspect-video overflow-hidden bg-muted">
+          {venue.image ? (
+            <img
+              src={venue.image}
+              alt={venue.name}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-accent/20">
+              <Building2 className="h-12 w-12 text-muted-foreground" />
+            </div>
+          )}
+          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+            <h3 className="font-semibold text-foreground">{venue.name}</h3>
+            <p className="text-sm text-muted-foreground/80 flex items-center gap-1">
+              <MapPinIcon className="h-3 w-3" /> {venue.address}
+            </p>
+          </div>
+        </div>
+        <CardContent className="p-4 pt-3">
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Users className="h-3.5 w-3.5" />
+              {venue.capacity.toLocaleString()} capacity
+            </span>
+            <span className="flex items-center gap-1">
+              <Crown className="h-3.5 w-3.5" />
+              {venue.eventCount} events
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
 
 export const getFeaturedEvents = createServerFn({ method: "GET" })
   .validator((_: void) => {})
@@ -373,6 +482,35 @@ function FeaturedEventsSection() {
   );
 }
 
+function TrendingLagosSection() {
+  // Trending: events in Lagos with high engagement (simulated via featured + upcoming)
+  const trendingEvents = DEMO_EVENTS.filter((e) => e.city === "Lagos").slice(0, 4);
+
+  return (
+    <section className="py-16 bg-muted/30" aria-label="Trending events in Lagos">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <Flame className="h-6 w-6 text-primary" />
+            <h2 className="font-display text-2xl font-bold">Trending in Lagos</h2>
+          </div>
+          <Link
+            to="/discover?city=Lagos&sort=trending"
+            className="text-sm font-medium transition-colors hover:text-primary"
+          >
+            View all →
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {trendingEvents.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function UpcomingEventsSection() {
   // Use demo data immediately for homepage - server functions enhance discover page
   const upcomingEvents = DEMO_EVENTS;
@@ -428,6 +566,46 @@ function UpcomingEventsSection() {
   );
 }
 
+function HappeningTonightSection() {
+  // Events happening today/tonight (simulated - events starting within 24h)
+  const now = new Date();
+  const tonightEvents = DEMO_EVENTS.filter((e) => {
+    const start = new Date(e.starts_at);
+    const hoursDiff = (start.getTime() - now.getTime()) / (1000 * 60 * 60);
+    return hoursDiff > 0 && hoursDiff <= 24;
+  });
+
+  // If no events tonight, show upcoming events that are soonest
+  const displayEvents = tonightEvents.length > 0 ? tonightEvents : DEMO_EVENTS.slice(0, 3);
+
+  return (
+    <section className="py-16" aria-label="Happening tonight">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-6 w-6 items-center justify-center">
+              <span className="absolute h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
+              <span className="relative h-1.5 w-1.5 rounded-full bg-primary" />
+            </span>
+            <h2 className="font-display text-2xl font-bold">Happening Tonight</h2>
+          </div>
+          <Link
+            to="/discover?time=tonight"
+            className="text-sm font-medium transition-colors hover:text-primary"
+          >
+            View all →
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {displayEvents.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function CategoriesSection() {
   const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     Music: Music,
@@ -475,6 +653,32 @@ function CategoriesSection() {
   );
 }
 
+function PopularVenuesSection() {
+  return (
+    <section className="py-16 bg-muted/30" aria-label="Popular venues">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-6 w-6 text-primary" />
+            <h2 className="font-display text-2xl font-bold">Popular Venues</h2>
+          </div>
+          <Link
+            to="/discover?view=venues"
+            className="text-sm font-medium transition-colors hover:text-primary"
+          >
+            View all →
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {DEMO_VENUES.map((venue) => (
+            <VenueCard key={venue.id} venue={venue} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function CTASection() {
   return (
     <section className="py-16 bg-background relative overflow-hidden">
@@ -515,8 +719,11 @@ function Index() {
     <div className="flex flex-col">
       <HeroSection />
       <FeaturedEventsSection />
+      <TrendingLagosSection />
       <UpcomingEventsSection />
+      <HappeningTonightSection />
       <CategoriesSection />
+      <PopularVenuesSection />
       <CTASection />
     </div>
   );

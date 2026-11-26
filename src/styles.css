@@ -21,7 +21,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: "DM Sans", sans-serif;
-  --font-display: "Barlow Condensed", sans-serif;
+  --font-display: "Outfit", sans-serif;
 }
 
 @custom-variant dark (&:is(.dark *));
