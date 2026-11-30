@@ -4,11 +4,16 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
 import * as schema from "../../drizzle/schema";
 
+declare global {
+  var __env__: Record<string, string | undefined> | undefined;
+}
+
 let db: ReturnType<typeof drizzle> | null = null;
 
 function getDb() {
   if (!db) {
-    const databaseUrl = globalThis.__env__?.DATABASE_URL;
+    const env = globalThis.__env__;
+    const databaseUrl = env?.["DATABASE_URL"];
     if (!databaseUrl) throw new Error("DATABASE_URL not configured");
     const sqlClient = neon(databaseUrl);
     db = drizzle(sqlClient, { schema });
@@ -29,7 +34,7 @@ export const getAuth = async () => {
   if (authInstance) return authInstance;
 
   const adapter = drizzleAdapter(getDb(), {
-    provider: "neon",
+    provider: "pg",
     schema,
   });
 

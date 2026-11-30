@@ -29,7 +29,8 @@ export const signUp = createServerFn({ method: "POST" })
       )
     `;
 
-    const row = result[0] as Record<string, unknown>;
+    const rows = result as Record<string, unknown>[];
+    const row = rows[0];
     if (!row) {
       throw new Error("Registration failed");
     }

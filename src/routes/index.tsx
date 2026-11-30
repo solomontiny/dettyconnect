@@ -24,7 +24,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useCallback } from "react";
 
 interface Event {
   id: string;
@@ -348,12 +349,61 @@ function EventCard({ event }: { event: Event }) {
 }
 
 function HeroSection() {
+  const heroImages = [
+    "/images/afrobeats-festival.png",
+    "/images/detty-december-stage.png",
+    "/images/lagos-rooftop.png",
+  ];
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Preload all images
+  useEffect(() => {
+    heroImages.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+    setIsLoaded(true);
+  }, []);
+
+  // Auto-rotate every 6 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % heroImages.length);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <section className="relative overflow-hidden py-24 md:py-36 lg:py-44">
-      {/* Subtle background depth */}
+    <section className="relative overflow-hidden py-24 md:py-36 lg:py-44" aria-label="Hero">
+      {/* Rotating hero background with crossfade */}
+      <div className="absolute inset-0 -z-20" aria-hidden="true">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="absolute inset-0"
+            style={{ backgroundImage: `url(${heroImages[currentIndex]})` }}
+            role="img"
+            aria-label={`Event background ${currentIndex + 1} of ${heroImages.length}`}
+          />
+        </AnimatePresence>
+      </div>
+
+      {/* Dark readability overlay */}
+      <div
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/70 via-black/50 to-black/70"
+        aria-hidden="true"
+      />
+
+      {/* Subtle accent glows */}
       <div className="absolute inset-0 -z-10" aria-hidden="true">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-accent/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-accent/10 rounded-full blur-3xl" />
       </div>
 
       <div className="container mx-auto px-4 relative z-10">
@@ -365,13 +415,13 @@ function HeroSection() {
             transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="mb-8"
           >
-            <Badge className="inline-flex items-center gap-2 bg-background/80 backdrop-blur-sm text-foreground border-border px-4 py-2 text-sm font-medium">
+            <Badge className="inline-flex items-center gap-2 bg-black/60 backdrop-blur-sm text-white border-white/20 px-4 py-2 text-sm font-medium">
               <motion.span
                 animate={{ scale: [1, 1.1, 1] }}
                 transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                 className="flex h-4 w-4"
               >
-                <Sparkles className="h-4 w-4 text-primary" />
+                <Sparkles className="h-4 w-4 text-amber-400" />
               </motion.span>
               <span>Now serving Lagos & beyond</span>
             </Badge>
@@ -382,13 +432,13 @@ function HeroSection() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-foreground mb-8 leading-[1.05]"
+            className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]"
           >
             Lagos, What&apos;s the{" "}
-            <span className="relative text-primary">
+            <span className="relative text-amber-400">
               <span className="relative z-10">Move</span>
               <span
-                className="absolute bottom-2 left-0 right-0 h-3 bg-primary/20 -z-10"
+                className="absolute bottom-2 left-0 right-0 h-3 bg-amber-400/30 -z-10"
                 aria-hidden="true"
               />
             </span>?
@@ -399,7 +449,7 @@ function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="text-lg md:text-xl lg:text-2xl text-muted-foreground/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
+            className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
           >
             Discover the hottest events in Lagos. From Afrobeats concerts to tech
             conferences, food festivals to networking mixers — your next unforgettable
@@ -415,7 +465,7 @@ function HeroSection() {
           >
             <Button
               size="lg"
-              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 shadow-lg hover:shadow-xl transition-all"
+              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 shadow-lg hover:shadow-xl transition-all bg-white text-black hover:bg-white/90"
               onClick={() => (window.location.href = "/discover")}
             >
               <Search className="h-5 w-5" />
@@ -424,7 +474,7 @@ function HeroSection() {
             <Button
               size="lg"
               variant="outline"
-              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 border-2 border-foreground/20 hover:border-foreground/40 hover:bg-background/50 transition-all"
+              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 border-2 border-white/30 hover:border-white/50 hover:bg-white/10 transition-all text-white"
               onClick={() => (window.location.href = "/organizer/apply")}
             >
               <Ticket className="h-5 w-5" />
@@ -437,7 +487,7 @@ function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="flex flex-wrap items-center justify-center gap-8 md:gap-12 text-sm text-muted-foreground/70 border-t border-border pt-8 max-w-2xl mx-auto"
+            className="flex flex-wrap items-center justify-center gap-8 md:gap-12 text-sm text-white/70 border-t border-white/10 pt-8 max-w-2xl mx-auto"
           >
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4" />
@@ -615,7 +665,7 @@ function CTASection() {
           <h2 className="font-display text-3xl md:text-4xl font-bold mb-4">
             Ready to Host Your Own Event?
           </h2>
-          <p className="text-lg text-primary-foreground/80 mb-8">
+          <p className="text-lg text-muted-foreground/80 mb-8">
             Join thousands of organizers using DETTYCONNECT to sell tickets, manage attendees, and
             grow their events.
           </p>

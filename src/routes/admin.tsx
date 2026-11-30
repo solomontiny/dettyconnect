@@ -35,6 +35,9 @@ import {
   XCircle,
   Eye,
   Edit,
+  Database,
+  CreditCard,
+  UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -45,6 +48,7 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
 import { getAdminStats, getAdminUsers, getAdminEvents, getAdminOrders, updateUserRole, updateEventStatus } from "@/lib/neon-queries";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface AdminUser {
   id: string;
@@ -191,21 +195,58 @@ function AdminDashboard() {
   const eventStatuses = ["draft", "pending", "published", "cancelled", "rejected"];
   const orderStatuses = ["paid", "pending", "failed", "expired", "refunded"];
 
-  if (statsLoading) {
+  // Skeleton loaders
+  function StatsSkeleton() {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="animate-pulse space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {[...Array(4)].map((_, i) => (
-              <Card key={i}>
-                <CardContent className="pt-6">
-                  <div className="h-8 bg-muted rounded w-1/2 mb-2" />
-                  <div className="h-12 bg-muted rounded" />
-                </CardContent>
-              </Card>
-            ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
+        {[...Array(4)].map((_, i) => (
+          <Card key={i} className="animate-pulse">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="h-4 bg-muted rounded w-1/2 mb-2" />
+                  <div className="h-8 bg-muted rounded w-3/4" />
+                </div>
+                <div className="h-10 w-10 bg-muted rounded" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  function TableSkeleton() {
+    return (
+      <div className="animate-pulse space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+          <div className="h-8 bg-muted rounded w-48" />
+          <div className="flex items-center gap-2">
+            <div className="h-10 bg-muted rounded w-64" />
+            <div className="h-10 bg-muted rounded w-40" />
           </div>
         </div>
+        <div className="h-64 bg-muted rounded" />
+      </div>
+    );
+  }
+
+  if (statsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8 md:py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+          className="space-y-8"
+        >
+          <div>
+            <h1 className="font-display text-2xl md:text-3xl font-bold">Admin Dashboard</h1>
+            <p className="text-muted-foreground mt-1">Platform administration and moderation</p>
+          </div>
+          <StatsSkeleton />
+          <TableSkeleton />
+        </motion.div>
       </div>
     );
   }

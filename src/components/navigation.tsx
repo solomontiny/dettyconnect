@@ -51,9 +51,9 @@ export function BrandLogo({ className }: { className?: string }) {
       <img
         src="/DETTYCONNECT-logo-transparent.png"
         alt="DETTYCONNECT"
-        className={cn("h-8 w-auto md:h-9 object-contain", className)}
-        width={200}
-        height={100}
+        className={cn("h-10 w-auto md:h-12 lg:h-14 object-contain", className)}
+        width={240}
+        height={120}
         onError={() => setLogoFailed(true)}
       />
     );
@@ -63,9 +63,9 @@ export function BrandLogo({ className }: { className?: string }) {
     <img
       src="/dettyconnect-logo-reveal.gif"
       alt="DETTYCONNECT"
-      className={cn("h-8 w-auto md:h-9 object-contain", className)}
-      width={200}
-      height={100}
+      className={cn("h-10 w-auto md:h-12 lg:h-14 object-contain", className)}
+      width={240}
+      height={120}
       onError={() => setLogoFailed(true)}
     />
   );
@@ -139,9 +139,6 @@ export function Navigation() {
         { href: "/account", label: "My Tickets", icon: Ticket },
         ...(user.role === "organizer" || user.role === "admin"
           ? ([{ href: "/organizer", label: "Organizer", icon: Users }] as const)
-          : []),
-        ...(user.role === "admin"
-          ? ([{ href: "/admin", label: "Admin", icon: LayoutDashboard }] as const)
           : []),
         { label: "Sign out", icon: LogOut, onClick: signOut },
       ]
@@ -352,7 +349,7 @@ export function RootLayout() {
       </main>
       <footer className="border-t border-border bg-secondary/45 py-16 md:py-20">
         <div className="dc-container">
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-12">
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-14 lg:gap-12">
             <div className="lg:col-span-4">
               <Link to="/" className="inline-flex items-center mb-5" aria-label="DETTYCONNECT Home">
                 <BrandLogo className="h-9" />
@@ -474,6 +471,23 @@ export function RootLayout() {
                   >
                     Support
                   </a>
+                </li>
+              </ul>
+            </nav>
+
+            <nav aria-label="Admin links" className="lg:col-span-2">
+              <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+                Platform
+              </h3>
+              <ul className="space-y-3">
+                <li>
+                  <Link
+                    to="/admin"
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+                  >
+                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                    Admin Portal
+                  </Link>
                 </li>
               </ul>
             </nav>

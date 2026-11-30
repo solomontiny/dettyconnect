@@ -1,0 +1,26 @@
+{
+  "compatibility_date": "2026-11-24",
+  "name": "dettyconnect",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": "..\\public",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "VITE_BETTER_AUTH_URL": "https://dettyconnect.scotttinys.workers.dev",
+    "main": ".output/server/index.mjs"
+  },
+  "main": "index.mjs",
+  "no_bundle": true,
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "**/*.mjs",
+        "**/*.js"
+      ]
+    }
+  ]
+}

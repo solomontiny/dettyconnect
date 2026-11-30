@@ -194,26 +194,26 @@ function CheckoutPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to Account
         </Link>
-        <h1 className="font-display text-3xl font-bold">Checkout</h1>
+        <h1 className="font-display text-2xl md:text-3xl font-bold">Checkout</h1>
         <p className="text-muted-foreground mt-1">Complete your purchase for {event.name}</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         <div className="lg:col-span-2 space-y-6">
-          <Card>
+          <Card className="transition-shadow hover:shadow-lg">
             <CardHeader>
-              <div className="flex items-start justify-between">
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                 <div>
-                  <Badge variant="secondary" className="mb-2">
+                  <Badge variant="secondary" className="mb-2 w-fit">
                     {event.category || "Event"}
                   </Badge>
-                  <CardTitle className="text-xl">{event.name}</CardTitle>
+                  <CardTitle className="text-lg md:text-xl">{event.name}</CardTitle>
                 </div>
                 {event.banner_url && (
                   <img
                     src={event.banner_url}
                     alt={event.name}
-                    className="w-24 h-24 object-cover rounded-lg"
+                    className="w-20 h-20 md:w-24 md:h-24 object-cover rounded-lg flex-shrink-0"
                   />
                 )}
               </div>
@@ -246,16 +246,16 @@ function CheckoutPage() {
                 {items.map((item, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-3 bg-muted/30 rounded-lg"
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 bg-muted/30 rounded-lg"
                   >
                     <div className="flex items-center gap-3">
-                      <Ticket className="h-5 w-5 text-primary" />
+                      <Ticket className="h-5 w-5 text-primary flex-shrink-0" />
                       <div>
                         <p className="font-medium">{item.ticket_types.name}</p>
                         <p className="text-sm text-muted-foreground">× {item.quantity}</p>
                       </div>
                     </div>
-                    <span className="font-medium">
+                    <span className="font-medium text-sm sm:text-base">
                       ₦{(item.unit_price_ngn * item.quantity).toLocaleString()}
                     </span>
                   </div>
@@ -264,9 +264,9 @@ function CheckoutPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="transition-shadow hover:shadow-lg">
             <CardHeader>
-              <CardTitle>Payment Method</CardTitle>
+              <CardTitle className="text-lg">Payment Method</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               <Button
@@ -297,9 +297,9 @@ function CheckoutPage() {
               </Button>
 
               {isPaid && (
-                <div className="mt-4 p-4 bg-gray-800/50 border border-gray-700 rounded-lg">
+                <div className="mt-4 p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
                   <div className="flex items-center gap-3 text-green-600 dark:text-green-400">
-                    <CheckCircle className="h-5 w-5" />
+                    <CheckCircle className="h-5 w-5 flex-shrink-0" />
                     <div>
                       <p className="font-medium">Payment confirmed!</p>
                       <p className="text-sm">
@@ -316,15 +316,15 @@ function CheckoutPage() {
 
               <div className="mt-6 space-y-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4" />
+                  <Shield className="h-4 w-4 flex-shrink-0" />
                   <span>Secure payment powered by Paystack</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-4 w-4 flex-shrink-0" />
                   <span>Payment session expires in 30 minutes</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Ticket className="h-4 w-4" />
+                  <Ticket className="h-4 w-4 flex-shrink-0" />
                   <span>Tickets delivered instantly after payment</span>
                 </div>
               </div>
@@ -333,7 +333,7 @@ function CheckoutPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <Card className="sticky top-24">
+          <Card className="sticky top-20 lg:top-24 transition-shadow hover:shadow-lg">
             <CardHeader>
               <CardTitle className="text-lg">Order Summary</CardTitle>
             </CardHeader>
@@ -341,10 +341,10 @@ function CheckoutPage() {
               <div className="space-y-2">
                 {items.map((item, index) => (
                   <div key={index} className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">
+                    <span className="text-muted-foreground truncate pr-2">
                       {item.ticket_types.name} × {item.quantity}
                     </span>
-                    <span>₦{(item.unit_price_ngn * item.quantity).toLocaleString()}</span>
+                    <span className="font-medium whitespace-nowrap">₦{(item.unit_price_ngn * item.quantity).toLocaleString()}</span>
                   </div>
                 ))}
               </div>

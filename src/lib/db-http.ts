@@ -2,12 +2,17 @@ import { drizzle, NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
 import * as schema from "../../drizzle/schema";
 
+declare global {
+  var __env__: Record<string, string | undefined> | undefined;
+}
+
 let dbInstance: NeonHttpDatabase<typeof schema> | null = null;
 let sqlClientInstance: ReturnType<typeof neon> | null = null;
 
 function getDatabaseUrl(): string | undefined {
-  if (typeof globalThis !== "undefined" && globalThis.__env__?.DATABASE_URL) {
-    return globalThis.__env__.DATABASE_URL as string;
+  const env = globalThis.__env__;
+  if (typeof globalThis !== "undefined" && env?.["DATABASE_URL"]) {
+    return env["DATABASE_URL"] as string;
   }
   return process.env["DATABASE_URL"];
 }

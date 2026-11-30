@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
 import { getUserTickets, getUserOrders, getUserProfile } from "@/lib/neon-queries";
+import { getUserRoles } from "@/lib/authz";
 
 interface TicketWithEvent {
   id: string;
@@ -168,7 +169,7 @@ function AccountPage() {
                   <p className="text-sm text-muted-foreground">{email || "No email"}</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-1">
-                  {roles.map((role) => (
+                  {roles.map((role: string) => (
                     <Badge key={role} variant="secondary" className="capitalize">
                       {role}
                     </Badge>
