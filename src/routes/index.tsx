@@ -350,9 +350,9 @@ function EventCard({ event }: { event: Event }) {
 
 function HeroSection() {
   const heroImages = [
-    "/images/afrobeats-festival.png",
-    "/images/detty-december-stage.png",
-    "/images/lagos-rooftop.png",
+    "/images/hero-crowd-01.jpg",
+    "/images/hero-crowd-02.jpg",
+    "/images/hero-crowd-03.jpg",
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);

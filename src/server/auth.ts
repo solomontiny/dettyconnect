@@ -1,8 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getAuth } from "@/lib/auth";
+import { getRequest } from "@tanstack/react-start/server";
 import { db, sql } from "@/lib/db-http";
 import { z } from "zod";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
+
+function getAuthWithRequest() {
+  const request = getRequest();
+  return getAuth(request);
+}
 
 export const signUp = createServerFn({ method: "POST" })
   .validator(
@@ -53,7 +59,7 @@ export const signUp = createServerFn({ method: "POST" })
 export const signIn = createServerFn({ method: "POST" })
   .validator(z.object({ email: z.string().email(), password: z.string() }))
   .handler(async ({ data }) => {
-    const auth = await getAuth();
+    const auth = await getAuthWithRequest();
     const result = await auth.api.signInEmail({
       body: {
         email: data.email,
@@ -66,7 +72,7 @@ export const signIn = createServerFn({ method: "POST" })
 export const signOut = createServerFn({ method: "POST" })
   .validator(z.void())
   .handler(async () => {
-    const auth = await getAuth();
+    const auth = await getAuthWithRequest();
     await auth.api.signOut({
       headers: new Headers(),
     });
@@ -75,7 +81,7 @@ export const signOut = createServerFn({ method: "POST" })
 export const getSession = createServerFn({ method: "GET" })
   .validator(z.void())
   .handler(async ({ context }) => {
-    const auth = await getAuth();
+    const auth = await getAuthWithRequest();
     const headers = (context as any)?.request?.headers ?? new Headers();
     const session = await auth.api.getSession({
       headers,
@@ -86,7 +92,7 @@ export const getSession = createServerFn({ method: "GET" })
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .validator(z.object({ email: z.string().email() }))
   .handler(async ({ data }) => {
-    const auth = await getAuth();
+    const auth = await getAuthWithRequest();
     await auth.api.requestPasswordReset({
       body: { email: data.email },
     });
@@ -95,7 +101,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
 export const resetPassword = createServerFn({ method: "POST" })
   .validator(z.object({ token: z.string(), password: z.string().min(8) }))
   .handler(async ({ data }) => {
-    const auth = await getAuth();
+    const auth = await getAuthWithRequest();
     await auth.api.resetPassword({
       body: { token: data.token, newPassword: data.password },
     });
@@ -104,7 +110,7 @@ export const resetPassword = createServerFn({ method: "POST" })
 export const verifyEmail = createServerFn({ method: "POST" })
   .validator(z.object({ token: z.string() }))
   .handler(async ({ data }) => {
-    const auth = await getAuth();
+    const auth = await getAuthWithRequest();
     // verifyEmail might not accept body, try calling with token as query param
     await auth.api.verifyEmail({
       query: { token: data.token },

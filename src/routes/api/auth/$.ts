@@ -10,18 +10,35 @@ export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
       ANY: async ({ request }) => {
-        const auth = await getAuth();
-        const url = new URL(request.url);
-        const path = url.pathname.replace("/api/auth", "") || "/";
+        try {
+          const auth = await getAuth(request);
+          const url = new URL(request.url);
+          const path = url.pathname.replace("/api/auth", "") || "/";
 
-        const headers = new Headers(request.headers);
-        headers.set("x-forwarded-path", path);
+          const headers = new Headers(request.headers);
+          headers.set("x-forwarded-path", path);
 
-        return auth.handler(new Request(`${url.origin}/api/auth${path}${url.search}`, {
-          method: request.method,
-          headers,
-          body: request.method !== "GET" && request.method !== "HEAD" ? request.body : null,
-        }));
+          let body: BodyInit | null = null;
+          if (request.method !== "GET" && request.method !== "HEAD") {
+            const arrayBuffer = await request.arrayBuffer();
+            body = arrayBuffer;
+          }
+
+          const authRequest = new Request(`${url.origin}/api/auth${path}${url.search}`, {
+            method: request.method,
+            headers,
+            body,
+            duplex: "half",
+          } as RequestInit & { duplex?: "half" });
+
+          console.log("[Auth API] Handling request:", request.method, path);
+          const response = await auth.handler(authRequest);
+          console.log("[Auth API] Response status:", response.status);
+          return response;
+        } catch (error) {
+          console.error("[Auth API] Error:", error);
+          throw error;
+        }
       },
     },
   },

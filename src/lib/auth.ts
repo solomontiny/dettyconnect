@@ -3,6 +3,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
 import * as schema from "../../drizzle/schema";
+import "dotenv/config";
 
 declare global {
   var __env__: Record<string, string | undefined> | undefined;
@@ -13,7 +14,7 @@ let db: ReturnType<typeof drizzle> | null = null;
 function getDb() {
   if (!db) {
     const env = globalThis.__env__;
-    const databaseUrl = env?.["DATABASE_URL"];
+    const databaseUrl = env?.["DATABASE_URL"] ?? process.env["DATABASE_URL"];
     if (!databaseUrl) throw new Error("DATABASE_URL not configured");
     const sqlClient = neon(databaseUrl);
     db = drizzle(sqlClient, { schema });
@@ -30,7 +31,33 @@ function getEnv(key: string): string | undefined {
   return process.env[key];
 }
 
-export const getAuth = async () => {
+function getBaseURL(request?: Request): string {
+  const envUrl = getEnv("BETTER_AUTH_URL");
+  if (request) {
+    const origin = request.headers.get("origin");
+    if (origin) {
+      try {
+        const originUrl = new URL(origin);
+        if (originUrl.hostname === "localhost" || originUrl.hostname === "127.0.0.1") {
+          return origin;
+        }
+      } catch {}
+    }
+    const referer = request.headers.get("referer");
+    if (referer) {
+      try {
+        const refererOrigin = new URL(referer).origin;
+        const refererUrl = new URL(refererOrigin);
+        if (refererUrl.hostname === "localhost" || refererUrl.hostname === "127.0.0.1") {
+          return refererOrigin;
+        }
+      } catch {}
+    }
+  }
+  return envUrl ?? "http://localhost:5173";
+}
+
+export const getAuth = async (request?: Request) => {
   if (authInstance) return authInstance;
 
   const adapter = drizzleAdapter(getDb(), {
@@ -40,25 +67,28 @@ export const getAuth = async () => {
 
   const plugins: BetterAuthOptions["plugins"] = [];
 
-  const betterAuthUrl = getEnv("BETTER_AUTH_URL");
   const betterAuthSecret = getEnv("BETTER_AUTH_SECRET");
 
-  if (!betterAuthUrl) throw new Error("BETTER_AUTH_URL not configured");
   if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
+
+  const isDevelopment = getEnv("NODE_ENV") !== "production";
+  const envUrl = getEnv("BETTER_AUTH_URL") ?? "http://localhost:5173";
 
   authInstance = betterAuth({
     database: adapter,
-emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: getEnv("NODE_ENV") === "production",
-  },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: getEnv("NODE_ENV") === "production",
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
     },
-    trustedOrigins: ["http://localhost:5173", betterAuthUrl],
+    trustedOrigins: isDevelopment
+      ? ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8087", "http://127.0.0.1:8087"]
+      : [envUrl],
     secret: betterAuthSecret,
-    baseURL: betterAuthUrl,
+    baseURL: getBaseURL as unknown as BetterAuthOptions["baseURL"],
     plugins,
   } as BetterAuthOptions);
 
@@ -67,35 +97,39 @@ emailAndPassword: {
 
 type AuthApi = ReturnType<typeof betterAuth>["api"];
 
-export const auth = {
-  api: {
-    signUpEmail: async (options: Parameters<AuthApi["signUpEmail"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.signUpEmail(options);
+function createAuthProxy(request?: Request) {
+  return {
+    api: {
+      signUpEmail: async (options: Parameters<AuthApi["signUpEmail"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.signUpEmail(options);
+      },
+      signInEmail: async (options: Parameters<AuthApi["signInEmail"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.signInEmail(options);
+      },
+      signOut: async (options: Parameters<AuthApi["signOut"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.signOut(options);
+      },
+      getSession: async (options: Parameters<AuthApi["getSession"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.getSession(options);
+      },
+      requestPasswordReset: async (options: Parameters<AuthApi["requestPasswordReset"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.requestPasswordReset(options);
+      },
+      resetPassword: async (options: Parameters<AuthApi["resetPassword"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.resetPassword(options);
+      },
+      verifyEmail: async (options: Parameters<AuthApi["verifyEmail"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.verifyEmail(options);
+      },
     },
-    signInEmail: async (options: Parameters<AuthApi["signInEmail"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.signInEmail(options);
-    },
-    signOut: async (options: Parameters<AuthApi["signOut"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.signOut(options);
-    },
-    getSession: async (options: Parameters<AuthApi["getSession"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.getSession(options);
-    },
-    requestPasswordReset: async (options: Parameters<AuthApi["requestPasswordReset"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.requestPasswordReset(options);
-    },
-    resetPassword: async (options: Parameters<AuthApi["resetPassword"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.resetPassword(options);
-    },
-    verifyEmail: async (options: Parameters<AuthApi["verifyEmail"]>[0]) => {
-      const authInstance = await getAuth();
-      return authInstance.api.verifyEmail(options);
-    },
-  },
-};
+  };
+}
+
+export const auth = createAuthProxy();
