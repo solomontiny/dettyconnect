@@ -1,4 +1,7 @@
 {
+  "output": {
+    "dir": ".output.build"
+  },
   "cloudflare": {
     "deployConfig": false,
     "nodeCompat": true

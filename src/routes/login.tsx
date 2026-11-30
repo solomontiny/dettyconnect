@@ -5,26 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { createServerFn } from "@tanstack/react-start";
+import { signIn } from "./login.server";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { BrandLogo } from "@/components/navigation";
-
-export const signIn = createServerFn({ method: "POST" })
-  .validator((data: { email: string; password: string }) => data)
-  .handler(async ({ data }) => {
-    const { email, password } = data;
-
-    const { data: authData, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) throw error;
-
-    return { user: authData.user, session: authData.session };
-  });
 
 function LoginPage() {
   const [email, setEmail] = useState("");
@@ -36,7 +20,7 @@ function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await signIn({ email, password });
+      await signIn({ data: { email, password } });
       toast.success("Welcome back!");
       window.location.href = "/account";
     } catch (error) {

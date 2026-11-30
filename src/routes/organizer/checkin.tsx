@@ -16,7 +16,6 @@ import {
   ScanLine,
   RefreshCw,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -24,6 +23,7 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { validateTicket } from "@/lib/validate-ticket";
 import { requireOrganizer, assertAuthorized, getOrganizerId, type AuthContext } from "@/lib/authz";
+import { getOrganizerEventsForCheckin } from "@/lib/neon-queries";
 
 interface OrganizerEvent {
   id: string;
@@ -31,44 +31,34 @@ interface OrganizerEvent {
   status: string;
 }
 
-export const getOrganizerEventsForCheckin = createServerFn({ method: "GET" })
+export const getOrganizerEventsForCheckinFn = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     const authResult = await requireOrganizer(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
-    const organizerId = await getOrganizerId(context!.userId);
-    if (!organizerId) throw new Error("Not an organizer");
-
-    const { data, error } = await supabase
-      .from("events")
-      .select("id, name, status")
-      .eq("organizer_id", organizerId)
-      .in("status", ["published", "cancelled"])
-      .order("starts_at", { ascending: true });
-
-    if (error) throw error;
-    return data as OrganizerEvent[];
+    return getOrganizerEventsForCheckin(context!.userId);
   });
 
 interface CheckinResult {
   valid: boolean;
   status: "valid" | "already_used" | "invalid" | "wrong_event" | "unauthorized";
-  ticket?: {
+  message: string;
+  ticket: {
     id: string;
     ticket_number: string;
     event_id: string;
     event_name: string;
     ticket_type: string;
     user_name: string;
-  };
-  message: string;
+  } | null;
 }
+
 
 function CheckinPage() {
   const { data: events, isLoading: eventsLoading } = useQuery({
     queryKey: ["organizer-events-checkin"],
-    queryFn: () => getOrganizerEventsForCheckin(),
+    queryFn: () => getOrganizerEventsForCheckinFn(),
   });
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -406,18 +396,21 @@ export const Route = createFileRoute("/organizer/checkin")({
   }),
   component: CheckinPage,
   beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    const session = await (await import("@/lib/auth")).auth.api.getSession({
+      headers: (context as any)?.request?.headers || new Headers(),
+    });
     if (!session) {
       throw { redirect: "/login" };
     }
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id);
-    if (!roles?.some((r) => r.role === "organizer" || r.role === "admin")) {
-      throw { redirect: "/organizer/apply" };
+    const { db } = await import("@/lib/db-http");
+    const { sql } = await import("drizzle-orm");
+    if (db) {
+      const rolesResult = await db.execute(sql`
+        SELECT role FROM user_roles WHERE user_id = ${session.user.id}
+      `);
+      if (!rolesResult.rows?.some((r: any) => r.role === "organizer" || r.role === "admin")) {
+        throw { redirect: "/organizer/apply" };
+      }
     }
   },
 });

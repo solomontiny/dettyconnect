@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { db } from "@/lib/db-http";
+import { sql } from "drizzle-orm";
 
 interface PaystackWebhookPayload {
   event: string;
@@ -90,8 +91,8 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
   component: PaystackWebhookComponent,
   server: {
     handlers: {
-      POST: async ({ request, env }) => {
-        const paystackSecret = env?.PAYSTACK_SECRET_KEY ?? process.env["PAYSTACK_SECRET_KEY"];
+      POST: async ({ request }) => {
+        const paystackSecret = process.env["PAYSTACK_SECRET_KEY"];
 
         if (!paystackSecret) {
           console.error("[Webhook] Missing PAYSTACK_SECRET_KEY");
@@ -167,14 +168,19 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
         }
 
         const paidAmount = verifiedData.amount / 100;
-        const { data: order, error: orderError } = await supabaseAdmin
-          .from("orders")
-          .select("*")
-          .eq("id", orderId)
-          .eq("transaction_reference", reference)
-          .single();
+        if (!db) {
+          console.error("[Webhook] Database not configured");
+          return new Response(JSON.stringify({ error: "Database not configured" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
 
-        if (orderError || !order) {
+        const orderResult = await db.execute(sql`
+          SELECT * FROM orders WHERE id = ${orderId} AND transaction_reference = ${reference}
+        `);
+
+        if (!orderResult.rows[0]) {
           console.error("[Webhook] Order not found:", orderId);
           return new Response(JSON.stringify({ error: "Order not found" }), {
             status: 404,
@@ -182,8 +188,12 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
           });
         }
 
-        if (paidAmount !== order.amount_ngn) {
-          await supabaseAdmin.from("orders").update({ payment_status: "failed" }).eq("id", orderId);
+        const order = orderResult.rows[0] as Record<string, unknown>;
+
+        if (paidAmount !== order['amount_ngn']) {
+          await db.execute(sql`
+            UPDATE orders SET payment_status = 'failed', updated_at = NOW() WHERE id = ${orderId}
+          `);
           return new Response(JSON.stringify({ error: "Amount mismatch" }), {
             status: 400,
             headers: { "Content-Type": "application/json" },
@@ -191,25 +201,19 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
         }
 
         // Atomic payment processing via database RPC
-        // This handles payment insert, ticket creation, inventory update, and order status in ONE transaction
-        const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
-          "process_payment_atomic",
-          {
-            p_order_id: orderId,
-            p_provider_reference: reference,
-            p_provider: "paystack",
-          },
-        );
+        const rpcResult = await db.execute(sql`
+          SELECT * FROM process_payment_atomic(${orderId}, ${reference}, 'paystack')
+        `);
 
-        if (rpcError) {
-          console.error("[Webhook] RPC error:", rpcError);
+        if (!rpcResult.rows[0]) {
+          console.error("[Webhook] RPC error: no result");
           return new Response(JSON.stringify({ error: "Payment processing failed" }), {
             status: 500,
             headers: { "Content-Type": "application/json" },
           });
         }
 
-        const result = rpcResult as { success: boolean; message: string; tickets_issued: number };
+        const result = rpcResult.rows[0] as { success: boolean; message: string; tickets_issued: number };
 
         if (!result.success) {
           // Check if it's an "already processed" case

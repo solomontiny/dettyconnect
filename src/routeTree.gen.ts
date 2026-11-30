@@ -21,6 +21,7 @@ import { Route as EventsSlugRouteImport } from './routes/events/$slug'
 import { Route as OrganizerApplyRouteImport } from './routes/organizer/apply'
 import { Route as OrganizerCheckinRouteImport } from './routes/organizer/checkin'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiWebhooksPaystackRouteImport } from './routes/api/webhooks/paystack'
 import { Route as CheckoutOrderIdVerifyRouteImport } from './routes/checkout/$orderId/verify'
 
@@ -84,6 +85,11 @@ const TicketsTicketIdRoute = TicketsTicketIdRouteImport.update({
   path: '/tickets/$ticketId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksPaystackRoute = ApiWebhooksPaystackRouteImport.update({
   id: '/api/webhooks/paystack',
   path: '/api/webhooks/paystack',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/organizer/apply': typeof OrganizerApplyRoute
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/organizer/apply': typeof OrganizerApplyRoute
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/organizer/apply': typeof OrganizerApplyRoute
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/organizer/apply'
     | '/organizer/checkin'
     | '/tickets/$ticketId'
+    | '/api/auth/$'
     | '/api/webhooks/paystack'
     | '/checkout/$orderId/verify'
   fileRoutesByTo: FileRoutesByTo
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/organizer/apply'
     | '/organizer/checkin'
     | '/tickets/$ticketId'
+    | '/api/auth/$'
     | '/api/webhooks/paystack'
     | '/checkout/$orderId/verify'
   id:
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/organizer/apply'
     | '/organizer/checkin'
     | '/tickets/$ticketId'
+    | '/api/auth/$'
     | '/api/webhooks/paystack'
     | '/checkout/$orderId/verify'
   fileRoutesById: FileRoutesById
@@ -206,6 +218,7 @@ export interface RootRouteChildren {
   CheckoutOrderIdRoute: typeof CheckoutOrderIdRouteWithChildren
   EventsSlugRoute: typeof EventsSlugRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiWebhooksPaystackRoute: typeof ApiWebhooksPaystackRoute
 }
 
@@ -295,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsTicketIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/paystack': {
       id: '/api/webhooks/paystack'
       path: '/api/webhooks/paystack'
@@ -349,6 +369,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutOrderIdRoute: CheckoutOrderIdRouteWithChildren,
   EventsSlugRoute: EventsSlugRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiWebhooksPaystackRoute: ApiWebhooksPaystackRoute,
 }
 export const routeTree = rootRouteImport

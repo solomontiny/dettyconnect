@@ -38,13 +38,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { requireAdmin, assertAuthorized, type AuthContext } from "@/lib/authz";
+import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
+import { getAdminStats, getAdminUsers, getAdminEvents, getAdminOrders, updateUserRole, updateEventStatus } from "@/lib/neon-queries";
 
 interface AdminUser {
   id: string;
@@ -79,220 +79,58 @@ interface AdminOrder {
   profiles: { full_name: string; email: string } | null;
 }
 
-export const getAdminStats = createServerFn({ method: "GET" })
+export const getAdminStatsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const authResult = await requireAdmin(context as AuthContext | undefined);
-    if (!authResult.authorized)
-      return { totalUsers: 0, totalEvents: 0, totalOrders: 0, totalRevenue: 0 };
+    if (!context.user?.id) return { totalUsers: 0, totalEvents: 0, totalOrders: 0, totalRevenue: 0 };
 
-    const [
-      { count: totalUsers },
-      { count: totalEvents },
-      { count: totalOrders },
-      { data: revenueData },
-    ] = await Promise.all([
-      supabase.from("profiles").select("*", { count: "exact", head: true }),
-      supabase.from("events").select("*", { count: "exact", head: true }),
-      supabase.from("orders").select("*", { count: "exact", head: true }),
-      supabase.from("orders").select("amount_ngn").eq("payment_status", "paid"),
-    ]);
-
-    const totalRevenue = revenueData?.reduce((sum, o) => sum + o.amount_ngn, 0) ?? 0;
-
-    return {
-      totalUsers: totalUsers ?? 0,
-      totalEvents: totalEvents ?? 0,
-      totalOrders: totalOrders ?? 0,
-      totalRevenue,
-    };
+    return getAdminStats();
   });
 
-export const getAdminUsers = createServerFn({ method: "GET" })
+export const getAdminUsersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((search: { q?: string; role?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ search, context }) => {
-    const authResult = await requireAdmin(context as AuthContext | undefined);
-    if (!authResult.authorized)
-      return { users: [] as AdminUser[], totalCount: 0, page: 1, totalPages: 0 };
+  .handler(async ({ data: search, context }) => {
+    if (!context.user?.id) return { users: [] as AdminUser[], totalCount: 0, page: 1, totalPages: 0 };
 
-    const { q, role, page = "1", limit = "20" } = search;
-    const pageNum = parseInt(page, 10);
-    const limitNum = parseInt(limit, 10);
-    const from = (pageNum - 1) * limitNum;
-    const to = from + limitNum - 1;
-
-    let query = supabase
-      .from("profiles")
-      .select(
-        `
-        *,
-        user_roles (role),
-        organizers (verification_status)
-      `,
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    if (q) {
-      query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%`);
-    }
-
-    if (role) {
-      query = query.filter("user_roles.role", "eq", role);
-    }
-
-    const { data, error, count } = await query;
-
-    if (error) throw error;
-
-    return {
-      users: (
-        data as Array<{
-          id: string;
-          email: string;
-          full_name: string;
-          created_at: string;
-          user_roles?: Array<{ role: string }>;
-          organizers?: { verification_status: string } | null;
-        }>
-      ).map((u) => ({
-        id: u.id,
-        email: u.email,
-        full_name: u.full_name,
-        created_at: u.created_at,
-        roles: u.user_roles?.map((r) => r.role) ?? [],
-        organizers: u.organizers ?? null,
-      })) as AdminUser[],
-      totalCount: count ?? 0,
-      page: pageNum,
-      totalPages: Math.ceil((count ?? 0) / limitNum),
-    };
+    return getAdminUsers(search);
   });
 
-export const getAdminEvents = createServerFn({ method: "GET" })
+export const getAdminEventsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((search: { q?: string; status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ search, context }) => {
-    const authResult = await requireAdmin(context as AuthContext | undefined);
-    if (!authResult.authorized)
-      return { events: [] as AdminEvent[], totalCount: 0, page: 1, totalPages: 0 };
+  .handler(async ({ data: search, context }) => {
+    if (!context.user?.id) return { events: [] as AdminEvent[], totalCount: 0, page: 1, totalPages: 0 };
 
-    const { q, status, page = "1", limit = "20" } = search;
-    const pageNum = parseInt(page, 10);
-    const limitNum = parseInt(limit, 10);
-    const from = (pageNum - 1) * limitNum;
-    const to = from + limitNum - 1;
-
-    let query = supabase
-      .from("events")
-      .select(
-        `
-        *,
-        organizers (business_name, user_id),
-        profiles (full_name, email)
-      `,
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    if (q) {
-      query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%`);
-    }
-    if (status) {
-      query = query.eq("status", status);
-    }
-
-    const { data, error, count } = await query;
-
-    if (error) throw error;
-
-    return {
-      events: data as AdminEvent[],
-      totalCount: count ?? 0,
-      page: pageNum,
-      totalPages: Math.ceil((count ?? 0) / limitNum),
-    };
+    return getAdminEvents(search);
   });
 
-export const getAdminOrders = createServerFn({ method: "GET" })
+export const getAdminOrdersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((search: { status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ search, context }) => {
-    const authResult = await requireAdmin(context as AuthContext | undefined);
-    if (!authResult.authorized)
-      return { orders: [] as AdminOrder[], totalCount: 0, page: 1, totalPages: 0 };
+  .handler(async ({ data: search, context }) => {
+    if (!context.user?.id) return { orders: [] as AdminOrder[], totalCount: 0, page: 1, totalPages: 0 };
 
-    const { status, page = "1", limit = "20" } = search;
-    const pageNum = parseInt(page, 10);
-    const limitNum = parseInt(limit, 10);
-    const from = (pageNum - 1) * limitNum;
-    const to = from + limitNum - 1;
-
-    let query = supabase
-      .from("orders")
-      .select(
-        `
-        *,
-        events (name),
-        profiles (full_name, email)
-      `,
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    if (status) {
-      query = query.eq("payment_status", status);
-    }
-
-    const { data, error, count } = await query;
-
-    if (error) throw error;
-
-    return {
-      orders: data as AdminOrder[],
-      totalCount: count ?? 0,
-      page: pageNum,
-      totalPages: Math.ceil((count ?? 0) / limitNum),
-    };
+    return getAdminOrders(search);
   });
 
-export const updateUserRole = createServerFn({ method: "POST" })
+export const updateUserRoleFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
   .validator((data: { userId: string; role: string; action: "add" | "remove" }) => data)
   .handler(async ({ data, context }) => {
-    const authResult = await requireAdmin(context as AuthContext | undefined);
-    if (!authResult.authorized) throw new Error("Admin access required");
+    if (!context.user?.id) throw new Error("Authentication required");
 
-    if (data.action === "add") {
-      const { error } = await supabase
-        .from("user_roles")
-        .insert({ user_id: data.userId, role: data.role })
-        .onConflict("user_id, role")
-        .ignore();
-      if (error) throw error;
-    } else {
-      const { error } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", data.userId)
-        .eq("role", data.role);
-      if (error) throw error;
-    }
-    return { success: true };
+    return updateUserRole(data.userId, data.role, data.action);
   });
 
-export const updateEventStatus = createServerFn({ method: "POST" })
+export const updateEventStatusFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
   .validator((data: { eventId: string; status: string }) => data)
   .handler(async ({ data, context }) => {
-    const authResult = await requireAdmin(context as AuthContext | undefined);
-    if (!authResult.authorized) throw new Error("Admin access required");
+    if (!context.user?.id) throw new Error("Authentication required");
 
-    const { error } = await supabase
-      .from("events")
-      .update({ status: data.status })
-      .eq("id", data.eventId);
-    if (error) throw error;
-    return { success: true };
+    return updateEventStatus(data.eventId, data.status);
   });
 
 function AdminDashboard() {
@@ -308,23 +146,23 @@ function AdminDashboard() {
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["admin-stats"],
-    queryFn: () => getAdminStats(),
+    queryFn: () => getAdminStatsFn(),
   });
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-users", userSearch, userRoleFilter, userPage],
-    queryFn: () => getAdminUsers({ q: userSearch, role: userRoleFilter, page: String(userPage) }),
+    queryFn: () => getAdminUsersFn({ data: { q: userSearch, role: userRoleFilter, page: String(userPage) } }),
   });
 
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
     queryKey: ["admin-events", eventSearch, eventStatusFilter, eventPage],
     queryFn: () =>
-      getAdminEvents({ q: eventSearch, status: eventStatusFilter, page: String(eventPage) }),
+      getAdminEventsFn({ data: { q: eventSearch, status: eventStatusFilter, page: String(eventPage) } }),
   });
 
   const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ["admin-orders", orderStatusFilter, orderPage],
-    queryFn: () => getAdminOrders({ status: orderStatusFilter, page: String(orderPage) }),
+    queryFn: () => getAdminOrdersFn({ data: { status: orderStatusFilter, page: String(orderPage) } }),
   });
 
   const statusConfig: Record<
@@ -465,11 +303,11 @@ function AdminDashboard() {
                     <p className="text-sm text-muted-foreground">Database</p>
                   </div>
                   <div className="p-4 bg-gray-800/50 rounded-lg">
-                    <p className="text-2xl font-bold">Operational</p>
+                    <p className="text-2xl font.bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Payments</p>
                   </div>
                   <div className="p-4 bg-gray-800/50 rounded-lg">
-                    <p className="text-2xl font-bold">Operational</p>
+                    <p className="text-2xl font.bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Auth</p>
                   </div>
                 </div>
@@ -571,10 +409,12 @@ function AdminDashboard() {
                                     variant={user.roles.includes(role) ? "default" : "outline"}
                                     size="sm"
                                     onClick={() =>
-                                      updateUserRole({
-                                        userId: user.id,
-                                        role,
-                                        action: user.roles.includes(role) ? "remove" : "add",
+                                      updateUserRoleFn({
+                                        data: {
+                                          userId: user.id,
+                                          role,
+                                          action: user.roles.includes(role) ? "remove" : "add",
+                                        },
                                       })
                                     }
                                   >
@@ -702,9 +542,9 @@ function AdminDashboard() {
                                         key={status}
                                         variant="outline"
                                         size="sm"
-                                        onClick={() =>
-                                          updateEventStatus({ eventId: event.id, status })
-                                        }
+onClick={() =>
+                                           updateEventStatusFn({ data: { eventId: event.id, status } })
+                                         }
                                       >
                                         {status}
                                       </Button>
@@ -878,19 +718,4 @@ export const Route = createFileRoute("/admin")({
     ],
   }),
   component: AdminDashboard,
-  beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id);
-    if (!roles?.some((r) => r.role === "admin")) {
-      throw { redirect: "/" };
-    }
-  },
 });

@@ -2,7 +2,7 @@
 
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import type { OAuthProvider } from "@lovable.dev/cloud-auth-js";
-import { supabase } from "../supabase/client";
+// import { supabase } from "../supabase/client"; // Supabase client removed - using Better Auth instead
 const lovableAuth = createLovableAuth();
 
 type SignInOptions = {
@@ -28,11 +28,12 @@ export const lovable = {
         return result;
       }
 
-      try {
-        await supabase.auth.setSession(result.tokens);
-      } catch (e) {
-        return { error: e instanceof Error ? e : new Error(String(e)) };
-      }
+      // Supabase session setting removed - using Better Auth instead
+      // try {
+      //   await supabase.auth.setSession(result.tokens);
+      // } catch (e) {
+      //   return { error: e instanceof Error ? e : new Error(String(e)) };
+      // }
       return result;
     },
   },

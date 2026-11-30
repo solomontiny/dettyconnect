@@ -17,11 +17,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { requireAuth, assertAuthorized, getUserRoles, type AuthContext } from "@/lib/authz";
+import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
+import { getUserTickets, getUserOrders, getUserProfile } from "@/lib/neon-queries";
 
 interface TicketWithEvent {
   id: string;
@@ -70,92 +70,53 @@ interface OrderWithItems {
   }>;
 }
 
-export const getUserTickets = createServerFn({ method: "GET" })
+export const getUserTicketsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const authResult = await requireAuth(context as AuthContext | undefined);
-    if (!authResult.authorized) return [] as TicketWithEvent[];
+    if (!context.user?.id) return [] as TicketWithEvent[];
 
-    const { data, error } = await supabase
-      .from("tickets")
-      .select(
-        `
-        *,
-        events (id, name, slug, starts_at, ends_at, venue, city, banner_url, category),
-        ticket_types (name, price_ngn)
-      `,
-      )
-      .eq("user_id", context!.userId)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return data as TicketWithEvent[];
+    return getUserTickets(context.user.id);
   });
 
-export const getUserOrders = createServerFn({ method: "GET" })
+export const getUserOrdersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const authResult = await requireAuth(context as AuthContext | undefined);
-    if (!authResult.authorized) return [] as OrderWithItems[];
+    if (!context.user?.id) return [] as OrderWithItems[];
 
-    const { data, error } = await supabase
-      .from("orders")
-      .select(
-        `
-        *,
-        events (id, name, slug, starts_at, venue, city),
-        order_items (quantity, unit_price_ngn, ticket_types (name))
-      `,
-      )
-      .eq("user_id", context!.userId)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return data as OrderWithItems[];
+    return getUserOrders(context.user.id);
   });
 
-export const getUserProfile = createServerFn({ method: "GET" })
+export const getUserProfileFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const authResult = await requireAuth(context as AuthContext | undefined);
-    if (!authResult.authorized) return { profile: null, roles: [], email: undefined };
+    if (!context.user?.id) return { profile: null, roles: [], email: undefined };
 
-    const supabase = context?.supabase;
-    if (!supabase) throw new Error("Supabase client not available");
+    const profile = await getUserProfile(context.user.id);
+    const rolesResult = await getUserRoles({ userId: context.user.id, session: !!context.session, organizationId: null });
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", context!.userId)
-      .single();
+    const claims = context.session ? {} : {};
+    const email = context.user?.email ?? profile?.email;
 
-    if (profileError) throw profileError;
-
-    const { data: rolesData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context!.userId);
-
-    const claims = (context as AuthContext | undefined)?.claims ?? {};
-    const email = claims["email"] as string | undefined;
-
-    return { profile, roles: rolesData?.map((r: { role: string }) => r.role) ?? [], email };
+    return { profile, roles: rolesResult.roles ?? [], email: email || profile?.email };
   });
 
 function AccountPage() {
   const { data: tickets, isLoading: ticketsLoading } = useQuery({
     queryKey: ["user-tickets"],
-    queryFn: () => getUserTickets(),
+    queryFn: () => getUserTicketsFn(),
   });
 
   const { data: orders, isLoading: ordersLoading } = useQuery({
     queryKey: ["user-orders"],
-    queryFn: () => getUserOrders(),
+    queryFn: () => getUserOrdersFn(),
   });
 
   const { data: profileData, isLoading: profileLoading } = useQuery({
     queryKey: ["user-profile"],
-    queryFn: () => getUserProfile(),
+    queryFn: () => getUserProfileFn(),
   });
 
   if (profileLoading || ticketsLoading || ordersLoading) {
@@ -489,12 +450,4 @@ export const Route = createFileRoute("/account")({
     ],
   }),
   component: AccountPage,
-  beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-  },
 });

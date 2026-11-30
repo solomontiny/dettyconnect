@@ -39,19 +39,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import {
-  requireOrganizer,
-  requireOrganizerOwnership,
-  assertAuthorized,
-  getOrganizerId,
-  type AuthContext,
-} from "@/lib/authz";
+import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
+import { getOrganizerEvents, getOrganizerStats, createEvent, updateEvent, deleteEvent } from "@/lib/neon-queries";
 
 interface OrganizerEvent {
   id: string;
@@ -85,145 +79,62 @@ interface OrganizerEvent {
   revenue: number;
 }
 
-export const getOrganizerEvents = createServerFn({ method: "GET" })
+export const getOrganizerEventsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const authResult = await requireOrganizer(context as AuthContext | undefined);
-    if (!authResult.authorized) return [] as OrganizerEvent[];
+    if (!context.user?.id) return [] as OrganizerEvent[];
 
-    const organizerId = await getOrganizerId(context as AuthContext);
-    if (!organizerId.organizerId) return [] as OrganizerEvent[];
-
-    const { data: events, error } = await supabase
-      .from("events")
-      .select(
-        `
-        *,
-        ticket_types (id, name, price_ngn, total_quantity, max_per_customer, sales_start_at, sales_end_at),
-        orders (id, amount_ngn, payment_status),
-        tickets (id)
-      `,
-      )
-      .eq("organizer_id", organizerId.organizerId)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    return (
-      events as Array<{
-        _count?: { tickets: number; orders: number };
-        revenue?: number;
-        tickets?: unknown[];
-        orders?: Array<{ payment_status: string; amount_ngn: number }>;
-      }>
-    ).map((e) => ({
-      ...e,
-      _count: {
-        tickets: e.tickets?.length ?? 0,
-        orders: e.orders?.length ?? 0,
-      },
-      revenue:
-        e.orders
-          ?.filter((o) => o.payment_status === "paid")
-          .reduce((sum, o) => sum + o.amount_ngn, 0) ?? 0,
-    })) as OrganizerEvent[];
+    return getOrganizerEvents(context.user.id);
   });
 
-export const getOrganizerStats = createServerFn({ method: "GET" })
+export const getOrganizerStatsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const authResult = await requireOrganizer(context as AuthContext | undefined);
-    if (!authResult.authorized)
-      return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
+    if (!context.user?.id) return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
 
-    const organizerId = await getOrganizerId(context as AuthContext);
-    if (!organizerId.organizerId)
-      return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
-
-    const { data: events } = await supabase
-      .from("events")
-      .select("id, status, tickets (id), orders (amount_ngn, payment_status)")
-      .eq("organizer_id", organizerId.organizerId);
-
-    const totalEvents = events?.length ?? 0;
-    const publishedEvents = events?.filter((e) => e.status === "published").length ?? 0;
-    const totalTickets = events?.reduce((sum, e) => sum + (e.tickets?.length ?? 0), 0) ?? 0;
-    const totalRevenue =
-      events?.reduce(
-        (sum, e) =>
-          sum +
-          (e.orders
-            ?.filter((o) => o.payment_status === "paid")
-            .reduce((s, o) => s + o.amount_ngn, 0) ?? 0),
-        0,
-      ) ?? 0;
-
-    return { totalEvents, publishedEvents, totalTickets, totalRevenue };
+    return getOrganizerStats(context.user.id);
   });
 
-export const createEvent = createServerFn({ method: "POST" })
+export const createEventFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
   .validator((data: Record<string, unknown>) => data)
   .handler(async ({ data, context }) => {
-    const authResult = await requireOrganizer(context as AuthContext | undefined);
-    assertAuthorized(authResult);
-
-    const organizerResult = await getOrganizerId(context as AuthContext);
-    if (!organizerResult.organizerId) throw new Error("Not an organizer");
+    if (!context.user?.id) throw new Error("Authentication required");
 
     const slug =
-      data.name
+      (data['name'] as string)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "") +
       "-" +
       Date.now().toString(36);
 
-    const { data: event, error } = await supabase
-      .from("events")
-      .insert({
-        organizer_id: organizerResult.organizerId,
-        name: data.name,
-        slug,
-        description: data.description,
-        category: data.category,
-        starts_at: data.starts_at,
-        ends_at: data.ends_at,
-        venue: data.venue,
-        address: data.address,
-        city: data.city,
-        status: "draft",
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return event;
+    return createEvent(context.user.id, {
+      name: data['name'] as string,
+      description: data['description'] as string,
+      category: data['category'] as string,
+      starts_at: data['starts_at'] as string,
+      ends_at: data['ends_at'] as string,
+      venue: data['venue'] as string,
+      address: data['address'] as string,
+      city: data['city'] as string,
+    });
   });
 
-export const updateEvent = createServerFn({ method: "POST" })
+export const updateEventFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
   .validator((data: Record<string, unknown>) => data)
   .handler(async ({ data, context }) => {
-    const authResult = await requireOrganizer(context as AuthContext | undefined);
-    assertAuthorized(authResult);
+    if (!context.user?.id) throw new Error("Authentication required");
 
     const { id, ...updates } = data;
 
-    const ownershipResult = await requireOrganizerOwnership(context as AuthContext | undefined, id);
-    assertAuthorized(ownershipResult);
-
-    const { data: event, error } = await supabase
-      .from("events")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return event;
+    return updateEvent(context.user.id, id as string, updates);
   });
 
-export const deleteEvent = createServerFn({ method: "POST" })
+export const deleteEventFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data, context }) => {
     const authResult = await requireOrganizer(context as AuthContext | undefined);
@@ -235,21 +146,18 @@ export const deleteEvent = createServerFn({ method: "POST" })
     );
     assertAuthorized(ownershipResult);
 
-    const { error } = await supabase.from("events").delete().eq("id", data.id);
-
-    if (error) throw error;
-    return { success: true };
+    return deleteEvent(context!.userId, data.id);
   });
 
 function OrganizerDashboard() {
   const { data: events, isLoading: eventsLoading } = useQuery({
     queryKey: ["organizer-events"],
-    queryFn: () => getOrganizerEvents(),
+    queryFn: () => getOrganizerEventsFn(),
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["organizer-stats"],
-    queryFn: () => getOrganizerStats(),
+    queryFn: () => getOrganizerStatsFn(),
   });
 
   const [activeTab, setActiveTab] = useState("events");
@@ -281,10 +189,10 @@ function OrganizerDashboard() {
     e.preventDefault();
     try {
       if (editingEvent) {
-        await updateEvent({ id: editingEvent.id, ...formData });
+        await updateEventFn({ data: { id: editingEvent.id, ...formData } });
         toast.success("Event updated!");
       } else {
-        await createEvent(formData);
+        await createEventFn({ data: formData });
         toast.success("Event created! Add ticket types next.");
       }
       setCreateDialogOpen(false);
@@ -322,7 +230,7 @@ function OrganizerDashboard() {
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this event?")) return;
     try {
-      await deleteEvent({ id });
+      await deleteEventFn({ data: { id } });
       toast.success("Event deleted");
     } catch (error) {
       toast.error("Failed to delete event");
@@ -579,12 +487,12 @@ function OrganizerDashboard() {
                           <span>🎫 {event._count.tickets} tickets</span>
                           <span>💰 ₦{event.revenue.toLocaleString()}</span>
                           <div className="flex items-center gap-2">
-                            <Link to={`/organizer/events/${event.id}/tickets`}>
+                            <a href={`/organizer/events/${event.id}/tickets`}>
                               <Button variant="ghost" size="sm" className="gap-1">
                                 <Ticket className="h-3.5 w-3.5" />
                                 Tickets
                               </Button>
-                            </Link>
+                            </a>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -668,19 +576,4 @@ export const Route = createFileRoute("/organizer")({
     ],
   }),
   component: OrganizerDashboard,
-  beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id);
-    if (!roles?.some((r) => r.role === "organizer" || r.role === "admin")) {
-      throw { redirect: "/organizer/apply" };
-    }
-  },
 });

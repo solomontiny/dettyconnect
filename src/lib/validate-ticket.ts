@@ -1,24 +1,63 @@
+import { db } from "./db-http";
+import { sql } from "drizzle-orm";
+
+export interface ValidateTicketResult {
+  valid: boolean;
+  status: "valid" | "already_used" | "invalid" | "wrong_event" | "unauthorized";
+  message: string;
+  ticket: {
+    id: string;
+    ticket_number: string;
+    event_id: string;
+    event_name: string;
+    ticket_type: string;
+    user_name: string;
+  } | null;
+}
+
 export const validateTicket = async ({
   ticketNumber,
   eventId,
 }: {
   ticketNumber: string;
   eventId: string;
-}) => {
-  const { data: ticket, error: ticketError } = await fetch(
-    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/tickets`,
-    {
-      method: "GET",
-      headers: {
-        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-      },
-    },
-  )
-    .then((res) => res.json())
-    .then((data) => {
-      return data.find((t: { ticket_number: string }) => t.ticket_number === ticketNumber);
-    });
+}): Promise<ValidateTicketResult> => {
+  if (!db) {
+    return {
+      valid: false,
+      status: "invalid",
+      message: "Database not configured",
+      ticket: null,
+    };
+  }
+
+  const result = await db.execute(sql`
+    SELECT
+      t.id,
+      t.ticket_number,
+      t.event_id,
+      t.status,
+      e.name as event_name,
+      tt.name as ticket_type,
+      p.full_name as user_name
+    FROM tickets t
+    JOIN events e ON e.id = t.event_id
+    JOIN ticket_types tt ON tt.id = t.ticket_type_id
+    JOIN profiles p ON p.id = t.user_id
+    WHERE t.ticket_number = ${ticketNumber}
+  `);
+
+  const ticket = result.rows[0] as
+    | {
+        id: string;
+        ticket_number: string;
+        event_id: string;
+        status: string;
+        event_name: string;
+        ticket_type: string;
+        user_name: string;
+      }
+    | undefined;
 
   if (!ticket) {
     return {
@@ -64,9 +103,9 @@ export const validateTicket = async ({
       id: ticket.id,
       ticket_number: ticket.ticket_number,
       event_id: ticket.event_id,
-      event_name: ticket.events?.name || "",
-      ticket_type: ticket.ticket_types?.name || "",
-      user_name: ticket.profiles?.full_name || "",
+      event_name: ticket.event_name,
+      ticket_type: ticket.ticket_type,
+      user_name: ticket.user_name,
     },
   };
 };

@@ -48,7 +48,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(request: Request, env: Record<string, string>, ctx: unknown) {
+    // Make Cloudflare secrets available globally for auth module initialization
+    if (env && typeof globalThis !== "undefined") {
+      globalThis.__env__ = env;
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

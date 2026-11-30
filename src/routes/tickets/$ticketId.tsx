@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -30,6 +29,7 @@ import {
   assertAuthorized,
   type AuthContext,
 } from "@/lib/authz";
+import { getTicketDetails } from "@/lib/neon-queries";
 
 interface TicketWithDetails {
   id: string;
@@ -55,7 +55,7 @@ interface TicketWithDetails {
   };
 }
 
-export const getTicketDetails = createServerFn({ method: "GET" })
+export const getTicketDetailsFn = createServerFn({ method: "GET" })
   .validator((ticketId: string) => ticketId)
   .handler(async ({ data: ticketId, context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
@@ -67,20 +67,9 @@ export const getTicketDetails = createServerFn({ method: "GET" })
     );
     assertAuthorized(ownershipResult);
 
-    const { data, error } = await supabase
-      .from("tickets")
-      .select(
-        `
-        *,
-        events (id, name, slug, starts_at, ends_at, venue, city, banner_url, category),
-        ticket_types (name, price_ngn)
-      `,
-      )
-      .eq("id", ticketId)
-      .single();
-
-    if (error || !data) throw new Error("Ticket not found");
-    return data as TicketWithDetails;
+    const ticket = await getTicketDetails(ticketId, context!.userId);
+    if (!ticket) throw new Error("Ticket not found");
+    return ticket;
   });
 
 function TicketDetailPage() {
@@ -93,7 +82,7 @@ function TicketDetailPage() {
     error,
   } = useQuery({
     queryKey: ["ticket", ticketId],
-    queryFn: () => getTicketDetails(ticketId),
+    queryFn: () => getTicketDetailsFn({ data: ticketId }),
     enabled: !!ticketId,
   });
 
@@ -181,8 +170,8 @@ function TicketDetailPage() {
   const statusConfig = isValid
     ? { label: "Valid", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
     : isUsed
-      ? { label: "Used", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
-      : { label: ticket.status, color: "bg-gray-800 text-muted-foreground", icon: AlertCircle };
+    ? { label: "Used", color: "bg-primary/20 text-primary border-primary/20", icon: CheckCircle }
+    : { label: ticket.status, color: "bg-gray-800 text-muted-foreground", icon: AlertCircle };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted">
@@ -393,9 +382,9 @@ export const Route = createFileRoute("/tickets/$ticketId")({
   }),
   component: TicketDetailPage,
   beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    const session = await (await import("@/lib/auth")).auth.api.getSession({
+      headers: (context as any)?.request?.headers || new Headers(),
+    });
     if (!session) {
       throw { redirect: "/login" };
     }

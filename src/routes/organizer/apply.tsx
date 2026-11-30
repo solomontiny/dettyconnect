@@ -15,14 +15,14 @@ import {
   CheckCircle,
   AlertCircle,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { requireAuth, assertAuthorized, type AuthContext } from "@/lib/authz";
+import { applyOrganizer } from "@/lib/neon-queries";
 
-export const applyOrganizer = createServerFn({ method: "POST" })
+export const applyOrganizerFn = createServerFn({ method: "POST" })
   .validator(
     (data: { business_name: string; contact_email: string; phone: string; description: string }) =>
       data,
@@ -31,40 +31,7 @@ export const applyOrganizer = createServerFn({ method: "POST" })
     const authResult = await requireAuth(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
-    const userId = context!.userId;
-
-    const { data: existing } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
-
-    if (existing) {
-      throw new Error("You already have an organizer application");
-    }
-
-    const { data: organizer, error } = await supabase
-      .from("organizers")
-      .insert({
-        user_id: userId,
-        business_name: data.business_name,
-        contact_email: data.contact_email,
-        phone: data.phone,
-        description: data.description,
-        verification_status: "pending",
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    await supabase
-      .from("user_roles")
-      .insert({ user_id: userId, role: "organizer" })
-      .onConflict("user_id, role")
-      .ignore();
-
-    return organizer;
+    return applyOrganizer(context!.userId, data);
   });
 
 function OrganizerApplyPage() {
@@ -78,11 +45,13 @@ function OrganizerApplyPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await applyOrganizer({
-        business_name: businessName,
-        contact_email: contactEmail,
-        phone,
-        description,
+      await applyOrganizerFn({
+        data: {
+          business_name: businessName,
+          contact_email: contactEmail,
+          phone,
+          description,
+        },
       });
       toast.success("Application submitted! We'll review it within 24-48 hours.");
       window.location.href = "/organizer";
@@ -227,9 +196,9 @@ export const Route = createFileRoute("/organizer/apply")({
   }),
   component: OrganizerApplyPage,
   beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    const session = await (await import("@/lib/auth")).auth.api.getSession({
+      headers: (context as any)?.request?.headers || new Headers(),
+    });
     if (!session) {
       throw { redirect: "/login" };
     }

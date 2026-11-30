@@ -1,0 +1,17 @@
+name = "dettyconnect-auth-preview"
+compatibility_date = "2026-11-24"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".output.build/public"
+
+[vars]
+VITE_BETTER_AUTH_URL = "https://dettyconnect-auth-preview.scotttinys.workers.dev"
+
+main = ".output.build/server/index.mjs"
+
+# Better Auth secrets (set in Cloudflare Dashboard as secrets)
+# BETTER_AUTH_SECRET = "dev-secret-change-in-production"
+# BETTER_AUTH_URL = "https://dettyconnect-auth-preview.scotttinys.workers.dev"
+# DATABASE_URL = "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp.c-15.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+# RESEND_API_KEY = "re_xxxxxxxxxxxxx"  # Add when configuring email

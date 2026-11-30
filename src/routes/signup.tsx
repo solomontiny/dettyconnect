@@ -5,30 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { createServerFn } from "@tanstack/react-start";
+import { signUp } from "./signup.server";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { BrandLogo } from "@/components/navigation";
-
-export const signUp = createServerFn({ method: "POST" })
-  .validator((data: { email: string; password: string; fullName: string }) => data)
-  .handler(async ({ data }) => {
-    const { email, password, fullName } = data;
-
-    const { data: authData, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-
-    if (error) throw error;
-
-    return { user: authData.user, session: authData.session };
-  });
 
 function SignupPage() {
   const [email, setEmail] = useState("");
@@ -41,7 +21,7 @@ function SignupPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await signUp({ email, password, fullName });
+      await signUp({ data: { email, password, name: fullName } });
       toast.success("Account created! Please check your email to verify.");
       window.location.href = "/login";
     } catch (error) {

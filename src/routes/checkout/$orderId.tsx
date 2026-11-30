@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -30,6 +29,7 @@ import {
   assertAuthorized,
   type AuthContext,
 } from "@/lib/authz";
+import { getOrderForCheckout, initializePaystackPayment, getOrderById } from "@/lib/neon-queries";
 
 interface OrderWithDetails {
   id: string;
@@ -37,6 +37,8 @@ interface OrderWithDetails {
   payment_status: string;
   transaction_reference: string;
   created_at: string;
+  user_id: string;
+  event_id: string;
   events: {
     id: string;
     name: string;
@@ -44,6 +46,7 @@ interface OrderWithDetails {
     starts_at: string;
     ends_at: string | null;
     venue: string;
+    category: string;
     city: string;
     banner_url: string | null;
   };
@@ -57,7 +60,7 @@ interface OrderWithDetails {
   }>;
 }
 
-export const getOrderForCheckout = createServerFn({ method: "GET" })
+export const getOrderForCheckoutFn = createServerFn({ method: "GET" })
   .validator((orderId: string) => orderId)
   .handler(async ({ data: orderId, context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
@@ -69,23 +72,12 @@ export const getOrderForCheckout = createServerFn({ method: "GET" })
     );
     assertAuthorized(ownershipResult);
 
-    const { data, error } = await supabase
-      .from("orders")
-      .select(
-        `
-        *,
-        events (id, name, slug, starts_at, ends_at, venue, city, banner_url),
-        order_items (quantity, unit_price_ngn, ticket_types (id, name))
-      `,
-      )
-      .eq("id", orderId)
-      .single();
-
-    if (error || !data) throw new Error("Order not found");
-    return data as OrderWithDetails;
+    const order = await getOrderForCheckout(orderId, context!.userId);
+    if (!order) throw new Error("Order not found");
+    return order;
   });
 
-export const initializePaystackPayment = createServerFn({ method: "POST" })
+export const initializePaystackPaymentFn = createServerFn({ method: "POST" })
   .validator((data: { orderId: string; email: string; origin: string }) => data)
   .handler(async ({ data, context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
@@ -99,48 +91,16 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
     );
     assertAuthorized(ownershipResult);
 
-    const { data: order, error } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("id", orderId)
-      .single();
-
-    if (error || !order) throw new Error("Order not found");
-
     const paystackSecret = context?.env?.PAYSTACK_SECRET_KEY ?? process.env["PAYSTACK_SECRET_KEY"];
     if (!paystackSecret) {
       throw new Error("Payment configuration error");
     }
 
-    const callbackUrl = `${origin}/checkout/${orderId}/verify`;
+    const order = await getOrderById(orderId);
+    if (!order) throw new Error("Order not found");
 
-    // Use order's transaction_reference as idempotency key
-    const idempotencyKey = order.transaction_reference;
-
-    const response = await fetch("https://api.paystack.co/transaction/initialize", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${paystackSecret}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
-      },
-      body: JSON.stringify({
-        email,
-        amount: order.amount_ngn * 100,
-        reference: order.transaction_reference,
-        callback_url: callbackUrl,
-        metadata: { orderId },
-        channels: ["card", "bank", "ussd", "qr", "mobile_money", "bank_transfer"],
-      }),
-    });
-
-    const result = await response.json();
-
-    if (!result.status) {
-      throw new Error(result.message || "Failed to initialize payment");
-    }
-
-    return { authorizationUrl: result.data.authorization_url };
+    const result = await initializePaystackPayment(orderId, email, origin, paystackSecret);
+    return result;
   });
 
 function CheckoutPage() {
@@ -153,7 +113,7 @@ function CheckoutPage() {
     error,
   } = useQuery({
     queryKey: ["checkout-order", orderId],
-    queryFn: () => getOrderForCheckout(orderId),
+    queryFn: () => getOrderForCheckoutFn({ data: orderId }) as Promise<OrderWithDetails | null>,
     enabled: !!orderId,
   });
 
@@ -165,18 +125,19 @@ function CheckoutPage() {
 
     setIsProcessing(true);
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("email")
-        .eq("id", order.user_id)
-        .single();
+      const profileRes = await fetch(`/api/user/profile`, {
+        headers: { "Content-Type": "application/json" },
+      });
+      const profile = await profileRes.json();
 
       const origin = window.location.origin;
 
-      const result = await initializePaystackPayment({
-        orderId,
-        email: profile?.email || "",
-        origin,
+      const result = await initializePaystackPaymentFn({
+        data: {
+          orderId,
+          email: profile?.email || "",
+          origin,
+        },
       });
 
       if (result.authorizationUrl) {
@@ -424,9 +385,9 @@ export const Route = createFileRoute("/checkout/$orderId")({
   }),
   component: CheckoutPage,
   beforeLoad: async ({ context }) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    const session = await (await import("@/lib/auth")).auth.api.getSession({
+      headers: (context as any)?.request?.headers || new Headers(),
+    });
     if (!session) {
       throw { redirect: "/login" };
     }

@@ -8,6 +8,13 @@
       "when": 1795082770147,
       "tag": "0000_create_dettyconnect_marketplace",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795823912052,
+      "tag": "0001_chubby_pepper_potts",
+      "breakpoints": true
     }
   ]
 }

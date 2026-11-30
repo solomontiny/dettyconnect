@@ -1,19 +1,21 @@
-import { createContext, useContext, DefaultModeContext } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createContext, useContext } from "react";
+import { db } from "@/lib/db-http";
+import { sql } from "drizzle-orm";
 
 export type AuthContext = {
   userId: string | null;
   session: boolean;
   organizationId: string | null;
-  supabase?: SupabaseClient<Database>;
   claims?: Record<string, unknown>;
 };
 
 export const AuthContextContext = createContext<AuthContext | undefined>(undefined);
 export const useAuthContext = () => useContext(AuthContextContext);
 
-import { supabase } from "@/integrations/supabase/client";
+function assertDb() {
+  if (!db) throw new Error("Database not configured");
+  return db;
+}
 
 export async function requireAuth(context: AuthContext | undefined) {
   if (!context?.userId) {
@@ -27,17 +29,21 @@ export async function requireOrganizer(context: AuthContext | undefined, eventId
     return { authorized: false, error: "Authentication required" };
   }
   if (eventId) {
-    const { data: event, error: eventError } = await supabase
-      .from("events")
-      .select("organizer_id")
-      .eq("id", eventId)
-      .single();
-
-    if (eventError || !event) {
+    const database = assertDb();
+    const event = await database.execute(sql`
+      SELECT organizer_id FROM events WHERE id = ${eventId}
+    `);
+    
+    if (!event.rows[0]) {
       return { authorized: false, error: "Event not found" };
     }
 
-    if (event.organizer_id !== context.userId) {
+    const organizer = await database.execute(sql`
+      SELECT user_id FROM organizers WHERE id = ${(event.rows[0] as Record<string, unknown>)["organizer_id"]}
+    `);
+
+    const organizerUserId = organizer.rows[0] ? (organizer.rows[0] as Record<string, unknown>)["user_id"] : undefined;
+    if (!organizer.rows[0] || organizerUserId !== context.userId) {
       return { authorized: false, error: "Not organizer of this event" };
     }
   }
@@ -48,12 +54,13 @@ export async function requireAdmin(context: AuthContext | undefined) {
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
-  const { data: roles, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", context.userId);
+  const database = assertDb();
+  const roles = await database.execute(sql`
+    SELECT role FROM user_roles WHERE user_id = ${context.userId}
+  `);
 
-  if (error || !roles?.some((r) => r.role === "admin")) {
+  const hasAdmin = roles.rows?.some((r: Record<string, unknown>) => r["role"] === "admin");
+  if (!hasAdmin) {
     return { authorized: false, error: "Admin access required" };
   }
   return { authorized: true };
@@ -63,17 +70,17 @@ export async function requireOrderOwnership(context: AuthContext | undefined, or
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
-  const { data: order, error: orderError } = await supabase
-    .from("orders")
-    .select("user_id")
-    .eq("id", orderId)
-    .single();
+  const database = assertDb();
+  const order = await database.execute(sql`
+    SELECT user_id FROM orders WHERE id = ${orderId}
+  `);
 
-  if (orderError || !order) {
+  if (!order.rows[0]) {
     return { authorized: false, error: "Order not found" };
   }
 
-  if (order.user_id !== context.userId) {
+  const orderUserId = (order.rows[0] as Record<string, unknown>)["user_id"];
+  if (orderUserId !== context.userId) {
     return { authorized: false, error: "Not order owner" };
   }
   return { authorized: true };
@@ -95,33 +102,31 @@ export async function getOrganizerId(
   if (!context?.userId) {
     return { organizerId: null, error: "Authentication required" };
   }
+  const database = assertDb();
   if (eventId) {
-    const { data: event, error: eventError } = await supabase
-      .from("events")
-      .select("organizer_id")
-      .eq("id", eventId)
-      .single();
+    const event = await database.execute(sql`
+      SELECT organizer_id FROM events WHERE id = ${eventId}
+    `);
 
-    if (eventError || !event) {
+    if (!event.rows[0]) {
       return { organizerId: null, error: "Event not found" };
     }
 
-    if (event.organizer_id) {
-      return { organizerId: event.organizer_id };
+    const organizerId = (event.rows[0] as Record<string, unknown>)["organizer_id"];
+    if (organizerId) {
+      return { organizerId: organizerId as string };
     }
   }
 
-  // Look up the organizer record for the current user
-  const { data: organizer, error: orgError } = await supabase
-    .from("organizers")
-    .select("id")
-    .eq("user_id", context.userId)
-    .single();
+  const organizer = await database.execute(sql`
+    SELECT id FROM organizers WHERE user_id = ${context.userId}
+  `);
 
-  if (orgError || !organizer) {
+  if (!organizer.rows[0]) {
     return { organizerId: null, error: "Organizer record not found" };
   }
-  return { organizerId: organizer.id };
+  const organizerId = (organizer.rows[0] as Record<string, unknown>)["id"];
+  return { organizerId: organizerId as string };
 }
 
 export async function getUserRoles(
@@ -130,15 +135,12 @@ export async function getUserRoles(
   if (!context?.userId) {
     return { roles: [], error: "Authentication required" };
   }
-  const { data: roles, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", context.userId);
+  const database = assertDb();
+  const roles = await database.execute(sql`
+    SELECT role FROM user_roles WHERE user_id = ${context.userId}
+  `);
 
-  if (error) {
-    return { roles: [], error: error.message };
-  }
-  return { roles: roles.map((r: { role: string }) => r.role) };
+  return { roles: roles.rows.map((r: Record<string, unknown>) => r["role"] as string) };
 }
 
 export async function requireOrganizerOwnership(
@@ -148,18 +150,23 @@ export async function requireOrganizerOwnership(
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
+  const database = assertDb();
   if (eventId) {
-    const { data: event, error: eventError } = await supabase
-      .from("events")
-      .select("organizer_id")
-      .eq("id", eventId)
-      .single();
+    const event = await database.execute(sql`
+      SELECT organizer_id FROM events WHERE id = ${eventId}
+    `);
 
-    if (eventError || !event) {
+    if (!event.rows[0]) {
       return { authorized: false, error: "Event not found" };
     }
 
-    if (event.organizer_id !== context.userId) {
+    const eventOrganizerId = (event.rows[0] as Record<string, unknown>)["organizer_id"];
+    const organizer = await database.execute(sql`
+      SELECT user_id FROM organizers WHERE id = ${eventOrganizerId}
+    `);
+
+    const organizerUserId = organizer.rows[0] ? (organizer.rows[0] as Record<string, unknown>)["user_id"] : undefined;
+    if (!organizer.rows[0] || organizerUserId !== context.userId) {
       return { authorized: false, error: "Not organizer owner" };
     }
   }
@@ -170,17 +177,17 @@ export async function requireTicketOwnership(context: AuthContext | undefined, t
   if (!context?.userId) {
     return { authorized: false, error: "Authentication required" };
   }
-  const { data: ticket, error: ticketError } = await supabase
-    .from("tickets")
-    .select("user_id")
-    .eq("id", ticketId)
-    .single();
+  const database = assertDb();
+  const ticket = await database.execute(sql`
+    SELECT user_id FROM tickets WHERE id = ${ticketId}
+  `);
 
-  if (ticketError || !ticket) {
+  if (!ticket.rows[0]) {
     return { authorized: false, error: "Ticket not found" };
   }
 
-  if (ticket.user_id !== context.userId) {
+  const ticketUserId = (ticket.rows[0] as Record<string, unknown>)["user_id"];
+  if (ticketUserId !== context.userId) {
     return { authorized: false, error: "Not ticket owner" };
   }
   return { authorized: true };
