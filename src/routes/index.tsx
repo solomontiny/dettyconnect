@@ -12,6 +12,11 @@ import {
   Star,
   Users,
   Search,
+  MapPin as MapPinIcon,
+  Crown,
+  Building2,
+  Flame,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -19,6 +24,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
+import { motion } from "framer-motion";
 
 interface Event {
   id: string;
@@ -45,14 +51,14 @@ interface Event {
 const DEMO_EVENTS: Event[] = [
   {
     id: "demo-1",
-    name: "Afrobeats Festival Lagos",
-    slug: "afrobeats-festival-lagos",
+    name: "DETTY DECEMBER FEST — HYPE",
+    slug: "detty-december-fest-hype",
     description:
-      "Experience the biggest Afrobeats festival of the year featuring top Nigerian and international artists. Three days of non-stop music, food, and culture.",
-    category: "Music",
-    banner_url: "/images/afrobeats-festival.png",
-    starts_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    ends_at: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
+      "The biggest Detty December festival experience. HYPE edition brings you the hottest Afrobeats artists, surprise guests, and non-stop energy. Lagos' premier December festival.",
+    category: "Festival",
+    banner_url: "/images/event-01-hype-18-dec-2026.jpg",
+    starts_at: "2026-12-18T20:00:00.000Z",
+    ends_at: "2026-12-18T23:59:00.000Z",
     venue: "Eko Convention Center",
     address: "Plot 1415, Adetokunbo Ademola St, Victoria Island",
     city: "Lagos",
@@ -66,14 +72,14 @@ const DEMO_EVENTS: Event[] = [
   },
   {
     id: "demo-2",
-    name: "Detty December Stage",
-    slug: "detty-december-stage",
+    name: "DETTY DECEMBER FEST — DJ THINEZ",
+    slug: "detty-december-fest-dj-thinez",
     description:
-      "The ultimate Detty December experience with live performances, DJ sets, and surprise guests. Welcome the new year in style!",
-    category: "Festival",
-    banner_url: "/images/detty-december-stage.png",
-    starts_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-    ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+      "DJ Thinez takes over the decks for an unforgettable Detty December night. Expect the best of Amapiano, Afrobeats, and Afro-house until sunrise.",
+    category: "Music",
+    banner_url: "/images/event-02-dj-thinez-24-dec-2026.jpg",
+    starts_at: "2026-12-24T22:00:00.000Z",
+    ends_at: "2026-12-25T06:00:00.000Z",
     venue: "Lagos Oriental Hotel",
     address: "3 Lekki Rd, Lekki Phase 1",
     city: "Lagos",
@@ -86,16 +92,16 @@ const DEMO_EVENTS: Event[] = [
   },
   {
     id: "demo-3",
-    name: "Lagos Cruise Party",
-    slug: "lagos-cruise-party",
+    name: "TONGBA CHRISTMAS — The Ultimate Christmas Owambé",
+    slug: "tongba-christmas-owambe",
     description:
-      "Sail along the Lagos coastline with premium drinks, live DJ, and stunning views of the city skyline. An unforgettable night on water.",
-    category: "Music",
-    banner_url: "/images/lagos-cruise.png",
-    starts_at: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
-    ends_at: null,
-    venue: "Five Cowries Terminal",
-    address: "Falomo, Ikoyi",
+      "The ultimate Christmas Owambé experience. Premium food, drinks, live bands, and the best Christmas vibes in Lagos. Celebrate in style at Detty December Village.",
+    category: "Festival",
+    banner_url: "/images/event-03-tongba-christmas-25-dec-2026.jpg",
+    starts_at: "2026-12-25T14:00:00.000Z",
+    ends_at: "2026-12-25T23:59:00.000Z",
+    venue: "Detty December Village",
+    address: "Lagos, Nigeria",
     city: "Lagos",
     status: "published",
     is_featured: true,
@@ -106,41 +112,39 @@ const DEMO_EVENTS: Event[] = [
   },
   {
     id: "demo-4",
-    name: "Tech Connect Conference",
-    slug: "tech-connect-conference",
+    name: "DECEMBER at Trademark Cebu",
+    slug: "december-trademark-cebu",
     description:
-      "Nigeria's premier technology conference bringing together developers, founders, and investors. Workshops, keynotes, and networking.",
-    category: "Technology",
-    banner_url: "/images/lagos-rooftop.png",
-    starts_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    ends_at: new Date(Date.now() + 32 * 24 * 60 * 60 * 1000).toISOString(),
-    venue: "Landmark Event Centre",
-    address: "Water Corporation Rd, Victoria Island",
-    city: "Lagos",
+      "Special December event at Trademark Cebu. Premium nightlife experience in Cebu. Location verified: Cebu, Philippines — not Lagos.",
+    category: "Music",
+    banner_url: "/images/event-04-trademark-cebu-28-dec.jpg",
+    starts_at: "2026-12-28T22:00:00.000Z",
+    ends_at: "2026-12-29T05:00:00.000Z",
+    venue: "Trademark Cebu",
+    address: "Cebu, Philippines",
+    city: "Cebu",
     status: "published",
     is_featured: false,
     ticket_types: [
-      { id: "t8", name: "Student", price_ngn: 5000, total_quantity: 100 },
-      { id: "t9", name: "Professional", price_ngn: 25000, total_quantity: 200 },
-      { id: "t10", name: "Corporate", price_ngn: 50000, total_quantity: 50 },
+      { id: "t8", name: "Entry", price_ngn: 10000, total_quantity: 100 },
     ],
   },
   {
     id: "demo-5",
-    name: "Lagos Rooftop Sundowner",
-    slug: "lagos-rooftop-sundowner",
+    name: "Lagos Detty December Campaign",
+    slug: "lagos-detty-december-campaign",
     description:
-      "Chill vibes, great company, and the best sunset views in Lagos. Live acoustic sets and curated cocktails every Friday.",
-    category: "Food & Drink",
-    banner_url: "/images/lagos-rooftop.png",
-    starts_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-    ends_at: null,
-    venue: "Sky Restaurant & Lounge",
-    address: "12A Adeola Odeku St, Victoria Island",
+      "The official Lagos Detty December season campaign running December 18-30. Multiple venues, non-stop events, and the ultimate Lagos December experience.",
+    category: "Festival",
+    banner_url: "/images/event-05-lagos-dec-18-to-30-2026.jpg",
+    starts_at: "2026-12-18T00:00:00.000Z",
+    ends_at: "2026-12-30T23:59:00.000Z",
+    venue: "Multiple venues across Lagos",
+    address: "Lagos, Nigeria",
     city: "Lagos",
     status: "published",
     is_featured: false,
-    ticket_types: [{ id: "t11", name: "Entry", price_ngn: 10000, total_quantity: 100 }],
+    ticket_types: [{ id: "t9", name: "Season Pass", price_ngn: 50000, total_quantity: 50 }],
   },
   {
     id: "demo-6",
@@ -157,7 +161,7 @@ const DEMO_EVENTS: Event[] = [
     city: "Lagos",
     status: "published",
     is_featured: false,
-    ticket_types: [{ id: "t12", name: "Free Entry", price_ngn: 0, total_quantity: 80 }],
+    ticket_types: [{ id: "t10", name: "Free Entry", price_ngn: 0, total_quantity: 80 }],
   },
 ];
 
@@ -345,23 +349,73 @@ function EventCard({ event }: { event: Event }) {
 
 function HeroSection() {
   return (
-    <section className="relative overflow-hidden py-20 md:py-32">
+    <section className="relative overflow-hidden py-24 md:py-36 lg:py-44">
+      {/* Subtle background depth */}
+      <div className="absolute inset-0 -z-10" aria-hidden="true">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-accent/5 rounded-full blur-3xl" />
+      </div>
+
       <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-3xl mx-auto text-center">
-          <Badge className="mb-6 bg-primary/10 text-primary border-primary/20" variant="secondary">
-            <Sparkles className="mr-1.5 h-3 w-3" /> Now serving Lagos & beyond
-          </Badge>
-          <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6">
-            Lagos, What&apos;s the <span className="text-primary">Move</span>?
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Discover the hottest events in Lagos. From Afrobeats concerts to tech conferences, food
-            festivals to networking mixers — your next unforgettable experience starts here.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="max-w-4xl mx-auto text-center">
+          {/* Animated brand badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="mb-8"
+          >
+            <Badge className="inline-flex items-center gap-2 bg-background/80 backdrop-blur-sm text-foreground border-border px-4 py-2 text-sm font-medium">
+              <motion.span
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                className="flex h-4 w-4"
+              >
+                <Sparkles className="h-4 w-4 text-primary" />
+              </motion.span>
+              <span>Now serving Lagos & beyond</span>
+            </Badge>
+          </motion.div>
+
+          {/* Main headline with premium typography */}
+          <motion.h1
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-foreground mb-8 leading-[1.05]"
+          >
+            Lagos, What&apos;s the{" "}
+            <span className="relative text-primary">
+              <span className="relative z-10">Move</span>
+              <span
+                className="absolute bottom-2 left-0 right-0 h-3 bg-primary/20 -z-10"
+                aria-hidden="true"
+              />
+            </span>?
+          </motion.h1>
+
+          {/* Supporting copy */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="text-lg md:text-xl lg:text-2xl text-muted-foreground/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
+          >
+            Discover the hottest events in Lagos. From Afrobeats concerts to tech
+            conferences, food festivals to networking mixers — your next unforgettable
+            experience starts here.
+          </motion.p>
+
+          {/* Primary CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16"
+          >
             <Button
               size="lg"
-              className="w-full sm:w-auto gap-2 text-lg px-8 py-3"
+              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 shadow-lg hover:shadow-xl transition-all"
               onClick={() => (window.location.href = "/discover")}
             >
               <Search className="h-5 w-5" />
@@ -370,13 +424,38 @@ function HeroSection() {
             <Button
               size="lg"
               variant="outline"
-              className="w-full sm:w-auto gap-2 text-lg px-8 py-3"
+              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 border-2 border-foreground/20 hover:border-foreground/40 hover:bg-background/50 transition-all"
               onClick={() => (window.location.href = "/organizer/apply")}
             >
               <Ticket className="h-5 w-5" />
               Host an Event
             </Button>
-          </div>
+          </motion.div>
+
+          {/* Trust indicators / Quick stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="flex flex-wrap items-center justify-center gap-8 md:gap-12 text-sm text-muted-foreground/70 border-t border-border pt-8 max-w-2xl mx-auto"
+          >
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              <span>Events this month</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPinIcon className="h-4 w-4" />
+              <span>Lagos venues</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Crown className="h-4 w-4" />
+              <span>Verified organizers</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Flame className="h-4 w-4" />
+              <span>Happening tonight</span>
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>

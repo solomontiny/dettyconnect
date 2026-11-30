@@ -36,28 +36,32 @@ interface AuthNavItem {
 
 export function BrandLogo({ className }: { className?: string }) {
   const [logoFailed, setLogoFailed] = useState(false);
+  const [useAnimatedLogo, setUseAnimatedLogo] = useState(false);
 
-  if (logoFailed) {
+  // Preload the animated GIF
+  useEffect(() => {
+    const img = new Image();
+    img.src = "/dettyconnect-logo-reveal.gif";
+    img.onload = () => setUseAnimatedLogo(true);
+    img.onerror = () => setLogoFailed(true);
+  }, []);
+
+  if (logoFailed || !useAnimatedLogo) {
     return (
-      <span className={cn("inline-flex items-center gap-2.5", className)}>
-        <img
-          src="/favicon.png"
-          alt=""
-          aria-hidden="true"
-          className="h-7 w-7 object-contain"
-          width={28}
-          height={28}
-        />
-        <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
-          DETTYCONNECT
-        </span>
-      </span>
+      <img
+        src="/DETTYCONNECT-logo-transparent.png"
+        alt="DETTYCONNECT"
+        className={cn("h-8 w-auto md:h-9 object-contain", className)}
+        width={200}
+        height={100}
+        onError={() => setLogoFailed(true)}
+      />
     );
   }
 
   return (
     <img
-      src="/DETTYCONNECT-logo-transparent.png"
+      src="/dettyconnect-logo-reveal.gif"
       alt="DETTYCONNECT"
       className={cn("h-8 w-auto md:h-9 object-contain", className)}
       width={200}

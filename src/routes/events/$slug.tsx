@@ -73,14 +73,14 @@ interface OrderResult {
 
 const DEMO_EVENT: Event = {
   id: "demo-1",
-  name: "Afrobeats Festival Lagos",
-  slug: "afrobeats-festival-lagos",
+  name: "DETTY DECEMBER FEST — HYPE",
+  slug: "detty-december-fest-hype",
   description:
-    "Experience the biggest Afrobeats festival of the year featuring top Nigerian and international artists. Three days of non-stop music, food, and culture.",
-  category: "Music",
-  banner_url: "/images/afrobeats-festival.png",
-  starts_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-  ends_at: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
+    "The biggest Detty December festival experience. HYPE edition brings you the hottest Afrobeats artists, surprise guests, and non-stop energy. Lagos' premier December festival.",
+  category: "Festival",
+  banner_url: "/images/event-01-hype-18-dec-2026.jpg",
+  starts_at: "2026-12-18T20:00:00.000Z",
+  ends_at: "2026-12-18T23:59:00.000Z",
   venue: "Eko Convention Center",
   address: "Plot 1415, Adetokunbo Ademola St, Victoria Island",
   city: "Lagos",
@@ -100,9 +100,73 @@ const DEMO_EVENT: Event = {
   },
 };
 
-export const getEventBySlug = createServerFn({ method: "GET" })
+const DEMO_EVENTS_MAP: Record<string, Event> = {
+  "detty-december-fest-hype": {
+    ...DEMO_EVENT,
+    id: "demo-1",
+    name: "DETTY DECEMBER FEST — HYPE",
+    slug: "detty-december-fest-hype",
+    banner_url: "/images/event-01-hype-18-dec-2026.jpg",
+  },
+  "detty-december-fest-dj-thinez": {
+    ...DEMO_EVENT,
+    id: "demo-2",
+    name: "DETTY DECEMBER FEST — DJ THINEZ",
+    slug: "detty-december-fest-dj-thinez",
+    category: "Music",
+    banner_url: "/images/event-02-dj-thinez-24-dec-2026.jpg",
+    starts_at: "2026-12-24T22:00:00.000Z",
+    ends_at: "2026-12-25T06:00:00.000Z",
+    venue: "Lagos Oriental Hotel",
+    address: "3 Lekki Rd, Lekki Phase 1",
+  },
+  "tongba-christmas-owambe": {
+    ...DEMO_EVENT,
+    id: "demo-3",
+    name: "TONGBA CHRISTMAS — The Ultimate Christmas Owambé",
+    slug: "tongba-christmas-owambe",
+    category: "Festival",
+    banner_url: "/images/event-03-tongba-christmas-25-dec-2026.jpg",
+    starts_at: "2026-12-25T14:00:00.000Z",
+    ends_at: "2026-12-25T23:59:00.000Z",
+    venue: "Detty December Village",
+    address: "Lagos, Nigeria",
+  },
+  "december-trademark-cebu": {
+    ...DEMO_EVENT,
+    id: "demo-4",
+    name: "DECEMBER at Trademark Cebu",
+    slug: "december-trademark-cebu",
+    category: "Music",
+    banner_url: "/images/event-04-trademark-cebu-28-dec.jpg",
+    starts_at: "2026-12-28T22:00:00.000Z",
+    ends_at: "2026-12-29T05:00:00.000Z",
+    venue: "Trademark Cebu",
+    address: "Cebu, Philippines",
+    city: "Cebu",
+  },
+  "lagos-detty-december-campaign": {
+    ...DEMO_EVENT,
+    id: "demo-5",
+    name: "Lagos Detty December Campaign",
+    slug: "lagos-detty-december-campaign",
+    category: "Festival",
+    banner_url: "/images/event-05-lagos-dec-18-to-30-2026.jpg",
+    starts_at: "2026-12-18T00:00:00.000Z",
+    ends_at: "2026-12-30T23:59:00.000Z",
+    venue: "Multiple venues across Lagos",
+    address: "Lagos, Nigeria",
+  },
+};
+
+export const getEventBySlug = createServerFn({ method: "POST" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
+    // Check demo events map first
+    if (DEMO_EVENTS_MAP[slug]) {
+      return DEMO_EVENTS_MAP[slug];
+    }
+
     if (!db) return DEMO_EVENT;
 
     try {
