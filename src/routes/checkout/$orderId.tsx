@@ -91,7 +91,14 @@ export const initializePaystackPaymentFn = createServerFn({ method: "POST" })
     );
     assertAuthorized(ownershipResult);
 
-    const paystackSecret = context?.env?.PAYSTACK_SECRET_KEY ?? process.env["PAYSTACK_SECRET_KEY"];
+    function getEnv(key: string): string | undefined {
+      if (typeof globalThis !== "undefined" && globalThis.__env__?.[key]) {
+        return globalThis.__env__[key] as string;
+      }
+      return process.env[key];
+    }
+
+    const paystackSecret = getEnv("PAYSTACK_SECRET_KEY");
     if (!paystackSecret) {
       throw new Error("Payment configuration error");
     }

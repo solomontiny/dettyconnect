@@ -92,7 +92,14 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const paystackSecret = process.env["PAYSTACK_SECRET_KEY"];
+        function getEnv(key: string): string | undefined {
+          if (typeof globalThis !== "undefined" && globalThis.__env__?.[key]) {
+            return globalThis.__env__[key] as string;
+          }
+          return process.env[key];
+        }
+
+        const paystackSecret = getEnv("PAYSTACK_SECRET_KEY");
 
         if (!paystackSecret) {
           console.error("[Webhook] Missing PAYSTACK_SECRET_KEY");
