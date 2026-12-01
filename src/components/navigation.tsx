@@ -37,38 +37,25 @@ interface AuthNavItem {
 }
 
 export function BrandLogo({ className }: { className?: string }) {
-  const [logoFailed, setLogoFailed] = useState(false);
   const [useAnimatedLogo, setUseAnimatedLogo] = useState(false);
 
-  // Preload the animated GIF
+  // Preload the animated GIF on client only
   useEffect(() => {
     const img = new Image();
     img.src = "/dettyconnect-logo-reveal.gif";
     img.onload = () => setUseAnimatedLogo(true);
-    img.onerror = () => setLogoFailed(true);
   }, []);
 
-  if (logoFailed || !useAnimatedLogo) {
-    return (
-      <img
-        src="/DETTYCONNECT-logo-transparent.png"
-        alt="DETTYCONNECT"
-        className={cn("h-10 w-auto md:h-12 lg:h-14 object-contain", className)}
-        width={240}
-        height={120}
-        onError={() => setLogoFailed(true)}
-      />
-    );
-  }
-
+  // Always render the static logo first to avoid hydration mismatch
+  // The GIF will swap in on the client once loaded
   return (
     <img
-      src="/dettyconnect-logo-reveal.gif"
+      src={useAnimatedLogo ? "/dettyconnect-logo-reveal.gif" : "/DETTYCONNECT-logo-transparent.png"}
       alt="DETTYCONNECT"
       className={cn("h-10 w-auto md:h-12 lg:h-14 object-contain", className)}
       width={240}
       height={120}
-      onError={() => setLogoFailed(true)}
+      suppressHydrationWarning
     />
   );
 }
@@ -76,10 +63,12 @@ export function BrandLogo({ className }: { className?: string }) {
 export function Navigation() {
   const [user, setUser] = useState<NavUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
+    setMounted(true);
     checkAuth();
   }, []);
 
@@ -157,6 +146,54 @@ export function Navigation() {
         { href: "/signup", label: "Get Started", icon: User, variant: "default" },
       ];
 
+  // Render nothing for auth area until mounted to avoid hydration mismatch
+  const renderAuthArea = () => {
+    if (!mounted) {
+      return (
+        <div className="hidden sm:flex items-center gap-2.5" aria-hidden="true">
+          <div className="h-9 w-16 animate-pulse rounded-sm bg-secondary" />
+          <div className="h-9 w-24 animate-pulse rounded-sm bg-secondary" />
+        </div>
+      );
+    }
+
+    return (
+      <div className="hidden sm:flex sm:items-center sm:gap-2">
+        {authLinks.map((item) => {
+          const Icon = item.icon;
+          if (!item.href) {
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className="dc-interactive inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <Icon className="h-4 w-4" aria-hidden={true} />
+                {item.label}
+              </button>
+            );
+          }
+          return (
+            <Link
+              key={item.label}
+              to={item.href}
+              className={cn(
+                "dc-interactive inline-flex h-9 items-center gap-1.5 rounded-sm text-sm font-medium",
+                item.variant === "default"
+                  ? "bg-foreground px-4 text-background hover:bg-foreground/90"
+                  : "px-3 text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4" aria-hidden={true} />
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-sm">
       <nav
@@ -207,46 +244,7 @@ export function Navigation() {
             <span>Search events, venues...</span>
           </Link>
 
-          {loading ? (
-            <div className="hidden sm:flex items-center gap-2.5" aria-hidden="true">
-              <div className="h-9 w-16 animate-pulse rounded-sm bg-secondary" />
-              <div className="h-9 w-24 animate-pulse rounded-sm bg-secondary" />
-            </div>
-          ) : (
-            <div className="hidden sm:flex sm:items-center sm:gap-2">
-              {authLinks.map((item) => {
-                const Icon = item.icon;
-                if (!item.href) {
-                  return (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={item.onClick}
-                      className="dc-interactive inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    >
-                      <Icon className="h-4 w-4" aria-hidden={true} />
-                      {item.label}
-                    </button>
-                  );
-                }
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.href}
-                    className={cn(
-                      "dc-interactive inline-flex h-9 items-center gap-1.5 rounded-sm text-sm font-medium",
-                      item.variant === "default"
-                        ? "bg-foreground px-4 text-background hover:bg-foreground/90"
-                        : "px-3 text-muted-foreground hover:bg-secondary hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden={true} />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          {renderAuthArea()}
 
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>

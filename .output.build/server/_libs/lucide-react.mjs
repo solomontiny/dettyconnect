@@ -451,6 +451,34 @@ var Flame = createLucideIcon("flame", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Instagram = createLucideIcon("instagram", [
+	["rect", {
+		width: "20",
+		height: "20",
+		x: "2",
+		y: "2",
+		rx: "5",
+		ry: "5",
+		key: "2e1cvw"
+	}],
+	["path", {
+		d: "M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z",
+		key: "9exkf1"
+	}],
+	["line", {
+		x1: "17.5",
+		x2: "17.51",
+		y1: "6.5",
+		y2: "6.5",
+		key: "r4j83e"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var LayoutDashboard = createLucideIcon("layout-dashboard", [
 	["rect", {
 		width: "7",
@@ -483,6 +511,31 @@ var LayoutDashboard = createLucideIcon("layout-dashboard", [
 		y: "16",
 		rx: "1",
 		key: "ldoo1y"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Linkedin = createLucideIcon("linkedin", [
+	["path", {
+		d: "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z",
+		key: "c2jq9f"
+	}],
+	["rect", {
+		width: "4",
+		height: "12",
+		x: "2",
+		y: "9",
+		key: "mk3on5"
+	}],
+	["circle", {
+		cx: "4",
+		cy: "4",
+		r: "2",
+		key: "bt5ra8"
 	}]
 ]);
 /**
@@ -960,6 +1013,16 @@ var TrendingUp = createLucideIcon("trending-up", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Twitter = createLucideIcon("twitter", [["path", {
+	d: "M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z",
+	key: "pff0z6"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var User = createLucideIcon("user", [["path", {
 	d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
 	key: "975kel"
@@ -1009,4 +1072,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { EyeOff as A, ChevronDown as B, LogIn as C, Flame as D, LayoutDashboard as E, Clock as F, ArrowRight as G, Camera as H, CircleX as I, ArrowLeft as K, CircleCheckBig as L, DollarSign as M, Crown as N, FileText as O, CreditCard as P, CircleAlert as R, LogOut as S, LoaderCircle as T, Calendar as U, Check as V, ArrowUpRight as W, Plus as _, Trash2 as a, MapPin as b, Star as c, Shield as d, Share2 as f, QrCode as g, RefreshCw as h, TrendingUp as i, Download as j, Eye as k, SquarePen as l, ScanLine as m, Users as n, Ticket as o, Search as p, User as r, TicketCheck as s, X as t, Sparkles as u, Music as v, Lock as w, Mail as x, Menu as y, ChevronUp as z };
+export { Flame as A, CircleCheckBig as B, LogOut as C, Linkedin as D, LoaderCircle as E, DollarSign as F, Camera as G, ChevronUp as H, Crown as I, ArrowRight as J, Calendar as K, CreditCard as L, Eye as M, EyeOff as N, LayoutDashboard as O, Download as P, Clock as R, Mail as S, Lock as T, ChevronDown as U, CircleAlert as V, Check as W, ArrowLeft as Y, QrCode as _, TrendingUp as a, Menu as b, TicketCheck as c, Sparkles as d, Shield as f, RefreshCw as g, ScanLine as h, Twitter as i, FileText as j, Instagram as k, Star as l, Search as m, Users as n, Trash2 as o, Share2 as p, ArrowUpRight as q, User as r, Ticket as s, X as t, SquarePen as u, Plus as v, LogIn as w, MapPin as x, Music as y, CircleX as z };

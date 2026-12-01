@@ -46,10 +46,12 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { requireAuth as requireAuthMiddleware, requireOrganizer } from "@/integrations/better-auth/auth-middleware";
 import { getOrganizerEvents, getOrganizerStats, createEvent, updateEvent, deleteEvent } from "@/lib/neon-queries";
-import { AuthContext, assertAuthorized, requireOrganizerOwnership } from "@/lib/authz";
 import { motion, AnimatePresence } from "framer-motion";
+import { getRequest } from "@tanstack/react-start/server";
+import { getAuth } from "@/lib/auth";
+import { db } from "@/lib/db-http";
+import { sql } from "drizzle-orm";
 
 interface OrganizerEvent {
   id: string;
@@ -83,29 +85,57 @@ interface OrganizerEvent {
   revenue: number;
 }
 
-export const getOrganizerEventsFn = createServerFn({ method: "GET" })
-  .middleware([requireOrganizer])
-  .validator((_: void) => {})
-  .handler(async ({ context }) => {
-    if (!context.user?.id || !context.isOrganizer) return [] as OrganizerEvent[];
+// Helper to get authenticated organizer user ID
+async function getOrganizerUserId(): Promise<string | null> {
+  const request = getRequest();
+  if (!request?.headers) return null;
 
-    return getOrganizerEvents(context.user.id);
+  const auth = await getAuth(request);
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+
+  if (!session?.user) return null;
+
+  // Check if user has organizer role
+  if (db) {
+    try {
+      const rolesResult = await db.execute(sql`
+        SELECT role FROM user_roles WHERE user_id = ${session.user.id}
+      `);
+      const isOrganizer = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "organizer") ?? false;
+      if (!isOrganizer) return null;
+    } catch {
+      return null;
+    }
+  }
+
+  return session.user.id;
+}
+
+export const getOrganizerEventsFn = createServerFn({ method: "GET" })
+  .validator((_: void) => {})
+  .handler(async () => {
+    const userId = await getOrganizerUserId();
+    if (!userId) return [] as OrganizerEvent[];
+
+    return getOrganizerEvents(userId);
   });
 
 export const getOrganizerStatsFn = createServerFn({ method: "GET" })
-  .middleware([requireOrganizer])
   .validator((_: void) => {})
-  .handler(async ({ context }) => {
-    if (!context.user?.id || !context.isOrganizer) return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
+  .handler(async () => {
+    const userId = await getOrganizerUserId();
+    if (!userId) return { totalEvents: 0, publishedEvents: 0, totalTickets: 0, totalRevenue: 0 };
 
-    return getOrganizerStats(context.user.id);
+    return getOrganizerStats(userId);
   });
 
 export const createEventFn = createServerFn({ method: "POST" })
-  .middleware([requireOrganizer])
   .validator((data: Record<string, unknown>) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id || !context.isOrganizer) throw new Error("Organizer access required");
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
 
     const slug =
       (data['name'] as string)
@@ -115,7 +145,7 @@ export const createEventFn = createServerFn({ method: "POST" })
       "-" +
       Date.now().toString(36);
 
-    return createEvent(context.user.id, {
+    return createEvent(userId, {
       name: data['name'] as string,
       description: data['description'] as string,
       category: data['category'] as string,
@@ -128,26 +158,24 @@ export const createEventFn = createServerFn({ method: "POST" })
   });
 
 export const updateEventFn = createServerFn({ method: "POST" })
-  .middleware([requireOrganizer])
   .validator((data: Record<string, unknown>) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id || !context.isOrganizer) throw new Error("Organizer access required");
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
 
     const { id, ...updates } = data;
 
-    return updateEvent(context.user.id, id as string, updates);
+    return updateEvent(userId, id as string, updates);
   });
 
 export const deleteEventFn = createServerFn({ method: "POST" })
-  .middleware([requireOrganizer])
   .validator((data: { id: string }) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id || !context.isOrganizer) throw new Error("Organizer access required");
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
 
     // Check ownership - verify the event belongs to this organizer
-    const db = (await import("@/lib/db-http")).db;
     if (db) {
-      const { sql } = await import("drizzle-orm");
       const event = await db.execute(sql`
         SELECT organizer_id FROM events WHERE id = ${data.id}
       `);
@@ -155,12 +183,12 @@ export const deleteEventFn = createServerFn({ method: "POST" })
         SELECT user_id FROM organizers WHERE id = ${(event.rows[0] as Record<string, unknown>)["organizer_id"]}
       `);
       const organizerUserId = organizer.rows[0] ? (organizer.rows[0] as Record<string, unknown>)["user_id"] : undefined;
-      if (!organizer.rows[0] || organizerUserId !== context.user.id) {
+      if (!organizer.rows[0] || organizerUserId !== userId) {
         throw new Error("Not organizer of this event");
       }
     }
 
-    return deleteEvent(context.user.id, data.id);
+    return deleteEvent(userId, data.id);
   });
 
 function OrganizerDashboard() {

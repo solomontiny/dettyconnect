@@ -387,7 +387,12 @@ function HeroSection() {
             exit={{ opacity: 0 }}
             transition={{ duration: 1.2, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="absolute inset-0"
-            style={{ backgroundImage: `url(${heroImages[currentIndex]})` }}
+            style={{
+              backgroundImage: `url(${heroImages[currentIndex]})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }}
             role="img"
             aria-label={`Event background ${currentIndex + 1} of ${heroImages.length}`}
           />

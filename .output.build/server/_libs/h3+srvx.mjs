@@ -1,4 +1,4 @@
-import { mr as NullProtoObj } from "./@better-auth/core+[...].mjs";
+import { ur as NullProtoObj } from "./@better-auth/core+[...].mjs";
 //#region node_modules/h3/node_modules/srvx/dist/adapters/cloudflare.mjs
 var FastURL = URL;
 var FastResponse = Response;

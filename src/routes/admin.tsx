@@ -45,10 +45,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
-import { getAdminStats, getAdminUsers, getAdminEvents, getAdminOrders, updateUserRole, updateEventStatus } from "@/lib/neon-queries";
-import { getAdminStatsFn, getAdminUsersFn, getAdminEventsFn, getAdminOrdersFn, updateUserRoleFn, updateEventStatusFn } from "./admin.server";
 import { motion, AnimatePresence } from "framer-motion";
+import { getAdminStatsFn, getAdminUsersFn, getAdminEventsFn, getAdminOrdersFn, updateUserRoleFn, updateEventStatusFn } from "./admin.server";
 
 interface AdminUser {
   id: string;

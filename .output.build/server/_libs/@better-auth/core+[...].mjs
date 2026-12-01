@@ -9534,14 +9534,6 @@ function redactSecondaryStorageErrors(storage) {
 function capitalizeFirstLetter(str) {
 	return str.charAt(0).toUpperCase() + str.slice(1);
 }
-var WORD_PATTERN = /[\p{Ll}\d]+|\p{Lu}+(?!\p{Ll})|\p{Lu}[\p{Ll}\d]+|\p{Lo}+/gu;
-var APOSTROPHE_PATTERN = /['\u2019]/g;
-function splitWords(input) {
-	return input.replace(APOSTROPHE_PATTERN, "").match(WORD_PATTERN) ?? [];
-}
-function toKebabCase(input) {
-	return splitWords(input).map((word) => word.toLowerCase()).join("-");
-}
 //#endregion
 //#region node_modules/jose/dist/webapi/lib/buffer_utils.js
 var encoder = new TextEncoder();
@@ -11861,35 +11853,6 @@ function appendQueryParams(input, params) {
 	parsedURL.search = parsedURL.search ? `${parsedURL.search}${separator}${query}` : query;
 	return relative ? parsedURL.href.slice(parsedURL.origin.length) : parsedURL.href;
 }
-/**
-* Schemes that execute or embed code when navigated to or accepted as a
-* redirect target. These are never safe as an OAuth `redirect_uri` or as a
-* client-side navigation target (`window.location.href`, `location.assign`, ...).
-*/
-var DANGEROUS_URL_SCHEMES = [
-	"javascript:",
-	"data:",
-	"vbscript:"
-];
-/**
-* Returns `false` only when `value` is an absolute URL using a dangerous scheme
-* (`javascript:`, `data:`, `vbscript:`). Relative URLs (e.g. `/dashboard`) and
-* safe absolute schemes (`http`, `https`, custom app schemes such as
-* `myapp://`) return `true`.
-*
-* Use this to guard browser navigation sinks and any redirect target that may
-* originate from untrusted input. It is intentionally narrow: it blocks code
-* execution schemes without rejecting relative paths or mobile deep links.
-*/
-function isSafeUrlScheme(value) {
-	let parsed;
-	try {
-		parsed = new URL(value);
-	} catch {
-		return true;
-	}
-	return !DANGEROUS_URL_SCHEMES.includes(parsed.protocol);
-}
 //#endregion
 //#region node_modules/@better-auth/core/dist/utils/is-api-error.mjs
 function isAPIError(error) {
@@ -12979,15 +12942,6 @@ function getFetch(options) {
 	if (typeof window !== "undefined" && isFunction(window.fetch)) return window.fetch;
 	throw new Error("No fetch implementation found");
 }
-function isPayloadMethod(method) {
-	if (!method) return false;
-	return [
-		"POST",
-		"PUT",
-		"PATCH",
-		"DELETE"
-	].includes(method.toUpperCase());
-}
 function mergeHeaders(...sources) {
 	const merged = {};
 	for (const source of sources) {
@@ -13219,103 +13173,6 @@ var betterFetch = async (url, options) => {
 			statusText: response.statusText
 		})
 	};
-};
-var applySchemaPlugin = (config) => ({
-	id: "apply-schema",
-	name: "Apply Schema",
-	version: "1.0.0",
-	async init(url, options) {
-		var _config$plugins;
-		let opts = _objectSpread2(_objectSpread2({}, options), config.query !== void 0 && { query: _objectSpread2(_objectSpread2({}, config.query), options === null || options === void 0 ? void 0 : options.query) });
-		const schema = ((_config$plugins = config.plugins) === null || _config$plugins === void 0 || (_config$plugins = _config$plugins.find((plugin) => {
-			var _plugin$schema;
-			return ((_plugin$schema = plugin.schema) === null || _plugin$schema === void 0 ? void 0 : _plugin$schema.config) ? url.startsWith(plugin.schema.config.baseURL || "") || url.startsWith(plugin.schema.config.prefix || "") : false;
-		})) === null || _config$plugins === void 0 ? void 0 : _config$plugins.schema) || config.schema;
-		if (schema) {
-			var _schema$config, _schema$config2;
-			let urlKey = url;
-			if ((_schema$config = schema.config) === null || _schema$config === void 0 ? void 0 : _schema$config.prefix) {
-				if (urlKey.startsWith(schema.config.prefix)) {
-					urlKey = urlKey.replace(schema.config.prefix, "");
-					if (schema.config.baseURL) url = url.replace(schema.config.prefix, schema.config.baseURL);
-				}
-			}
-			if ((_schema$config2 = schema.config) === null || _schema$config2 === void 0 ? void 0 : _schema$config2.baseURL) {
-				if (urlKey.startsWith(schema.config.baseURL)) urlKey = urlKey.replace(schema.config.baseURL, "");
-			}
-			if (urlKey.startsWith("/") && urlKey.charAt(1) === "@") urlKey = urlKey.substring(1);
-			const keySchema = schema.schema[urlKey];
-			if (keySchema) {
-				var _keySchema$method;
-				const { method: schemaMethod, path } = parseMethodModifier(urlKey);
-				if (schemaMethod) url = url.slice(0, url.length - urlKey.length) + path;
-				let validatedHeaders = options === null || options === void 0 ? void 0 : options.headers;
-				if (keySchema.headers && !(options === null || options === void 0 ? void 0 : options.disableValidation)) {
-					const normalizedHeaders = {};
-					if (options === null || options === void 0 ? void 0 : options.headers) {
-						if (options.headers instanceof Headers) options.headers.forEach((value, key) => {
-							normalizedHeaders[key.toLowerCase()] = value;
-						});
-						else if (typeof options.headers === "object") {
-							for (const [key, value] of Object.entries(options.headers)) if (value !== null && value !== void 0) normalizedHeaders[key.toLowerCase()] = value;
-						}
-					}
-					const validated = await parseStandardSchema(keySchema.headers, normalizedHeaders);
-					const finalHeaders = {};
-					for (const [key, value] of Object.entries(validated)) finalHeaders[key.toLowerCase()] = value;
-					validatedHeaders = finalHeaders;
-				}
-				const method = (_keySchema$method = keySchema.method) !== null && _keySchema$method !== void 0 ? _keySchema$method : schemaMethod;
-				opts = _objectSpread2(_objectSpread2(_objectSpread2(_objectSpread2({}, opts), method !== void 0 && { method }), keySchema.output !== void 0 && { output: keySchema.output }), validatedHeaders !== void 0 && { headers: validatedHeaders });
-				if (!(options === null || options === void 0 ? void 0 : options.disableValidation)) {
-					if (keySchema.query) {
-						opts.query = await parseStandardSchema(keySchema.query, options === null || options === void 0 ? void 0 : options.query);
-						if (opts.query !== null && typeof opts.query === "object") {
-							const defaults = _objectSpread2({}, config.query);
-							for (const key of Object.keys(defaults)) if ((options === null || options === void 0 ? void 0 : options.query) && Object.prototype.hasOwnProperty.call(options.query, key)) defaults[key] = options.query[key];
-							opts.query = _objectSpread2(_objectSpread2({}, defaults), opts.query);
-						}
-					}
-					opts = _objectSpread2(_objectSpread2({}, opts), {}, {
-						body: keySchema.input ? await parseStandardSchema(keySchema.input, options === null || options === void 0 ? void 0 : options.body) : options === null || options === void 0 ? void 0 : options.body,
-						params: keySchema.params ? await parseStandardSchema(keySchema.params, options === null || options === void 0 ? void 0 : options.params) : options === null || options === void 0 ? void 0 : options.params
-					});
-				}
-				return {
-					url,
-					options: opts
-				};
-			}
-		}
-		return _objectSpread2({ url }, (options !== void 0 || config.query !== void 0) && { options: opts });
-	}
-});
-var createFetch = (config) => {
-	async function $fetch(url, options) {
-		const opts = _objectSpread2(_objectSpread2(_objectSpread2({}, config), options), {}, {
-			headers: mergeHeaders(config === null || config === void 0 ? void 0 : config.headers, options === null || options === void 0 ? void 0 : options.headers),
-			plugins: [
-				...(config === null || config === void 0 ? void 0 : config.plugins) || [],
-				applySchemaPlugin(config || {}),
-				...(options === null || options === void 0 ? void 0 : options.plugins) || []
-			]
-		});
-		if (config === null || config === void 0 ? void 0 : config.catchAllError) try {
-			return await betterFetch(url, opts);
-		} catch (error) {
-			return {
-				data: null,
-				error: {
-					status: 500,
-					statusText: "Fetch Error",
-					message: "Fetch related error. Captured by catchAllError option. See error property for more details.",
-					error
-				}
-			};
-		}
-		return await betterFetch(url, opts);
-	}
-	return $fetch;
 };
 //#endregion
 //#region node_modules/@better-auth/core/dist/oauth2/reject-redirects.mjs
@@ -16738,4 +16595,4 @@ var socialProviders = {
 };
 var SocialProviderListEnum = _enum(Object.keys(socialProviders)).or(string$1());
 //#endregion
-export { checkModulusLength as $, array as $n, createWithSpan as $t, getCurrentAuthEndpointContext as A, toBufferSource as An, JWTClaimValidationFailed as At, sessionSchema as B, isDevelopment as Bn, capitalizeFirstLetter as Bt, getCurrentAdapter as C, createHasher as Cn, encode as Ct, defineRequestState as D, utf8ToBytes as Dn, JWEInvalid as Dt, runWithTransaction as E, rotr as En, JWEDecryptionFailed as Et, toResponse as F, shouldPublishLog as Fn, digest as Ft, validateClaimsSet as G, getBetterAuthVersion as Gn, invalidateSchemaChecks as Gt, JWTClaimsBuilder as H, isTest as Hn, redactSecondaryStorageErrors as Ht, serializeCookie as I, ENV as In, encode$1 as It, isJWECEKTransport as J, kAPIErrorHeaderSymbol as Jn, schemaCheckFor as Jt, jwsAlgorithm as K, APIError as Kn, registerSchemaCheck as Kt, getWebcryptoSubtle as L, env as Ln, encoder as Lt, tryGetCurrentAuthEndpointContext as M, createRandomStringGenerator as Mn, JWTInvalid as Mt, getAuthStateVerificationIdentifier as N, createLogger as Nn, concat as Nt, hasRequestState as O, base64 as On, JWKInvalid as Ot, createRouter$1 as P, logger as Pn, decoder as Pt, checkCryptoKey as Q, any as Qn, createAdapterFactory as Qt, filterOutputFields as R, getBooleanEnvVar as Rn, uint32be as Rt, normalizePathname as S, clean as Sn, validateCritDuplicates as St, runWithAdapter as T, oidNist as Tn, JOSENotSupported as Tt, jwtClaim as U, getRuntimeName as Un, checksSchema as Ut, jwtVerify as V, isProduction as Vn, toKebabCase as Vt, jwtClaimsSetBytes as W, isWorkerd as Wn, createSchemaCheck as Wt, jweEncryption as X, boolean as Xn, formatSchemaFinding as Xt, jweAlgorithm as Y, BASE_ERROR_CODES as Yn, diffSchema as Yt, assertCryptoKey as Z, string as Zn, getExpectedSchema as Zt, createAuthEndpoint as _, aexists as _n, parseJoseHeader as _t, betterFetch as a, ATTR_OPERATION_ID as an, number as ar, jwkToKey as at, appendQueryParams as b, aoutput as bn, validateB64 as bt, additionalAuthorizationParamsSchema as c, getDatabaseFieldIndexName as cn, record as cr, snapshotJwk as ct, isLoopbackHost as d, safeJSONParse as dn, union as dr, assertNotSet as dt, ATTR_CONTEXT as en, boolean$1 as er, checkUsage as et, createRateLimitKey as f, initGetModelName as fn, unknown as fr, assertUint8Array as ft, HIDE_METADATA as g, abytes as gn, isObject as gt, deprecate as h, hex as hn, isDisjoint as ht, verifyProviderIdToken as i, ATTR_HTTP_ROUTE as in, looseObject as ir, isKeyObject as it, runWithEndpointContext as j, generateId as jn, JWTExpired as jt, runWithRequestState as k, base64Url as kn, JWSInvalid as kt, mergeScopes as l, getDatabaseIndexStringLength as ln, strictObject as lr, JWE_RECOGNIZED as lt, getIP as m, encodeDeterministicId as mn, NullProtoObj as mr, encodeAsciiMember as mt, socialProviders as n, ATTR_HOOK_TYPE as nn, ipv4 as nr, isCryptoKey as nt, createFetch as o, getAuthTables as on, object as or, prepareKey as ot, findInvalidTrustedProxies as p, initGetFieldName as pn, validate as pr, decodeBase64url as pt, JWE as q, BetterAuthError as qn, runtimeSchemaCheckFor as qt, supportsIdTokenSignIn as r, ATTR_HTTP_RESPONSE_STATUS_CODE as rn, literal as rr, isKeyLike as rt, isPayloadMethod as s, getAuthTablesWithResolvedIndexes as sn, optional as sr, rawKey as st, SocialProviderListEnum as t, ATTR_DB_COLLECTION_NAME as tn, email as tr, invalidKeyInput as tt, parseStringBoolean as u, getPortableDatabaseIdentifierKey as un, string$1 as ur, JWS_RECOGNIZED as ut, createAuthMiddleware as v, ahash as vn, serializeJoseHeader as vt, queueAfterTransactionHook as w, createView as wn, JOSEAlgNotAllowed as wt, isSafeUrlScheme as x, bytesToHex as xn, validateCrit as xt, isAPIError as y, anumber as yn, validateAlgorithms as yt, userSchema as z, getEnvVar as zn, uint64be as zt };
+export { isCryptoKey as $, literal as $n, ATTR_HTTP_RESPONSE_STATUS_CODE as $t, getAuthStateVerificationIdentifier as A, logger as An, concat as At, jwtClaim as B, isWorkerd as Bn, createSchemaCheck as Bt, runWithTransaction as C, utf8ToBytes as Cn, JWEDecryptionFailed as Ct, getCurrentAuthEndpointContext as D, generateId as Dn, JWTClaimValidationFailed as Dt, runWithRequestState as E, toBufferSource as En, JWSInvalid as Et, filterOutputFields as F, getEnvVar as Fn, uint32be as Ft, isJWECEKTransport as G, BASE_ERROR_CODES as Gn, diffSchema as Gt, validateClaimsSet as H, APIError as Hn, registerSchemaCheck as Ht, userSchema as I, isDevelopment as In, uint64be as It, assertCryptoKey as J, any as Jn, createAdapterFactory as Jt, jweAlgorithm as K, boolean as Kn, formatSchemaFinding as Kt, sessionSchema as L, isProduction as Ln, capitalizeFirstLetter as Lt, toResponse as M, ENV as Mn, digest as Mt, serializeCookie as N, env as Nn, encode$1 as Nt, runWithEndpointContext as O, createRandomStringGenerator as On, JWTExpired as Ot, getWebcryptoSubtle as P, getBooleanEnvVar as Pn, encoder as Pt, invalidKeyInput as Q, ipv4 as Qn, ATTR_HOOK_TYPE as Qt, jwtVerify as R, isTest as Rn, redactSecondaryStorageErrors as Rt, runWithAdapter as S, rotr as Sn, JOSENotSupported as St, hasRequestState as T, base64Url as Tn, JWKInvalid as Tt, jwsAlgorithm as U, BetterAuthError as Un, runtimeSchemaCheckFor as Ut, jwtClaimsSetBytes as V, getBetterAuthVersion as Vn, invalidateSchemaChecks as Vt, JWE as W, kAPIErrorHeaderSymbol as Wn, schemaCheckFor as Wt, checkModulusLength as X, boolean$1 as Xn, ATTR_CONTEXT as Xt, checkCryptoKey as Y, array as Yn, createWithSpan as Yt, checkUsage as Z, email as Zn, ATTR_DB_COLLECTION_NAME as Zt, isAPIError as _, bytesToHex as _n, validateB64 as _t, betterFetch as a, getDatabaseIndexStringLength as an, strictObject as ar, snapshotJwk as at, getCurrentAdapter as b, createView as bn, encode as bt, parseStringBoolean as c, initGetModelName as cn, unknown as cr, assertNotSet as ct, findInvalidTrustedProxies as d, hex as dn, encodeAsciiMember as dt, ATTR_HTTP_ROUTE as en, looseObject as er, isKeyLike as et, getIP as f, abytes as fn, isDisjoint as ft, createAuthMiddleware as g, aoutput as gn, validateAlgorithms as gt, createAuthEndpoint as h, anumber as hn, serializeJoseHeader as ht, verifyProviderIdToken as i, getDatabaseFieldIndexName as in, record as ir, rawKey as it, createRouter$1 as j, shouldPublishLog as jn, decoder as jt, tryGetCurrentAuthEndpointContext as k, createLogger as kn, JWTInvalid as kt, isLoopbackHost as l, initGetFieldName as ln, validate as lr, assertUint8Array as lt, HIDE_METADATA as m, ahash as mn, parseJoseHeader as mt, socialProviders as n, getAuthTables as nn, object as nr, jwkToKey as nt, additionalAuthorizationParamsSchema as o, getPortableDatabaseIdentifierKey as on, string$1 as or, JWE_RECOGNIZED as ot, deprecate as p, aexists as pn, isObject as pt, jweEncryption as q, string as qn, getExpectedSchema as qt, supportsIdTokenSignIn as r, getAuthTablesWithResolvedIndexes as rn, optional as rr, prepareKey as rt, mergeScopes as s, safeJSONParse as sn, union as sr, JWS_RECOGNIZED as st, SocialProviderListEnum as t, ATTR_OPERATION_ID as tn, number as tr, isKeyObject as tt, createRateLimitKey as u, encodeDeterministicId as un, NullProtoObj as ur, decodeBase64url as ut, appendQueryParams as v, clean as vn, validateCrit as vt, defineRequestState as w, base64 as wn, JWEInvalid as wt, queueAfterTransactionHook as x, oidNist as xn, JOSEAlgNotAllowed as xt, normalizePathname as y, createHasher as yn, validateCritDuplicates as yt, JWTClaimsBuilder as z, getRuntimeName as zn, checksSchema as zt };

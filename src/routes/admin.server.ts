@@ -1,58 +1,89 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { getAuth } from "@/lib/auth";
+import { db } from "@/lib/db-http";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { requireAdmin } from "@/integrations/better-auth/auth-middleware";
 import { getAdminStats, getAdminUsers, getAdminEvents, getAdminOrders, updateUserRole, updateEventStatus } from "@/lib/neon-queries";
 
+// Helper to get authenticated admin user ID
+async function getAdminUserId(): Promise<string | null> {
+  const request = getRequest();
+  if (!request?.headers) return null;
+
+  const auth = await getAuth(request);
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+
+  if (!session?.user) return null;
+
+  // Check if user has admin role
+  if (db) {
+    try {
+      const rolesResult = await db.execute(sql`
+        SELECT role FROM user_roles WHERE user_id = ${session.user.id}
+      `);
+      const isAdmin = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
+      if (!isAdmin) return null;
+    } catch {
+      return null;
+    }
+  }
+
+  return session.user.id;
+}
+
 export const getAdminStatsFn = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
   .validator((_: void) => {})
-  .handler(async ({ context }) => {
-    if (!context.user?.id || !context.isAdmin) return { totalUsers: 0, totalEvents: 0, totalOrders: 0, totalRevenue: 0 };
+  .handler(async () => {
+    const userId = await getAdminUserId();
+    if (!userId) return { totalUsers: 0, totalEvents: 0, totalOrders: 0, totalRevenue: 0 };
 
     return getAdminStats();
   });
 
 export const getAdminUsersFn = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
   .validator((search: { q?: string; role?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ data: search, context }) => {
-    if (!context.user?.id || !context.isAdmin) return { users: [] as any[], totalCount: 0, page: 1, totalPages: 0 };
+  .handler(async ({ data: search }) => {
+    const userId = await getAdminUserId();
+    if (!userId) return { users: [] as any[], totalCount: 0, page: 1, totalPages: 0 };
 
     return getAdminUsers(search);
   });
 
 export const getAdminEventsFn = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
   .validator((search: { q?: string; status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ data: search, context }) => {
-    if (!context.user?.id || !context.isAdmin) return { events: [] as any[], totalCount: 0, page: 1, totalPages: 0 };
+  .handler(async ({ data: search }) => {
+    const userId = await getAdminUserId();
+    if (!userId) return { events: [] as any[], totalCount: 0, page: 1, totalPages: 0 };
 
     return getAdminEvents(search);
   });
 
 export const getAdminOrdersFn = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
   .validator((search: { status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ data: search, context }) => {
-    if (!context.user?.id || !context.isAdmin) return { orders: [] as any[], totalCount: 0, page: 1, totalPages: 0 };
+  .handler(async ({ data: search }) => {
+    const userId = await getAdminUserId();
+    if (!userId) return { orders: [] as any[], totalCount: 0, page: 1, totalPages: 0 };
 
     return getAdminOrders(search);
   });
 
 export const updateUserRoleFn = createServerFn({ method: "POST" })
-  .middleware([requireAdmin])
   .validator((data: { userId: string; role: string; action: "add" | "remove" }) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id || !context.isAdmin) throw new Error("Admin access required");
+  .handler(async ({ data }) => {
+    const userId = await getAdminUserId();
+    if (!userId) throw new Error("Admin access required");
 
     return updateUserRole(data.userId, data.role, data.action);
   });
 
 export const updateEventStatusFn = createServerFn({ method: "POST" })
-  .middleware([requireAdmin])
   .validator((data: { eventId: string; status: string }) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id || !context.isAdmin) throw new Error("Admin access required");
+  .handler(async ({ data }) => {
+    const userId = await getAdminUserId();
+    if (!userId) throw new Error("Admin access required");
 
     return updateEventStatus(data.eventId, data.status);
   });
