@@ -357,6 +357,7 @@ function HeroSection() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   // Preload all images
   useEffect(() => {
@@ -375,17 +376,64 @@ function HeroSection() {
     return () => clearInterval(interval);
   }, []);
 
+  // Ken Burns effect: subtle zoom and pan
+  const getKenBurnsStyle = (index: number) => {
+    const zoom = 1.08;
+    const panX = (index % 3) * 2 - 2; // -2%, 0%, 2%
+    const panY = Math.floor(index / 3) * 2 - 1; // -1%, 1%
+    return {
+      transform: `scale(${zoom}) translate(${panX}%, ${panY}%)`,
+      transformOrigin: "center center",
+    };
+  };
+
+  // Mount check for SSR hydration
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <section className="relative overflow-hidden py-24 md:py-36 lg:py-44" aria-label="Hero">
+        <div className="absolute inset-0 -z-20 bg-black/70" aria-hidden="true" />
+        <div className="container mx-auto px-4 relative z-10">
+          <div className="max-w-4xl mx-auto text-center">
+            <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]">
+              Lagos, What&apos;s the Move?
+            </h1>
+            <p className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light">
+              Discover the hottest events in Lagos. From Afrobeats concerts to tech
+              conferences, food festivals to networking mixers — your next unforgettable
+              experience starts here.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+              <Button size="lg" className="w-full sm:w-auto gap-3 text-lg px-10 py-4 shadow-lg" onClick={() => (window.location.href = "/discover")}>
+                <Search className="h-5 w-5" /> Explore Events
+              </Button>
+              <Button size="lg" variant="outline" className="w-full sm:w-auto gap-3 text-lg px-10 py-4 border-2 border-white/30 text-white" onClick={() => (window.location.href = "/organizer/apply")}>
+                <Ticket className="h-5 w-5" /> Host an Event
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="relative overflow-hidden py-24 md:py-36 lg:py-44" aria-label="Hero">
-      {/* Rotating hero background with crossfade */}
+      {/* Rotating hero background with crossfade and Ken Burns */}
       <div className="absolute inset-0 -z-20" aria-hidden="true">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentIndex}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, ...getKenBurnsStyle(currentIndex) }}
+            animate={{ opacity: 1, ...getKenBurnsStyle(currentIndex) }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 1.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{
+              opacity: { duration: 1.5, ease: [0.25, 0.46, 0.45, 0.94] },
+              transform: { duration: 8, ease: "linear" },
+            }}
             className="absolute inset-0"
             style={{
               backgroundImage: `url(${heroImages[currentIndex]})`,
@@ -399,16 +447,22 @@ function HeroSection() {
         </AnimatePresence>
       </div>
 
-      {/* Dark readability overlay */}
+      {/* Premium dark gradient overlay for readability */}
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/70 via-black/50 to-black/70"
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/75 via-black/55 to-black/80"
+        aria-hidden="true"
+      />
+
+      {/* Subtle vignette for depth */}
+      <div
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.35)_100%)]"
         aria-hidden="true"
       />
 
       {/* Subtle accent glows */}
       <div className="absolute inset-0 -z-10" aria-hidden="true">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-accent/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-3xl" />
       </div>
 
       <div className="container mx-auto px-4 relative z-10">
@@ -487,11 +541,37 @@ function HeroSection() {
             </Button>
           </motion.div>
 
-          {/* Trust indicators / Quick stats */}
+          {/* Slide indicators */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="flex items-center justify-center gap-2 mb-12"
+            role="tablist"
+            aria-label="Hero slide indicators"
+          >
+            {heroImages.map((_, index) => (
+              <button
+                key={index}
+                role="tab"
+                aria-selected={index === currentIndex}
+                aria-label={`Go to slide ${index + 1}`}
+                onClick={() => setCurrentIndex(index)}
+                className={cn(
+                  "w-2.5 h-2.5 rounded-full transition-all duration-500 ease-[0.25,0.46,0.45,0.94] focus:outline-none focus:ring-2 focus:ring-amber-400/50",
+                  index === currentIndex
+                    ? "bg-amber-400 w-8 shadow-lg shadow-amber-400/30"
+                    : "bg-white/40 hover:bg-white/60"
+                )}
+              />
+            ))}
+          </motion.div>
+
+          {/* Trust indicators / Quick stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="flex flex-wrap items-center justify-center gap-8 md:gap-12 text-sm text-white/70 border-t border-white/10 pt-8 max-w-2xl mx-auto"
           >
             <div className="flex items-center gap-2">
