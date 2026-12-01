@@ -22,4 +22,10 @@ export default defineConfig({
       nodeCompat: true,
     },
   },
+  vite: {
+    build: {
+      manifest: true,
+      cssCodeSplit: true,
+    },
+  },
 });

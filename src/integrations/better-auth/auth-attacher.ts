@@ -1,11 +1,13 @@
 import { createMiddleware } from "@tanstack/react-start";
-import { authClient } from "./auth-client";
 
 export const attachAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
-  const client = await authClient;
-  const getSession = client["getSession"];
-  const session = await getSession();
+  const baseUrl = typeof window !== "undefined" ? `${window.location.origin}/api/auth/get-session` : "/api/auth/get-session";
+  const response = await fetch(baseUrl, {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  const session = response.ok ? await response.json() : null;
   return next({
-    headers: session?.data?.session ? { Authorization: `Bearer ${session.data.session.token}` } : {},
+    headers: session?.session ? { Authorization: `Bearer ${session.session.token}` } : {},
   });
 });

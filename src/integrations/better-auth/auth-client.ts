@@ -5,7 +5,7 @@ let authClientInstance: ReturnType<typeof createAuthClient> | null = null;
 let initPromise: Promise<ReturnType<typeof createAuthClient>> | null = null;
 
 function getBaseURL(): string {
-  // In browser, use the current origin
+  // Return only the origin; Better Auth's getBaseURL$1 will append /api/auth via default basePath
   if (typeof window !== "undefined") {
     return window.location.origin;
   }
