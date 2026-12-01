@@ -28,8 +28,7 @@ export const Route = createFileRoute("/api/auth/$")({
             method: request.method,
             headers,
             body,
-            duplex: "half",
-          } as RequestInit & { duplex?: "half" });
+          });
 
           console.log("[Auth API] Handling request:", request.method, path);
           const response = await auth.handler(authRequest);
@@ -37,7 +36,12 @@ export const Route = createFileRoute("/api/auth/$")({
           return response;
         } catch (error) {
           console.error("[Auth API] Error:", error);
-          throw error;
+          const message = error instanceof Error ? error.message : String(error);
+          const stack = error instanceof Error ? error.stack : undefined;
+          return new Response(JSON.stringify({ error: "Internal Server Error", message, stack }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          });
         }
       },
     },

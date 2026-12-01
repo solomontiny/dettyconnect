@@ -41,16 +41,18 @@ function getBaseURL(request?: Request): string {
         if (originUrl.hostname === "localhost" || originUrl.hostname === "127.0.0.1") {
           return origin;
         }
+        return origin;
       } catch {}
     }
     const referer = request.headers.get("referer");
     if (referer) {
       try {
-        const refererOrigin = new URL(referer).origin;
-        const refererUrl = new URL(refererOrigin);
+        const refererUrl = new URL(referer);
+        const refererOrigin = refererUrl.origin;
         if (refererUrl.hostname === "localhost" || refererUrl.hostname === "127.0.0.1") {
           return refererOrigin;
         }
+        return refererOrigin;
       } catch {}
     }
   }
@@ -74,23 +76,28 @@ export const getAuth = async (request?: Request) => {
   const isDevelopment = getEnv("NODE_ENV") !== "production";
   const envUrl = getEnv("BETTER_AUTH_URL") ?? "http://localhost:5173";
 
-  authInstance = betterAuth({
-    database: adapter,
-    emailAndPassword: {
-      enabled: true,
-      requireEmailVerification: getEnv("NODE_ENV") === "production",
-    },
-    session: {
-      expiresIn: 60 * 60 * 24 * 30,
-      updateAge: 60 * 60 * 24,
-    },
-    trustedOrigins: isDevelopment
-      ? ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8087", "http://127.0.0.1:8087"]
-      : [envUrl],
-    secret: betterAuthSecret,
-    baseURL: getBaseURL as unknown as BetterAuthOptions["baseURL"],
-    plugins,
-  } as BetterAuthOptions);
+  try {
+    authInstance = betterAuth({
+      database: adapter,
+      emailAndPassword: {
+        enabled: true,
+        requireEmailVerification: getEnv("NODE_ENV") === "production",
+      },
+      session: {
+        expiresIn: 60 * 60 * 24 * 30,
+        updateAge: 60 * 60 * 24,
+      },
+      trustedOrigins: isDevelopment
+        ? ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8087", "http://127.0.0.1:8087"]
+        : [envUrl],
+      secret: betterAuthSecret,
+      baseURL: getBaseURL as any,
+      plugins,
+    } as BetterAuthOptions);
+  } catch (error) {
+    console.error("[Better Auth] Initialization failed:", error);
+    throw error;
+  }
 
   return authInstance;
 };
