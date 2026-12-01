@@ -20,7 +20,6 @@ import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
 import { getUserTickets, getUserOrders, getUserProfile } from "@/lib/neon-queries";
 import { getUserRoles } from "@/lib/authz";
 
@@ -72,7 +71,6 @@ interface OrderWithItems {
 }
 
 export const getUserTicketsFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     if (!context.user?.id) return [] as TicketWithEvent[];
@@ -81,7 +79,6 @@ export const getUserTicketsFn = createServerFn({ method: "GET" })
   });
 
 export const getUserOrdersFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     if (!context.user?.id) return [] as OrderWithItems[];
@@ -90,7 +87,6 @@ export const getUserOrdersFn = createServerFn({ method: "GET" })
   });
 
 export const getUserProfileFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
   .validator((_: void) => {})
   .handler(async ({ context }) => {
     if (!context.user?.id) return { profile: null, roles: [], email: undefined };

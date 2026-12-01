@@ -22,6 +22,8 @@ import { Route as OrganizerApplyRouteImport } from './routes/organizer/apply'
 import { Route as OrganizerCheckinRouteImport } from './routes/organizer/checkin'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiUserProfileRouteImport } from './routes/api/user/profile'
+import { Route as ApiUserRolesRouteImport } from './routes/api/user/roles'
 import { Route as ApiWebhooksPaystackRouteImport } from './routes/api/webhooks/paystack'
 import { Route as CheckoutOrderIdVerifyRouteImport } from './routes/checkout/$orderId/verify'
 
@@ -90,6 +92,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUserProfileRoute = ApiUserProfileRouteImport.update({
+  id: '/api/user/profile',
+  path: '/api/user/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUserRolesRoute = ApiUserRolesRouteImport.update({
+  id: '/api/user/roles',
+  path: '/api/user/roles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksPaystackRoute = ApiWebhooksPaystackRouteImport.update({
   id: '/api/webhooks/paystack',
   path: '/api/webhooks/paystack',
@@ -115,6 +127,8 @@ export interface FileRoutesByFullPath {
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/user/profile': typeof ApiUserProfileRoute
+  '/api/user/roles': typeof ApiUserRolesRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
@@ -132,6 +146,8 @@ export interface FileRoutesByTo {
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/user/profile': typeof ApiUserProfileRoute
+  '/api/user/roles': typeof ApiUserRolesRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
@@ -150,6 +166,8 @@ export interface FileRoutesById {
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/user/profile': typeof ApiUserProfileRoute
+  '/api/user/roles': typeof ApiUserRolesRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
   '/checkout/$orderId/verify': typeof CheckoutOrderIdVerifyRoute
 }
@@ -169,6 +187,8 @@ export interface FileRouteTypes {
     | '/organizer/checkin'
     | '/tickets/$ticketId'
     | '/api/auth/$'
+    | '/api/user/profile'
+    | '/api/user/roles'
     | '/api/webhooks/paystack'
     | '/checkout/$orderId/verify'
   fileRoutesByTo: FileRoutesByTo
@@ -186,6 +206,8 @@ export interface FileRouteTypes {
     | '/organizer/checkin'
     | '/tickets/$ticketId'
     | '/api/auth/$'
+    | '/api/user/profile'
+    | '/api/user/roles'
     | '/api/webhooks/paystack'
     | '/checkout/$orderId/verify'
   id:
@@ -203,6 +225,8 @@ export interface FileRouteTypes {
     | '/organizer/checkin'
     | '/tickets/$ticketId'
     | '/api/auth/$'
+    | '/api/user/profile'
+    | '/api/user/roles'
     | '/api/webhooks/paystack'
     | '/checkout/$orderId/verify'
   fileRoutesById: FileRoutesById
@@ -219,6 +243,8 @@ export interface RootRouteChildren {
   EventsSlugRoute: typeof EventsSlugRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiUserProfileRoute: typeof ApiUserProfileRoute
+  ApiUserRolesRoute: typeof ApiUserRolesRoute
   ApiWebhooksPaystackRoute: typeof ApiWebhooksPaystackRoute
 }
 
@@ -315,6 +341,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/user/profile': {
+      id: '/api/user/profile'
+      path: '/api/user/profile'
+      fullPath: '/api/user/profile'
+      preLoaderRoute: typeof ApiUserProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/user/roles': {
+      id: '/api/user/roles'
+      path: '/api/user/roles'
+      fullPath: '/api/user/roles'
+      preLoaderRoute: typeof ApiUserRolesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/paystack': {
       id: '/api/webhooks/paystack'
       path: '/api/webhooks/paystack'
@@ -370,6 +410,8 @@ const rootRouteChildren: RootRouteChildren = {
   EventsSlugRoute: EventsSlugRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiUserProfileRoute: ApiUserProfileRoute,
+  ApiUserRolesRoute: ApiUserRolesRoute,
   ApiWebhooksPaystackRoute: ApiWebhooksPaystackRoute,
 }
 export const routeTree = rootRouteImport

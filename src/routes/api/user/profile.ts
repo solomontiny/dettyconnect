@@ -1,0 +1,71 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { getAuth } from "@/lib/auth";
+import { db } from "@/lib/db-http";
+import { sql } from "drizzle-orm";
+
+function UserProfileApiComponent() {
+  return null;
+}
+
+export const Route = createFileRoute("/api/user/profile")({
+  component: UserProfileApiComponent,
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        try {
+          const auth = await getAuth(request);
+          const session = await auth.api.getSession({ headers: request.headers });
+
+          if (!session?.session || !session?.user) {
+            return new Response(JSON.stringify({ error: "Unauthorized" }), {
+              status: 401,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          const userId = session.user.id;
+
+          if (!db) {
+            return new Response(JSON.stringify({ error: "Database not configured" }), {
+              status: 500,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          const profileResult = await db.execute(sql`
+            SELECT p.full_name, p.phone, p.avatar_url
+            FROM profiles p
+            JOIN user_profile_map upm ON upm.profile_id = p.id
+            WHERE upm.user_id = ${userId}
+          `);
+
+          if (profileResult.rows.length === 0) {
+            return new Response(JSON.stringify({ error: "Profile not found" }), {
+              status: 404,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          const profile = profileResult.rows[0] as Record<string, unknown>;
+          return new Response(
+            JSON.stringify({
+              full_name: profile["full_name"],
+              phone: profile["phone"],
+              avatar_url: profile["avatar_url"],
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }
+          );
+        } catch (error) {
+          console.error("[User Profile API] Error:", error);
+          return new Response(JSON.stringify({ error: "Internal server error" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+  },
+});

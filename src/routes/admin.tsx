@@ -43,11 +43,11 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { requireAuth as requireAuthMiddleware } from "@/integrations/better-auth/auth-middleware";
 import { getAdminStats, getAdminUsers, getAdminEvents, getAdminOrders, updateUserRole, updateEventStatus } from "@/lib/neon-queries";
+import { getAdminStatsFn, getAdminUsersFn, getAdminEventsFn, getAdminOrdersFn, updateUserRoleFn, updateEventStatusFn } from "./admin.server";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface AdminUser {
@@ -83,60 +83,6 @@ interface AdminOrder {
   profiles: { full_name: string; email: string } | null;
 }
 
-export const getAdminStatsFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
-  .validator((_: void) => {})
-  .handler(async ({ context }) => {
-    if (!context.user?.id) return { totalUsers: 0, totalEvents: 0, totalOrders: 0, totalRevenue: 0 };
-
-    return getAdminStats();
-  });
-
-export const getAdminUsersFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
-  .validator((search: { q?: string; role?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ data: search, context }) => {
-    if (!context.user?.id) return { users: [] as AdminUser[], totalCount: 0, page: 1, totalPages: 0 };
-
-    return getAdminUsers(search);
-  });
-
-export const getAdminEventsFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
-  .validator((search: { q?: string; status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ data: search, context }) => {
-    if (!context.user?.id) return { events: [] as AdminEvent[], totalCount: 0, page: 1, totalPages: 0 };
-
-    return getAdminEvents(search);
-  });
-
-export const getAdminOrdersFn = createServerFn({ method: "GET" })
-  .middleware([requireAuthMiddleware])
-  .validator((search: { status?: string; page?: string; limit?: string }) => search)
-  .handler(async ({ data: search, context }) => {
-    if (!context.user?.id) return { orders: [] as AdminOrder[], totalCount: 0, page: 1, totalPages: 0 };
-
-    return getAdminOrders(search);
-  });
-
-export const updateUserRoleFn = createServerFn({ method: "POST" })
-  .middleware([requireAuthMiddleware])
-  .validator((data: { userId: string; role: string; action: "add" | "remove" }) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id) throw new Error("Authentication required");
-
-    return updateUserRole(data.userId, data.role, data.action);
-  });
-
-export const updateEventStatusFn = createServerFn({ method: "POST" })
-  .middleware([requireAuthMiddleware])
-  .validator((data: { eventId: string; status: string }) => data)
-  .handler(async ({ data, context }) => {
-    if (!context.user?.id) throw new Error("Authentication required");
-
-    return updateEventStatus(data.eventId, data.status);
-  });
-
 function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [userSearch, setUserSearch] = useState("");
@@ -156,17 +102,20 @@ function AdminDashboard() {
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-users", userSearch, userRoleFilter, userPage],
     queryFn: () => getAdminUsersFn({ data: { q: userSearch, role: userRoleFilter, page: String(userPage) } }),
+    select: (data) => data as { users: AdminUser[]; totalCount: number; page: number; totalPages: number },
   });
 
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
     queryKey: ["admin-events", eventSearch, eventStatusFilter, eventPage],
     queryFn: () =>
       getAdminEventsFn({ data: { q: eventSearch, status: eventStatusFilter, page: String(eventPage) } }),
+    select: (data) => data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
   });
 
   const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ["admin-orders", orderStatusFilter, orderPage],
     queryFn: () => getAdminOrdersFn({ data: { status: orderStatusFilter, page: String(orderPage) } }),
+    select: (data) => data as { orders: AdminOrder[]; totalCount: number; page: number; totalPages: number },
   });
 
   const statusConfig: Record<

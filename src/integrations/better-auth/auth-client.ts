@@ -4,9 +4,18 @@ import { createAuthClient } from "better-auth/react";
 let authClientInstance: ReturnType<typeof createAuthClient> | null = null;
 let initPromise: Promise<ReturnType<typeof createAuthClient>> | null = null;
 
+function getBaseURL(): string {
+  // In browser, use the current origin
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
+  // In SSR/build, fall back to env var or default
+  return (import.meta as any).env?.VITE_BETTER_AUTH_URL ?? "http://localhost:5173";
+}
+
 async function createAuthClientInstance(): Promise<ReturnType<typeof createAuthClient>> {
   return createAuthClient({
-    baseURL: (import.meta as any).env?.VITE_BETTER_AUTH_URL ?? "http://localhost:5173",
+    baseURL: getBaseURL(),
   });
 }
 

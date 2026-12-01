@@ -4,9 +4,17 @@ import { getAuth } from "@/lib/auth";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 
+async function getAuthAndSession(request: Request) {
+  const auth = await getAuth(request);
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+  return { auth, session };
+}
+
 export const requireAuth = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    return next({ context: { user: null, session: null } as any });
+    return next({ context: { user: null, session: null } });
   })
   .server(async ({ next }) => {
     const request = getRequest();
@@ -14,10 +22,7 @@ export const requireAuth = createMiddleware({ type: "function" })
       return next({ context: { user: null, session: null } as any });
     }
 
-    const auth = await getAuth(request);
-    const session = await auth.api.getSession({
-      headers: request.headers,
-    });
+    const { session } = await getAuthAndSession(request);
 
     return next({
       context: {
@@ -29,7 +34,7 @@ export const requireAuth = createMiddleware({ type: "function" })
 
 export const requireAdmin = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    return next({ context: { user: null, session: null, isAdmin: false } as any });
+    return next({ context: { user: null, session: null, isAdmin: false } });
   })
   .server(async ({ next }) => {
     const request = getRequest();
@@ -37,10 +42,7 @@ export const requireAdmin = createMiddleware({ type: "function" })
       return next({ context: { user: null, session: null, isAdmin: false } as any });
     }
 
-    const auth = await getAuth(request);
-    const session = await auth.api.getSession({
-      headers: request.headers,
-    });
+    const { session } = await getAuthAndSession(request);
 
     if (!session?.user) {
       return next({ context: { user: null, session: null, isAdmin: false } as any });
@@ -69,7 +71,7 @@ export const requireAdmin = createMiddleware({ type: "function" })
 
 export const requireOrganizer = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    return next({ context: { user: null, session: null, isOrganizer: false } as any });
+    return next({ context: { user: null, session: null, isOrganizer: false } });
   })
   .server(async ({ next }) => {
     const request = getRequest();
@@ -77,10 +79,7 @@ export const requireOrganizer = createMiddleware({ type: "function" })
       return next({ context: { user: null, session: null, isOrganizer: false } as any });
     }
 
-    const auth = await getAuth(request);
-    const session = await auth.api.getSession({
-      headers: request.headers,
-    });
+    const { session } = await getAuthAndSession(request);
 
     if (!session?.user) {
       return next({ context: { user: null, session: null, isOrganizer: false } as any });
