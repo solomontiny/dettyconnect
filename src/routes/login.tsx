@@ -124,6 +124,15 @@ function LoginPage() {
                 )}
               </Button>
 
+              <div className="text-center mt-4">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm font-medium text-primary hover:underline underline-offset-2"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
               <div className="relative py-1">
                 <div className="absolute inset-0 flex items-center">
                   <Separator />

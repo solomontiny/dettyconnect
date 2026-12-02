@@ -27,6 +27,21 @@ export const signUp = createServerFn({ method: "POST" })
 
     const userId = result.user.id;
 
+    // Send verification email if email verification is required
+    if (!result.user.emailVerified) {
+      try {
+        await auth.api.sendVerificationEmail({
+          body: {
+            email: data.email,
+            callbackURL: `${new URL(request.url).origin}/verify-email`,
+          },
+          headers: request.headers,
+        });
+      } catch (error) {
+        console.error("[signup] Failed to send verification email:", error);
+      }
+    }
+
     if (db) {
       try {
         const profileResult = await db.execute(sql`

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
 import * as schema from "../../drizzle/schema";
 import "dotenv/config";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
 
 declare global {
   var __env__: Record<string, string | undefined> | undefined;
@@ -84,7 +85,16 @@ export const getAuth = async (request?: Request) => {
       database: adapter,
       emailAndPassword: {
         enabled: true,
-        requireEmailVerification: getEnv("NODE_ENV") === "production",
+        requireEmailVerification: true,
+        sendResetPassword: async ({ user, url }) => {
+          await sendPasswordResetEmail(user.email, url, user.name);
+        },
+      },
+      emailVerification: {
+        sendVerificationEmail: async ({ user, url }) => {
+          await sendVerificationEmail(user.email, url, user.name);
+        },
+        expiresIn: 60 * 60 * 24, // 24 hours
       },
       session: {
         expiresIn: 60 * 60 * 24 * 30,
@@ -160,6 +170,10 @@ function createAuthProxy(request?: Request) {
       verifyEmail: async (options: Parameters<AuthApi["verifyEmail"]>[0]) => {
         const authInstance = await getAuth(request);
         return authInstance.api.verifyEmail(options);
+      },
+      sendVerificationEmail: async (options: Parameters<AuthApi["sendVerificationEmail"]>[0]) => {
+        const authInstance = await getAuth(request);
+        return authInstance.api.sendVerificationEmail(options);
       },
     },
   };
