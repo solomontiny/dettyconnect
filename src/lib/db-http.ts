@@ -20,7 +20,10 @@ function getDatabaseUrl(): string | undefined {
 function ensureDbInitialized(): NeonHttpDatabase<typeof schema> | null {
   if (dbInstance) return dbInstance;
   const databaseUrl = getDatabaseUrl();
-  if (!databaseUrl) return null;
+  if (!databaseUrl) {
+    console.error("[DB] DATABASE_URL not configured. Available env keys:", globalThis.__env__ ? Object.keys(globalThis.__env__) : "none");
+    return null;
+  }
   sqlClientInstance = neon(databaseUrl);
   dbInstance = drizzle(sqlClientInstance, { schema });
   return dbInstance;

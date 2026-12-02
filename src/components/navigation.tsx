@@ -1,5 +1,5 @@
-import { Link, useLocation, Outlet } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Link, useLocation, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import { useEffect, useState, createContext, useContext } from "react";
 import {
   Menu,
   Ticket,
@@ -36,6 +36,26 @@ interface AuthNavItem {
   variant?: "default";
 }
 
+interface AuthContextType {
+  user: NavUser | null;
+  loading: boolean;
+  refreshAuth: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function useAuthContext() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuthContext must be used within AuthProvider");
+  }
+  return context;
+}
+
+let authCheckPromise: Promise<void> | null = null;
+let lastAuthCheck = 0;
+const AUTH_CHECK_TTL = 30000; // 30 seconds
+
 export function BrandLogo({ className }: { className?: string }) {
   const [useAnimatedLogo, setUseAnimatedLogo] = useState(false);
 
@@ -60,60 +80,90 @@ export function BrandLogo({ className }: { className?: string }) {
   );
 }
 
-export function Navigation() {
+function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<NavUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const location = useLocation();
+
+  const checkAuth = async () => {
+    const now = Date.now();
+    if (authCheckPromise && now - lastAuthCheck < AUTH_CHECK_TTL) {
+      return authCheckPromise;
+    }
+
+    authCheckPromise = (async () => {
+      lastAuthCheck = now;
+      try {
+        const baseUrl = typeof window !== "undefined" ? `${window.location.origin}/api/auth/get-session` : "/api/auth/get-session";
+        const response = await fetch(baseUrl, {
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        });
+        const session = response.ok ? await response.json() : null;
+        if (session?.session && session?.user) {
+          const dbUser = session.user;
+          const userId = dbUser.id;
+
+          // Get profile and roles from the server
+          const [profileRes, rolesRes] = await Promise.all([
+            fetch(`/api/user/profile`, { headers: { "Content-Type": "application/json" } }),
+            fetch(`/api/user/roles`, { headers: { "Content-Type": "application/json" } }),
+          ]);
+          const [profile, roles] = await Promise.all([profileRes.json(), rolesRes.json()]);
+
+          const role = (roles?.roles?.[0] as UserRole | undefined) ?? null;
+
+          setUser({
+            id: userId,
+            email: dbUser.email ?? "",
+            full_name: profile?.full_name ?? dbUser.email ?? "User",
+            role,
+          });
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error("Auth check failed:", error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    })();
+
+    return authCheckPromise;
+  };
+
+  const refreshAuth = async () => {
+    authCheckPromise = null;
+    lastAuthCheck = 0;
+    await checkAuth();
+  };
 
   useEffect(() => {
     setMounted(true);
     checkAuth();
   }, []);
 
+  return (
+    <AuthContext.Provider value={{ user, loading, refreshAuth }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function Navigation() {
+  const { user, loading, refreshAuth } = useAuthContext();
+  const [mounted, setMounted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname, location.search]);
-
-  async function checkAuth() {
-    try {
-      const baseUrl = typeof window !== "undefined" ? `${window.location.origin}/api/auth/get-session` : "/api/auth/get-session";
-      const response = await fetch(baseUrl, {
-        credentials: "include",
-        headers: { Accept: "application/json" },
-      });
-      const session = response.ok ? await response.json() : null;
-      if (session?.session && session?.user) {
-        const dbUser = session.user;
-        const userId = dbUser.id;
-
-        // Get profile and roles from the server
-        const profileRes = await fetch(`/api/user/profile`, {
-          headers: { "Content-Type": "application/json" },
-        });
-        const profile = await profileRes.json();
-
-        const rolesRes = await fetch(`/api/user/roles`, {
-          headers: { "Content-Type": "application/json" },
-        });
-        const roles = await rolesRes.json();
-
-        const role = (roles?.roles?.[0] as UserRole | undefined) ?? null;
-
-        setUser({
-          id: userId,
-          email: dbUser.email ?? "",
-          full_name: profile?.full_name ?? dbUser.email ?? "User",
-          role,
-        });
-      }
-    } catch (error) {
-      console.error("Auth check failed:", error);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   async function signOut() {
     const baseUrl = typeof window !== "undefined" ? `${window.location.origin}/api/auth/sign-out` : "/api/auth/sign-out";
@@ -122,7 +172,7 @@ export function Navigation() {
       credentials: "include",
       headers: { "Content-Type": "application/json" },
     });
-    setUser(null);
+    await refreshAuth();
     setMobileMenuOpen(false);
   }
 
@@ -350,193 +400,195 @@ export function Navigation() {
 
 export function RootLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <Navigation />
-      <main className="flex-1">
-        <Outlet />
-      </main>
-      <footer className="border-t border-border bg-secondary/45 py-16 md:py-20">
-        <div className="dc-container">
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-14 lg:gap-12">
-            <div className="lg:col-span-4">
-              <Link to="/" className="inline-flex items-center mb-5" aria-label="DETTYCONNECT Home">
-                <BrandLogo className="h-9" />
-              </Link>
-              <p className="text-sm leading-relaxed text-muted-foreground max-w-xs">
-                Lagos&apos; curated event discovery and ticketing platform. From Afrobeats concerts
-                to rooftop sundowners and founder mixers.
+    <AuthProvider>
+      <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <Navigation />
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <footer className="border-t border-border bg-secondary/45 py-16 md:py-20">
+          <div className="dc-container">
+            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-14 lg:gap-12">
+              <div className="lg:col-span-4">
+                <Link to="/" className="inline-flex items-center mb-5" aria-label="DETTYCONNECT Home">
+                  <BrandLogo className="h-9" />
+                </Link>
+                <p className="text-sm leading-relaxed text-muted-foreground max-w-xs">
+                  Lagos&apos; curated event discovery and ticketing platform. From Afrobeats concerts
+                  to rooftop sundowners and founder mixers.
+                </p>
+              </div>
+
+              <nav aria-label="Quick links" className="lg:col-span-3">
+                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+                  Explore
+                </h3>
+                <ul className="space-y-3">
+                  <li>
+                    <Link
+                      to="/discover"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      All Events
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/discover"
+                      search={{ featured: "true" }}
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Featured Events
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/discover"
+                      search={{ city: "Lagos" }}
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Lagos Moves
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/discover"
+                      search={{ category: "Music" }}
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Concerts & Music
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+
+              <nav aria-label="Organizer links" className="lg:col-span-3">
+                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+                  For Organizers
+                </h3>
+                <ul className="space-y-3">
+                  <li>
+                    <Link
+                      to="/organizer/apply"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Host an Event
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/organizer"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Organizer Dashboard
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/organizer/checkin"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Check-in App
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+
+              <nav aria-label="Support links" className="lg:col-span-2">
+                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+                  Account
+                </h3>
+                <ul className="space-y-3">
+                  <li>
+                    <Link
+                      to="/login"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Sign In
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/signup"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Create Account
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/account"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      My Tickets
+                    </Link>
+                  </li>
+                  <li>
+                    <a
+                      href="mailto:support@dettyconnect.com"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Support
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+
+              <nav aria-label="Admin links" className="lg:col-span-2">
+                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+                  Platform
+                </h3>
+                <ul className="space-y-3">
+                  <li>
+                    <Link
+                      to="/admin"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                      Admin Portal
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+            </div>
+
+            <div className="mt-14 pt-8 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <p className="text-xs text-muted-foreground">
+                © {new Date().getFullYear()} DETTYCONNECT. Lagos, What&apos;s the Move?
               </p>
-            </div>
-
-            <nav aria-label="Quick links" className="lg:col-span-3">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
-                Explore
-              </h3>
-              <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/discover"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    All Events
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/discover"
-                    search={{ featured: "true" }}
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Featured Events
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/discover"
-                    search={{ city: "Lagos" }}
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Lagos Moves
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/discover"
-                    search={{ category: "Music" }}
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Concerts & Music
-                  </Link>
-                </li>
-              </ul>
-            </nav>
-
-            <nav aria-label="Organizer links" className="lg:col-span-3">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
-                For Organizers
-              </h3>
-              <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/organizer/apply"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Host an Event
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/organizer"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Organizer Dashboard
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/organizer/checkin"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Check-in App
-                  </Link>
-                </li>
-              </ul>
-            </nav>
-
-            <nav aria-label="Support links" className="lg:col-span-2">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
-                Account
-              </h3>
-              <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/login"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Sign In
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/signup"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Create Account
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/account"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    My Tickets
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="mailto:support@dettyconnect.com"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Support
-                  </a>
-                </li>
-              </ul>
-            </nav>
-
-            <nav aria-label="Admin links" className="lg:col-span-2">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
-                Platform
-              </h3>
-              <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/admin"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
-                  >
-                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-                    Admin Portal
-                  </Link>
-                </li>
-              </ul>
-            </nav>
-          </div>
-
-          <div className="mt-14 pt-8 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} DETTYCONNECT. Lagos, What&apos;s the Move?
-            </p>
-            <div className="flex items-center gap-6">
-              <a
-                href="https://twitter.com/DettyConnect"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Twitter"
-              >
-                <Twitter className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href="https://instagram.com/dettyconnect"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Instagram"
-              >
-                <Instagram className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href="https://linkedin.com/company/dettyconnect"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="h-4 w-4" aria-hidden="true" />
-              </a>
+              <div className="flex items-center gap-6">
+                <a
+                  href="https://twitter.com/DettyConnect"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Twitter"
+                >
+                  <Twitter className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://instagram.com/dettyconnect"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Instagram"
+                >
+                  <Instagram className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://linkedin.com/company/dettyconnect"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="LinkedIn"
+                >
+                  <Linkedin className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+      </div>
+    </AuthProvider>
   );
 }

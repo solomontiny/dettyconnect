@@ -24,8 +24,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
 
 interface Event {
   id: string;
@@ -348,252 +347,179 @@ function EventCard({ event }: { event: Event }) {
 }
 
 function HeroSection() {
-  const heroImages = [
+  return (
+    <section className="relative overflow-hidden bg-white" aria-label="Hero">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center min-h-[90vh] lg:min-h-[85vh]">
+          {/* Left Side — Wordmark, Headline, Copy, CTAs */}
+          <div className="lg:pl-8 lg:pr-4 flex flex-col justify-center z-10">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="mb-8 md:mb-12"
+            >
+              <img
+                src="/dettyconnect-logo-reveal.gif"
+                alt="DETTYCONNECT"
+                className="w-full max-w-[600px] h-auto object-contain"
+                width="600"
+                height="300"
+                aria-hidden="true"
+              />
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.15, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="font-display text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tighter text-black leading-[1.02] mb-6"
+              suppressHydrationWarning
+            >
+              LAGOS, WHAT'S THE <span className="relative text-amber-500">MOVE?</span>
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.25, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="text-lg md:text-xl lg:text-2xl text-gray-700 mb-10 md:mb-12 max-w-xl leading-relaxed font-light"
+            >
+              Discover the hottest parties, live experiences and unforgettable events. Find your people,
+              book your tickets and make every moment count.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="flex flex-col sm:flex-row items-center gap-4"
+            >
+              <Button
+                size="lg"
+                className="w-full sm:w-auto gap-3 text-lg px-8 py-4 shadow-lg hover:shadow-xl transition-all bg-black text-white hover:bg-gray-900"
+                onClick={() => (window.location.href = "/discover")}
+              >
+                <Search className="h-5 w-5" />
+                Explore Events
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full sm:w-auto gap-3 text-lg px-8 py-4 border-2 border-gray-300 hover:border-black hover:bg-gray-50 transition-all text-black"
+                onClick={() => (window.location.href = "/organizer/apply")}
+              >
+                <Ticket className="h-5 w-5" />
+                Host an Event
+              </Button>
+            </motion.div>
+          </div>
+
+          {/* Right Side — Animated DC Symbol/Logo Visual */}
+          <motion.div
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.9, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="relative lg:pl-4 lg:pr-8 hidden lg:block"
+            aria-hidden="true"
+          >
+            <div className="relative aspect-square max-w-[520px] mx-auto">
+              <div className="absolute inset-0 bg-gradient-to-br from-gray-100 via-white to-amber-50/30 rounded-[40px] blur-[1px]" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(251,191,36,0.08)_100%)] rounded-[40px]" />
+              <div className="relative z-10 aspect-square flex items-center justify-center rounded-[40px] overflow-hidden bg-white border border-gray-100">
+                <img
+                  src="/dettyconnect-logo-reveal.gif"
+                  alt="DETTYCONNECT DC Symbol"
+                  className="w-[70%] h-[70%] object-contain"
+                  width="520"
+                  height="520"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl" />
+              <div className="absolute -top-6 -left-6 w-24 h-24 bg-amber-500/10 rounded-full blur-2xl" />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AdvertisementSection() {
+  return (
+    <section className="py-16 md:py-20 bg-white border-t border-gray-100" aria-label="Advertisement">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
+        <div className="relative aspect-[21/9] max-w-6xl mx-auto rounded-[24px] overflow-hidden bg-gray-50 border border-gray-200">
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center px-8">
+              <div className="inline-flex items-center gap-2 bg-black/5 text-black px-4 py-2 rounded-full text-sm font-medium mb-4">
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                Advertisement
+              </div>
+              <p className="font-display text-2xl md:text-3xl lg:text-4xl font-bold text-black mb-2">
+                Your brand could be here
+              </p>
+              <p className="text-gray-600 text-lg max-w-md mx-auto">
+                Reach Lagos' most active event-goers. Premium placement on DETTYCONNECT's homepage.
+              </p>
+              <Button
+                variant="outline"
+                className="mt-6 gap-2 border-gray-300 hover:border-black hover:bg-gray-50"
+                onClick={() => (window.location.href = "mailto:advertise@dettyconnect.com")}
+              >
+                Advertise with DETTYCONNECT
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CrowdShowcaseSection() {
+  const crowdImages = [
     "/images/hero-crowd-01.jpg",
     "/images/hero-crowd-02.jpg",
     "/images/hero-crowd-03.jpg",
   ];
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [mounted, setMounted] = useState(false);
-
-  // Preload all images
-  useEffect(() => {
-    heroImages.forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, []);
-
-  // Auto-rotate every 6 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % heroImages.length);
-    }, 6000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Ken Burns effect: subtle zoom and pan
-  const getKenBurnsStyle = (index: number) => {
-    const zoom = 1.08;
-    const panX = (index % 3) * 2 - 2; // -2%, 0%, 2%
-    const panY = Math.floor(index / 3) * 2 - 1; // -1%, 1%
-    return {
-      transform: `scale(${zoom}) translate(${panX}%, ${panY}%)`,
-      transformOrigin: "center center",
-    };
-  };
-
-  // Mount check for SSR hydration
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Static background for SSR (first image only)
-  const ssrBackgroundStyle = {
-    backgroundImage: `url(${heroImages[0]})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-  };
-
   return (
-    <section className="relative overflow-hidden py-24 md:py-36 lg:py-44" aria-label="Hero">
-      {/* Rotating hero background with crossfade and Ken Burns */}
-      <div className="absolute inset-0 -z-20" aria-hidden="true">
-        {/* SSR-compatible static background */}
-        <div
-          className="absolute inset-0"
-          style={ssrBackgroundStyle}
-          suppressHydrationWarning
-        />
-        {/* Client-side animated backgrounds */}
-        {mounted && (
-          <AnimatePresence mode="wait">
+    <section className="py-16 md:py-20 bg-white" aria-label="Event atmosphere">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <h2 className="font-display text-3xl md:text-4xl font-bold text-black mb-4">
+            Feel the Energy
+          </h2>
+          <p className="text-gray-600 text-lg leading-relaxed">
+            Real moments from Lagos events. Where the crowd becomes the experience.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          {crowdImages.map((src, index) => (
             <motion.div
-              key={currentIndex}
-              initial={{ opacity: 0, ...getKenBurnsStyle(currentIndex) }}
-              animate={{ opacity: 1, ...getKenBurnsStyle(currentIndex) }}
-              exit={{ opacity: 0 }}
-              transition={{
-                opacity: { duration: 1.5, ease: [0.25, 0.46, 0.45, 0.94] },
-                transform: { duration: 8, ease: "linear" },
-              }}
-              className="absolute inset-0"
-              style={{
-                backgroundImage: `url(${heroImages[currentIndex]})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                backgroundRepeat: "no-repeat",
-              }}
-              role="img"
-              aria-label={`Event background ${currentIndex + 1} of ${heroImages.length}`}
-            />
-          </AnimatePresence>
-        )}
-      </div>
-
-      {/* Premium dark gradient overlay for readability */}
-      <div
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/75 via-black/55 to-black/80"
-        aria-hidden="true"
-      />
-
-      {/* Subtle vignette for depth */}
-      <div
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.35)_100%)]"
-        aria-hidden="true"
-      />
-
-      {/* Subtle accent glows */}
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-3xl" />
-      </div>
-
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-4xl mx-auto text-center">
-          {/* Animated DETTYCONNECT brand logo */}
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="mb-8"
-          >
-            <div className="inline-flex items-center justify-center">
-              <img
-                src="/dettyconnect-logo-reveal.gif"
-                alt="DETTYCONNECT"
-                className="h-16 md:h-20 w-auto max-w-xs md:max-w-sm opacity-90 drop-shadow-[0_0_20px_rgba(251,191,36,0.4)]"
-                aria-hidden="true"
-              />
-            </div>
-          </motion.div>
-
-          {/* Animated brand badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="mb-6"
-          >
-            <Badge className="inline-flex items-center gap-2 bg-black/60 backdrop-blur-sm text-white border-white/20 px-4 py-2 text-sm font-medium">
-              <motion.span
-                animate={{ scale: [1, 1.1, 1] }}
-                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                className="flex h-4 w-4"
-              >
-                <Sparkles className="h-4 w-4 text-amber-400" />
-              </motion.span>
-              <span>Now serving Lagos & beyond</span>
-            </Badge>
-          </motion.div>
-
-          {/* Main headline with premium typography */}
-<motion.h1
+              key={index}
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]"
-              suppressHydrationWarning
+              transition={{ duration: 0.6, delay: 0.1 * index, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="group relative aspect-[4/5] rounded-[20px] overflow-hidden"
             >
-              Lagos, What's the <span className="relative text-amber-400">
-                <span className="relative z-10">Move</span>
-                <span
-                  className="absolute bottom-2 left-0 right-0 h-3 bg-amber-400/30 -z-10"
-                  aria-hidden="true"
-                />
-              </span>?
-            </motion.h1>
-
-          {/* Supporting copy */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
-          >
-            Discover the hottest events in Lagos. From Afrobeats concerts to tech
-            conferences, food festivals to networking mixers — your next unforgettable
-            experience starts here.
-          </motion.p>
-
-          {/* Primary CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16"
-          >
-            <Button
-              size="lg"
-              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 shadow-lg hover:shadow-xl transition-all bg-white text-black hover:bg-white/90"
-              onClick={() => (window.location.href = "/discover")}
-            >
-              <Search className="h-5 w-5" />
-              Explore Events
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="w-full sm:w-auto gap-3 text-lg px-10 py-4 border-2 border-white/30 hover:border-white/50 hover:bg-white/10 transition-all text-white"
-              onClick={() => (window.location.href = "/organizer/apply")}
-            >
-              <Ticket className="h-5 w-5" />
-              Host an Event
-            </Button>
-          </motion.div>
-
-          {/* Slide indicators */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="flex items-center justify-center gap-2 mb-12"
-            role="tablist"
-            aria-label="Hero slide indicators"
-          >
-            {heroImages.map((_, index) => (
-              <button
-                key={index}
-                role="tab"
-                aria-selected={index === currentIndex}
-                aria-label={`Go to slide ${index + 1}`}
-                onClick={() => setCurrentIndex(index)}
-                className={cn(
-                  "w-2.5 h-2.5 rounded-full transition-all duration-500 ease-[0.25,0.46,0.45,0.94] focus:outline-none focus:ring-2 focus:ring-amber-400/50",
-                  index === currentIndex
-                    ? "bg-amber-400 w-8 shadow-lg shadow-amber-400/30"
-                    : "bg-white/40 hover:bg-white/60"
-                )}
+              <img
+                src={src}
+                alt={`Lagos event crowd atmosphere ${index + 1}`}
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                loading="lazy"
               />
-            ))}
-          </motion.div>
-
-          {/* Trust indicators / Quick stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="flex flex-wrap items-center justify-center gap-8 md:gap-12 text-sm text-white/70 border-t border-white/10 pt-8 max-w-2xl mx-auto"
-          >
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              <span>Events this month</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <MapPinIcon className="h-4 w-4" />
-              <span>Lagos venues</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Crown className="h-4 w-4" />
-              <span>Verified organizers</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4" />
-              <span>Happening tonight</span>
-            </div>
-          </motion.div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+                <p className="font-display text-lg md:text-xl font-bold">DETTY DECEMBER</p>
+                <p className="text-sm text-white/80 mt-1">Lagos, Nigeria</p>
+              </div>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>
@@ -609,16 +535,17 @@ function FeaturedEventsSection() {
   const featuredEvents = events ?? DEMO_EVENTS.filter((e) => e.is_featured);
 
   return (
-    <section className="py-16" aria-label="Featured events">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="font-display text-2xl font-bold">Featured Events</h2>
+    <section className="py-16 md:py-20 bg-gray-50" aria-label="Featured events">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-10 md:mb-12">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-black">Featured Events</h2>
           <Link
             to="/discover"
             search={{ featured: "true" }}
-            className="text-sm font-medium transition-colors hover:text-primary"
+            className="text-sm font-medium text-gray-600 hover:text-black transition-colors flex items-center gap-1"
           >
-            View all →
+            View all
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -641,15 +568,15 @@ function UpcomingEventsSection() {
   const categories = DEMO_CATEGORIES;
 
   return (
-    <section className="py-16" aria-label="Upcoming events">
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <h2 className="font-display text-2xl font-bold">Upcoming Events</h2>
+    <section className="py-16 md:py-20 bg-white" aria-label="Upcoming events">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10 md:mb-12">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-black">Upcoming Events</h2>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
             <Button
               variant="outline"
               size="sm"
-              className="border border-primary text-primary hover:bg-primary/10"
+              className="border border-gray-300 text-gray-700 hover:border-black hover:bg-gray-50"
               onClick={() => (window.location.href = "/discover")}
             >
               All
@@ -659,7 +586,7 @@ function UpcomingEventsSection() {
                 key={category}
                 variant="outline"
                 size="sm"
-                className="border border-primary text-primary hover:bg-primary/10"
+                className="border border-gray-300 text-gray-700 hover:border-black hover:bg-gray-50"
                 onClick={() =>
                   (window.location.href = `/discover?category=${encodeURIComponent(category)}`)
                 }
@@ -674,11 +601,11 @@ function UpcomingEventsSection() {
             <EventCard key={event.id} event={event} />
           ))}
         </div>
-        <div className="text-center mt-8">
+        <div className="text-center mt-10 md:mt-12">
           <Button
             variant="outline"
             size="lg"
-            className="gap-2"
+            className="gap-2 border-gray-300 text-gray-700 hover:border-black hover:bg-gray-50"
             onClick={() => (window.location.href = "/discover")}
           >
             View All Events
@@ -710,27 +637,27 @@ function CategoriesSection() {
   const liveCategories = categories && categories.length > 0 ? categories : DEMO_CATEGORIES;
 
   return (
-    <section className="py-16" aria-label="Event categories">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <h2 className="font-display text-2xl font-bold">Browse by Category</h2>
-          <p className="text-muted-foreground mt-2">Find events that match your vibe</p>
+    <section className="py-16 md:py-20 bg-gray-50" aria-label="Event categories">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
+        <div className="text-center mb-12 md:mb-16">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-black">Browse by Category</h2>
+          <p className="text-gray-600 mt-2 text-lg">Find events that match your vibe</p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
           {liveCategories.map((category) => {
             const Icon = categoryIcons[category] || Sparkles;
             return (
               <Link
                 key={category}
                 to={`/discover?category=${encodeURIComponent(category)}` as `/discover`}
-                className="group relative aspect-square rounded-xl overflow-hidden bg-muted border transition-all hover:shadow-lg"
+                className="group relative aspect-square rounded-xl overflow-hidden bg-muted border border-gray-200 transition-all hover:shadow-lg hover:border-gray-300"
               >
                 <div className="absolute inset-0 flex items-center justify-center p-6">
-                  <Icon className="h-12 w-12 text-muted-foreground/50 group-hover:text-primary transition-colors" />
+                  <Icon className="h-12 w-12 text-gray-400 group-hover:text-black transition-colors" />
                 </div>
-                <div className="absolute inset-0 bg-black/50" />
+                <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors" />
                 <div className="absolute bottom-0 left-0 right-0 p-4 text-center">
-                  <h3 className="font-medium text-foreground">{category}</h3>
+                  <h3 className="font-medium text-white group-hover:text-amber-300 transition-colors">{category}</h3>
                 </div>
               </Link>
             );
@@ -743,24 +670,20 @@ function CategoriesSection() {
 
 function CTASection() {
   return (
-    <section className="py-16 bg-background relative overflow-hidden">
-      <div className="absolute inset-0" aria-hidden="true">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
-      </div>
-      <div className="container mx-auto px-4 relative">
+    <section className="py-16 md:py-20 bg-white border-t border-gray-100" aria-label="Call to action">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="font-display text-3xl md:text-4xl font-bold mb-4">
+          <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-black mb-4 md:mb-6">
             Ready to Host Your Own Event?
           </h2>
-          <p className="text-lg text-muted-foreground/80 mb-8">
+          <p className="text-lg md:text-xl text-gray-600 mb-8 md:mb-10 max-w-2xl mx-auto leading-relaxed">
             Join thousands of organizers using DETTYCONNECT to sell tickets, manage attendees, and
             grow their events.
           </p>
           <Button
             size="lg"
             variant="secondary"
-            className="gap-2 text-lg px-8 py-3"
+            className="gap-2 text-lg px-8 py-4"
             onClick={() => (window.location.href = "/organizer/apply")}
           >
             <Users className="h-5 w-5" />
@@ -778,8 +701,10 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col bg-white">
       <HeroSection />
+      <AdvertisementSection />
+      <CrowdShowcaseSection />
       <FeaturedEventsSection />
       <UpcomingEventsSection />
       <CategoriesSection />

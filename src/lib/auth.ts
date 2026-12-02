@@ -15,7 +15,10 @@ function getDb() {
   if (!db) {
     const env = globalThis.__env__;
     const databaseUrl = env?.["DATABASE_URL"] ?? process.env["DATABASE_URL"];
-    if (!databaseUrl) throw new Error("DATABASE_URL not configured");
+    if (!databaseUrl) {
+      console.error("[Auth] DATABASE_URL not configured. Available env keys:", env ? Object.keys(env) : "none", "process.env.DATABASE_URL:", process.env["DATABASE_URL"] ? "set" : "not set");
+      throw new Error("DATABASE_URL not configured");
+    }
     const sqlClient = neon(databaseUrl);
     db = drizzle(sqlClient, { schema });
   }
@@ -88,7 +91,30 @@ export const getAuth = async (request?: Request) => {
         updateAge: 60 * 60 * 24,
       },
       trustedOrigins: isDevelopment
-        ? ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8087", "http://127.0.0.1:8087"]
+        ? [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://localhost:8081",
+            "http://127.0.0.1:8081",
+            "http://localhost:8082",
+            "http://127.0.0.1:8082",
+            "http://localhost:8083",
+            "http://127.0.0.1:8083",
+            "http://localhost:8084",
+            "http://127.0.0.1:8084",
+            "http://localhost:8085",
+            "http://127.0.0.1:8085",
+            "http://localhost:8086",
+            "http://127.0.0.1:8086",
+            "http://localhost:8087",
+            "http://127.0.0.1:8087",
+            "http://localhost:8088",
+            "http://127.0.0.1:8088",
+            "http://localhost:8089",
+            "http://127.0.0.1:8089",
+          ]
         : [envUrl],
       secret: betterAuthSecret,
       baseURL: getBaseURL as any,
