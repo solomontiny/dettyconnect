@@ -1,8 +1,4 @@
 {
-  "C:/Users/HP/Desktop/dettyconnect/src/styles.css": {
-    "file": "assets/styles-Ce8TEYVs.css",
-    "src": "C:/Users/HP/Desktop/dettyconnect/src/styles.css"
-  },
   "_AnimatePresence-BZmct6t0.js": {
     "file": "assets/AnimatePresence-BZmct6t0.js",
     "name": "AnimatePresence",
@@ -26,8 +22,8 @@
       "_dist-KPzeJm8c.js"
     ]
   },
-  "_badge-grnYWi_P.js": {
-    "file": "assets/badge-grnYWi_P.js",
+  "_badge-ZvQ1ZsHJ.js": {
+    "file": "assets/badge-ZvQ1ZsHJ.js",
     "name": "badge",
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
@@ -136,8 +132,8 @@
       "_dist-KPzeJm8c.js"
     ]
   },
-  "_drizzle-orm-yGHsRkfp.js": {
-    "file": "assets/drizzle-orm-yGHsRkfp.js",
+  "_drizzle-orm-MgvOCS05.js": {
+    "file": "assets/drizzle-orm-MgvOCS05.js",
     "name": "drizzle-orm",
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
@@ -392,7 +388,7 @@
     ]
   },
   "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx": {
-    "file": "assets/index-6yxZiftH.js",
+    "file": "assets/index-BMtUZTYP.js",
     "name": "index",
     "src": "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
     "isEntry": true,
@@ -422,7 +418,7 @@
       "src/routes/organizer/apply.tsx?tsr-split=component",
       "src/routes/organizer/checkin.tsx?tsr-split=component",
       "_db-http-HiILcbo3.js",
-      "_drizzle-orm-yGHsRkfp.js",
+      "_drizzle-orm-MgvOCS05.js",
       "src/routes/tickets/$ticketId.tsx?tsr-split=component",
       "src/routes/api/auth/$.ts?tsr-split=component",
       "src/routes/api/user/profile.ts?tsr-split=component",
@@ -430,8 +426,8 @@
       "src/routes/api/webhooks/paystack.ts?tsr-split=component",
       "src/routes/checkout/$orderId/verify.tsx?tsr-split=component"
     ],
-    "assets": [
-      "assets/styles-Ce8TEYVs.css"
+    "css": [
+      "assets/index-BY7M5r4Y.css"
     ]
   },
   "node_modules/better-auth/dist/adapters/kysely-adapter/index.mjs": {
@@ -453,7 +449,7 @@
     ]
   },
   "src/lib/auth.ts": {
-    "file": "assets/auth-BuvwCq7Y.js",
+    "file": "assets/auth-zoUx9Nvx.js",
     "name": "auth",
     "src": "src/lib/auth.ts",
     "isDynamicEntry": true,
@@ -473,13 +469,13 @@
     ]
   },
   "src/routes/account.tsx?tsr-split=component": {
-    "file": "assets/account-BeO-yTYr.js",
+    "file": "assets/account-DSDBi8iA.js",
     "name": "account",
     "src": "src/routes/account.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
       "_dist-KPzeJm8c.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_arrow-right-Bm_lPUII.js",
       "_map-pin-CXgL3XGl.js",
       "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
@@ -490,14 +486,14 @@
     ]
   },
   "src/routes/admin.tsx?tsr-split=component": {
-    "file": "assets/admin-BQXb8GYg.js",
+    "file": "assets/admin-LRZ-xEcU.js",
     "name": "admin",
     "src": "src/routes/admin.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_select-Dn9kKkAr.js",
       "_dollar-sign-SyrHSH0p.js",
       "_shield-Bc1OPtrS.js",
@@ -536,7 +532,7 @@
     "isDynamicEntry": true
   },
   "src/routes/checkout/$orderId.tsx?tsr-split=component": {
-    "file": "assets/_orderId-C5nJx4DM.js",
+    "file": "assets/_orderId-DSNsQddY.js",
     "name": "_orderId",
     "src": "src/routes/checkout/$orderId.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -544,7 +540,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
       "_lazyRouteComponent-BngnBVtY.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_arrow-left-CoyeEjb2.js",
       "_map-pin-CXgL3XGl.js",
       "_circle-check-big-DeCtEYFJ.js",
@@ -560,7 +556,7 @@
     ]
   },
   "src/routes/checkout/$orderId/verify.tsx?tsr-split=component": {
-    "file": "assets/verify-D-IYA9me.js",
+    "file": "assets/verify-Bm1zNnkm.js",
     "name": "verify",
     "src": "src/routes/checkout/$orderId/verify.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -576,14 +572,14 @@
     ]
   },
   "src/routes/discover.tsx?tsr-split=component": {
-    "file": "assets/discover-B2RHnDC7.js",
+    "file": "assets/discover-CQP07ckY.js",
     "name": "discover",
     "src": "src/routes/discover.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
       "_dist-KPzeJm8c.js",
       "_lazyRouteComponent-BngnBVtY.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_arrow-right-Bm_lPUII.js",
       "_map-pin-CXgL3XGl.js",
       "_select-Dn9kKkAr.js",
@@ -597,7 +593,7 @@
     ]
   },
   "src/routes/events/$slug.tsx?tsr-split=component": {
-    "file": "assets/_slug-KGK2DOMi.js",
+    "file": "assets/_slug-BxxNHBWA.js",
     "name": "_slug",
     "src": "src/routes/events/$slug.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -605,7 +601,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
       "_lazyRouteComponent-BngnBVtY.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_arrow-right-Bm_lPUII.js",
       "_map-pin-CXgL3XGl.js",
       "_circle-check-big-DeCtEYFJ.js",
@@ -621,14 +617,14 @@
     ]
   },
   "src/routes/index.tsx?tsr-split=component": {
-    "file": "assets/routes-D9UhfJW3.js",
+    "file": "assets/routes-q67UQM3b.js",
     "name": "routes",
     "src": "src/routes/index.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_arrow-right-Bm_lPUII.js",
       "_map-pin-CXgL3XGl.js",
       "_sparkles-BxCIuczv.js",
@@ -642,7 +638,7 @@
     ]
   },
   "src/routes/login.tsx?tsr-split=component": {
-    "file": "assets/login-i3e232iT.js",
+    "file": "assets/login-D1ed07NI.js",
     "name": "login",
     "src": "src/routes/login.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -661,14 +657,14 @@
     ]
   },
   "src/routes/organizer.tsx?tsr-split=component": {
-    "file": "assets/organizer-xGLjObLJ.js",
+    "file": "assets/organizer-CQ9XYVCR.js",
     "name": "organizer",
     "src": "src/routes/organizer.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_select-Dn9kKkAr.js",
       "_dollar-sign-SyrHSH0p.js",
       "_eye-D4LAue5-.js",
@@ -686,7 +682,7 @@
     ]
   },
   "src/routes/organizer/apply.tsx?tsr-split=component": {
-    "file": "assets/apply-ByamSbCc.js",
+    "file": "assets/apply-DRCurkEP.js",
     "name": "apply",
     "src": "src/routes/organizer/apply.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -704,14 +700,14 @@
     ]
   },
   "src/routes/organizer/checkin.tsx?tsr-split=component": {
-    "file": "assets/checkin-Cj-pAWDf.js",
+    "file": "assets/checkin-D2QxAyoz.js",
     "name": "checkin",
     "src": "src/routes/organizer/checkin.tsx?tsr-split=component",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_circle-check-big-DeCtEYFJ.js",
       "node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx",
       "_sql-CMGg4CFX.js",
@@ -724,7 +720,7 @@
     ]
   },
   "src/routes/signup.tsx?tsr-split=component": {
-    "file": "assets/signup-BW45glR9.js",
+    "file": "assets/signup-Ds81xHhP.js",
     "name": "signup",
     "src": "src/routes/signup.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -743,7 +739,7 @@
     ]
   },
   "src/routes/tickets/$ticketId.tsx?tsr-split=component": {
-    "file": "assets/_ticketId-DzHN7HPG.js",
+    "file": "assets/_ticketId-CFwU7YdH.js",
     "name": "_ticketId",
     "src": "src/routes/tickets/$ticketId.tsx?tsr-split=component",
     "isDynamicEntry": true,
@@ -751,7 +747,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_dist-KPzeJm8c.js",
       "_lazyRouteComponent-BngnBVtY.js",
-      "_badge-grnYWi_P.js",
+      "_badge-ZvQ1ZsHJ.js",
       "_arrow-left-CoyeEjb2.js",
       "_map-pin-CXgL3XGl.js",
       "_circle-check-big-DeCtEYFJ.js",

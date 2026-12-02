@@ -1,89 +1,89 @@
 {
-  "___23tanstack-start-server-fn-resolver-KbynQprv.mjs": {
-    "file": "__23tanstack-start-server-fn-resolver-KbynQprv.mjs",
-    "name": "__23tanstack-start-server-fn-resolver-KbynQprv",
+  "___23tanstack-start-server-fn-resolver-D7j9UfDK.mjs": {
+    "file": "__23tanstack-start-server-fn-resolver-D7j9UfDK.mjs",
+    "name": "__23tanstack-start-server-fn-resolver-D7j9UfDK",
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/organizer-CFGCYUor.js",
+      "node_modules/.nitro/vite/services/ssr/assets/organizer-CR24LOeW.js",
       "node_modules/.nitro/vite/services/ssr/assets/account-D-EIvZAn.js",
       "node_modules/.nitro/vite/services/ssr/assets/_ticketId-BW7JTfRe.js",
-      "node_modules/.nitro/vite/services/ssr/assets/_orderId-D9ywua2J.js",
+      "node_modules/.nitro/vite/services/ssr/assets/_orderId-Bk_47war.js",
       "node_modules/.nitro/vite/services/ssr/assets/routes-BMM0qHFT.js",
-      "node_modules/.nitro/vite/services/ssr/assets/admin.server-1_J07Sy2.js",
+      "node_modules/.nitro/vite/services/ssr/assets/admin.server-CCChAKKz.js",
       "node_modules/.nitro/vite/services/ssr/assets/_slug-B4nTQYi2.js",
       "node_modules/.nitro/vite/services/ssr/assets/discover-Skzwcv92.js",
-      "node_modules/.nitro/vite/services/ssr/assets/login.server-DltwCKsx.js",
-      "node_modules/.nitro/vite/services/ssr/assets/verify-Cf6cDkF4.js",
+      "node_modules/.nitro/vite/services/ssr/assets/login.server-BASl6Db0.js",
+      "node_modules/.nitro/vite/services/ssr/assets/verify-D2pFcaad.js",
       "node_modules/.nitro/vite/services/ssr/assets/checkin-E9HqiEo1.js",
       "node_modules/.nitro/vite/services/ssr/assets/apply-Cx2ofOkS.js",
-      "node_modules/.nitro/vite/services/ssr/assets/signup.server-B3Kz-XCn.js"
+      "node_modules/.nitro/vite/services/ssr/assets/signup.server-DJExgEI0.js"
     ]
   },
-  "__orderId-B4lVIpRa.mjs": {
-    "file": "_orderId-B4lVIpRa.mjs",
-    "name": "_orderId-B4lVIpRa",
+  "__orderId-DohkekkB.mjs": {
+    "file": "_orderId-DohkekkB.mjs",
+    "name": "_orderId-DohkekkB",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/_orderId-BRrNwTT92.js",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/_orderId-BSU96h9S2.js",
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
   "__runtime.mjs": {
     "file": "_runtime.mjs",
     "name": "rolldown-runtime"
   },
-  "__slug-BS1lTAIY.mjs": {
-    "file": "_slug-BS1lTAIY.mjs",
-    "name": "_slug-BS1lTAIY",
+  "__slug-Dy0RGaby.mjs": {
+    "file": "_slug-Dy0RGaby.mjs",
+    "name": "_slug-Dy0RGaby",
     "imports": [
       "_core+[...].mjs",
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/_slug-De74iJ1m.js"
+      "node_modules/.nitro/vite/services/ssr/assets/_slug-DkKKkWTn.js"
     ]
   },
-  "__ticketId-CzClzv4n.mjs": {
-    "file": "_ticketId-CzClzv4n.mjs",
-    "name": "_ticketId-CzClzv4n",
+  "__ticketId-BWDom7tl.mjs": {
+    "file": "_ticketId-BWDom7tl.mjs",
+    "name": "_ticketId-BWDom7tl",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/_ticketId-B5MPJ1HG.js",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/_ticketId-C0WIkmJe.js",
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
-  "_account-Cy8zzjz3.mjs": {
-    "file": "_ssr/account-Cy8zzjz3.mjs",
-    "name": "account-Cy8zzjz3",
+  "_account-DSINxSqg.mjs": {
+    "file": "_ssr/account-DSINxSqg.mjs",
+    "name": "account-DSINxSqg",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/account-B6xkCHAe.js"
+      "node_modules/.nitro/vite/services/ssr/assets/account-Z-zYUOjU.js"
     ]
   },
-  "_apply--MXxVLyW.mjs": {
-    "file": "_ssr/apply--MXxVLyW.mjs",
-    "name": "apply--MXxVLyW",
+  "_apply-DLUfrHmB.mjs": {
+    "file": "_ssr/apply-DLUfrHmB.mjs",
+    "name": "apply-DLUfrHmB",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/apply-DbFc0guQ.js",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/apply-VbRO5tfz.js",
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
   "_authz-BQLHp6KQ.mjs": {
@@ -96,13 +96,13 @@
       "_db-http-Dm812Ax9.mjs"
     ]
   },
-  "_badge-BcLxbUav.mjs": {
-    "file": "_ssr/badge-BcLxbUav.mjs",
-    "name": "badge-BcLxbUav",
+  "_badge-CyvXBsP-.mjs": {
+    "file": "_ssr/badge-CyvXBsP-.mjs",
+    "name": "badge-CyvXBsP-",
     "imports": [
       "__runtime.mjs",
       "_class-variance-authority+clsx.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs"
     ]
@@ -122,38 +122,38 @@
       "_core+[...].mjs"
     ]
   },
-  "_button-BrIgq7TA.mjs": {
-    "file": "_ssr/button-BrIgq7TA.mjs",
-    "name": "button-BrIgq7TA",
+  "_button-DOnPzx-h.mjs": {
+    "file": "_ssr/button-DOnPzx-h.mjs",
+    "name": "button-DOnPzx-h",
     "imports": [
       "__runtime.mjs",
       "_class-variance-authority+clsx.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs"
     ]
   },
-  "_card-uV-DXoOs.mjs": {
-    "file": "_ssr/card-uV-DXoOs.mjs",
-    "name": "card-uV-DXoOs",
+  "_card-CPqqG4vp.mjs": {
+    "file": "_ssr/card-CPqqG4vp.mjs",
+    "name": "card-CPqqG4vp",
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs"
     ]
   },
-  "_checkin-QgzAxr8z.mjs": {
-    "file": "_ssr/checkin-QgzAxr8z.mjs",
-    "name": "checkin-QgzAxr8z",
+  "_checkin-DfkV6AkU.mjs": {
+    "file": "_ssr/checkin-DfkV6AkU.mjs",
+    "name": "checkin-DfkV6AkU",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/checkin-CNJiYRgr.js",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js",
+      "node_modules/.nitro/vite/services/ssr/assets/checkin-U9pUrA1f.js",
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js",
       "_db-http-Dm812Ax9.mjs",
       "_drizzle-adapter+[...].mjs"
     ]
@@ -185,12 +185,12 @@
       "_createServerFn-DDDJMFWM.mjs"
     ]
   },
-  "_createSsrRpc-Bo2h_nEM.mjs": {
-    "file": "_ssr/createSsrRpc-Bo2h_nEM.mjs",
-    "name": "createSsrRpc-Bo2h_nEM",
+  "_createSsrRpc-CG9lTSgN.mjs": {
+    "file": "_ssr/createSsrRpc-CG9lTSgN.mjs",
+    "name": "createSsrRpc-CG9lTSgN",
     "imports": [
       "_createServerFn-DDDJMFWM.mjs",
-      "___23tanstack-start-server-fn-resolver-KbynQprv.mjs",
+      "___23tanstack-start-server-fn-resolver-D7j9UfDK.mjs",
       "_class-variance-authority+clsx.mjs",
       "_tailwind-merge.mjs"
     ]
@@ -220,17 +220,17 @@
       "__runtime.mjs"
     ]
   },
-  "_discover-gz2UDY3j.mjs": {
-    "file": "_ssr/discover-gz2UDY3j.mjs",
-    "name": "discover-gz2UDY3j",
+  "_discover-nBgq3Fxi.mjs": {
+    "file": "_ssr/discover-nBgq3Fxi.mjs",
+    "name": "discover-nBgq3Fxi",
     "imports": [
       "_core+[...].mjs",
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/discover-BunPSWaH.js"
+      "node_modules/.nitro/vite/services/ssr/assets/discover-BYgwsdsw.js"
     ]
   },
   "_dom+[...].mjs": {
@@ -288,12 +288,12 @@
     "file": "_libs/hookable.mjs",
     "name": "_libs/hookable"
   },
-  "_input-Doi9OV_N.mjs": {
-    "file": "_ssr/input-Doi9OV_N.mjs",
-    "name": "input-Doi9OV_N",
+  "_input-1rD9kMTY.mjs": {
+    "file": "_ssr/input-1rD9kMTY.mjs",
+    "name": "input-1rD9kMTY",
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs"
     ]
@@ -316,13 +316,13 @@
       "_kysely-adapter+[...].mjs"
     ]
   },
-  "_label-Bes5oZSq.mjs": {
-    "file": "_ssr/label-Bes5oZSq.mjs",
-    "name": "label-Bes5oZSq",
+  "_label-DSqXcFuN.mjs": {
+    "file": "_ssr/label-DSqXcFuN.mjs",
+    "name": "label-DSqXcFuN",
     "imports": [
       "__runtime.mjs",
       "_class-variance-authority+clsx.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
       "_radix-ui__react-label.mjs"
@@ -336,14 +336,14 @@
       "_react-dom+[...].mjs"
     ]
   },
-  "_navigation-Dgow9IQh.mjs": {
-    "file": "_ssr/navigation-Dgow9IQh.mjs",
-    "name": "navigation-Dgow9IQh",
+  "_navigation-ijhDPsJo.mjs": {
+    "file": "_ssr/navigation-ijhDPsJo.mjs",
+    "name": "navigation-ijhDPsJo",
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
       "_class-variance-authority+clsx.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
       "_react-dialog+[...].mjs",
@@ -373,16 +373,16 @@
       "_core+[...].mjs"
     ]
   },
-  "_organizer-CDPALWvF.mjs": {
-    "file": "_ssr/organizer-CDPALWvF.mjs",
-    "name": "organizer-CDPALWvF",
+  "_organizer-Yb73LRWs.mjs": {
+    "file": "_ssr/organizer-Yb73LRWs.mjs",
+    "name": "organizer-Yb73LRWs",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/organizer-CraXOKAy.js"
+      "node_modules/.nitro/vite/services/ssr/assets/organizer-DbpsKz38.js"
     ]
   },
   "_pngjs.mjs": {
@@ -538,16 +538,16 @@
       "_react-router+[...].mjs"
     ]
   },
-  "_routes-Bv6JPCAI.mjs": {
-    "file": "_ssr/routes-Bv6JPCAI.mjs",
-    "name": "routes-Bv6JPCAI",
+  "_routes-D-CBAKt8.mjs": {
+    "file": "_ssr/routes-D-CBAKt8.mjs",
+    "name": "routes-D-CBAKt8",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/routes-D9rQVNnL.js"
+      "node_modules/.nitro/vite/services/ssr/assets/routes-DH_v4Bp8.js"
     ]
   },
   "_schema-BCVnbKmK.mjs": {
@@ -558,24 +558,24 @@
       "_drizzle-orm.mjs"
     ]
   },
-  "_select-COlGhtP7.mjs": {
-    "file": "_ssr/select-COlGhtP7.mjs",
-    "name": "select-COlGhtP7",
+  "_select-C9o3mmYM.mjs": {
+    "file": "_ssr/select-C9o3mmYM.mjs",
+    "name": "select-C9o3mmYM",
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
       "_lucide-react.mjs",
       "_react-select+[...].mjs"
     ]
   },
-  "_separator-B2wI6tS8.mjs": {
-    "file": "_ssr/separator-B2wI6tS8.mjs",
-    "name": "separator-B2wI6tS8",
+  "_separator-CQoQwTfK.mjs": {
+    "file": "_ssr/separator-CQoQwTfK.mjs",
+    "name": "separator-CQoQwTfK",
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
       "_radix-ui__react-separator.mjs"
@@ -597,12 +597,12 @@
       "_react-dom+[...].mjs"
     ]
   },
-  "_tabs-6nTPBwgf.mjs": {
-    "file": "_ssr/tabs-6nTPBwgf.mjs",
-    "name": "tabs-6nTPBwgf",
+  "_tabs-D-BwA7hN.mjs": {
+    "file": "_ssr/tabs-D-BwA7hN.mjs",
+    "name": "tabs-D-BwA7hN",
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
       "_radix-ui__react-tabs.mjs"
@@ -637,26 +637,26 @@
       "_core+[...].mjs"
     ]
   },
-  "_textarea-BEYkMbdI.mjs": {
-    "file": "_ssr/textarea-BEYkMbdI.mjs",
-    "name": "textarea-BEYkMbdI",
+  "_textarea-CZtHGQDF.mjs": {
+    "file": "_ssr/textarea-CZtHGQDF.mjs",
+    "name": "textarea-CZtHGQDF",
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs"
     ]
   },
-  "_verify-CoG9p2nO.mjs": {
-    "file": "_ssr/verify-CoG9p2nO.mjs",
-    "name": "verify-CoG9p2nO",
+  "_verify-CdWWcHB3.mjs": {
+    "file": "_ssr/verify-CdWWcHB3.mjs",
+    "name": "verify-CdWWcHB3",
     "imports": [
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs"
+      "_createSsrRpc-CG9lTSgN.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/verify-Do2TTxBK.js"
+      "node_modules/.nitro/vite/services/ssr/assets/verify-CG9JnGU1.js"
     ]
   },
   "node_modules/.nitro/vite/services/ssr/assets/_-B_7KU1Q9.js": {
@@ -665,32 +665,32 @@
     "src": "node_modules/.nitro/vite/services/ssr/assets/_-B_7KU1Q9.js",
     "isDynamicEntry": true
   },
-  "node_modules/.nitro/vite/services/ssr/assets/_orderId-BRrNwTT92.js": {
-    "file": "_orderId-BRrNwTT92.mjs",
-    "name": "_orderId-BRrNwTT92",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/_orderId-BRrNwTT92.js",
+  "node_modules/.nitro/vite/services/ssr/assets/_orderId-BSU96h9S2.js": {
+    "file": "_orderId-BSU96h9S2.mjs",
+    "name": "_orderId-BSU96h9S2",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/_orderId-BSU96h9S2.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "__orderId-B4lVIpRa.mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "__orderId-DohkekkB.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
       "_sonner.mjs",
       "_sonner-DoFKumIW.mjs",
-      "_separator-B2wI6tS8.mjs",
+      "_separator-CQoQwTfK.mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/_orderId-D9ywua2J.js": {
-    "file": "_orderId-D9ywua2J.mjs",
-    "name": "_orderId-D9ywua2J",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/_orderId-D9ywua2J.js",
+  "node_modules/.nitro/vite/services/ssr/assets/_orderId-Bk_47war.js": {
+    "file": "_orderId-Bk_47war.mjs",
+    "name": "_orderId-Bk_47war",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/_orderId-Bk_47war.js",
     "isDynamicEntry": true,
     "imports": [
       "_createServerFn-DDDJMFWM.mjs",
@@ -712,58 +712,34 @@
       "_authz-BQLHp6KQ.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/_slug-De74iJ1m.js": {
-    "file": "_slug-De74iJ1m.mjs",
-    "name": "_slug-De74iJ1m",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/_slug-De74iJ1m.js",
+  "node_modules/.nitro/vite/services/ssr/assets/_slug-DkKKkWTn.js": {
+    "file": "_slug-DkKKkWTn.mjs",
+    "name": "_slug-DkKKkWTn",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/_slug-DkKKkWTn.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
       "_sonner.mjs",
       "_sonner-DoFKumIW.mjs",
-      "_separator-B2wI6tS8.mjs",
+      "_separator-CQoQwTfK.mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs",
-      "__slug-BS1lTAIY.mjs"
+      "__slug-Dy0RGaby.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-CcfXBinT.js": {
-    "file": "_tanstack-start-manifest_v-CcfXBinT.mjs",
-    "name": "_tanstack-start-manifest_v-CcfXBinT",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-CcfXBinT.js",
+  "node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BxrFJz9j.js": {
+    "file": "_tanstack-start-manifest_v-BxrFJz9j.mjs",
+    "name": "_tanstack-start-manifest_v-BxrFJz9j",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BxrFJz9j.js",
     "isDynamicEntry": true
-  },
-  "node_modules/.nitro/vite/services/ssr/assets/_ticketId-B5MPJ1HG.js": {
-    "file": "_ticketId-B5MPJ1HG.mjs",
-    "name": "_ticketId-B5MPJ1HG",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/_ticketId-B5MPJ1HG.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "__runtime.mjs",
-      "_react-router+[...].mjs",
-      "_react-dom+[...].mjs",
-      "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
-      "_sonner.mjs",
-      "_sonner-DoFKumIW.mjs",
-      "_tanstack__react-query.mjs",
-      "_lucide-react.mjs",
-      "_date-fns.mjs",
-      "__ticketId-CzClzv4n.mjs"
-    ],
-    "dynamicImports": [
-      "_qrcode.mjs"
-    ]
   },
   "node_modules/.nitro/vite/services/ssr/assets/_ticketId-BW7JTfRe.js": {
     "file": "_ticketId-BW7JTfRe.mjs",
@@ -777,22 +753,28 @@
       "_authz-BQLHp6KQ.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/account-B6xkCHAe.js": {
-    "file": "_ssr/account-B6xkCHAe.mjs",
-    "name": "account-B6xkCHAe",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/account-B6xkCHAe.js",
+  "node_modules/.nitro/vite/services/ssr/assets/_ticketId-C0WIkmJe.js": {
+    "file": "_ticketId-C0WIkmJe.mjs",
+    "name": "_ticketId-C0WIkmJe",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/_ticketId-C0WIkmJe.js",
     "isDynamicEntry": true,
     "imports": [
+      "__runtime.mjs",
       "_react-router+[...].mjs",
+      "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
+      "_sonner.mjs",
+      "_sonner-DoFKumIW.mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs",
-      "_account-Cy8zzjz3.mjs",
-      "_tabs-6nTPBwgf.mjs"
+      "__ticketId-BWDom7tl.mjs"
+    ],
+    "dynamicImports": [
+      "_qrcode.mjs"
     ]
   },
   "node_modules/.nitro/vite/services/ssr/assets/account-D-EIvZAn.js": {
@@ -807,35 +789,53 @@
       "_authz-BQLHp6KQ.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/admin-B7DPMQju.js": {
-    "file": "_ssr/admin-B7DPMQju.mjs",
-    "name": "admin-B7DPMQju",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/admin-B7DPMQju.js",
+  "node_modules/.nitro/vite/services/ssr/assets/account-Z-zYUOjU.js": {
+    "file": "_ssr/account-Z-zYUOjU.mjs",
+    "name": "account-Z-zYUOjU",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/account-Z-zYUOjU.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-router+[...].mjs",
+      "_react-collection+[...].mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
+      "_tanstack__react-query.mjs",
+      "_lucide-react.mjs",
+      "_date-fns.mjs",
+      "_account-DSINxSqg.mjs",
+      "_tabs-D-BwA7hN.mjs"
+    ]
+  },
+  "node_modules/.nitro/vite/services/ssr/assets/admin-DidVl7oU.js": {
+    "file": "_ssr/admin-DidVl7oU.mjs",
+    "name": "admin-DidVl7oU",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/admin-DidVl7oU.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
       "_sonner-DoFKumIW.mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs",
-      "_tabs-6nTPBwgf.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_select-COlGhtP7.mjs",
+      "_tabs-D-BwA7hN.mjs",
+      "_input-1rD9kMTY.mjs",
+      "_select-C9o3mmYM.mjs",
       "_framer-motion+[...].mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/admin.server-1_J07Sy2.js": {
-    "file": "_ssr/admin.server-1_J07Sy2.mjs",
-    "name": "admin.server-1_J07Sy2",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/admin.server-1_J07Sy2.js",
+  "node_modules/.nitro/vite/services/ssr/assets/admin.server-CCChAKKz.js": {
+    "file": "_ssr/admin.server-CCChAKKz.mjs",
+    "name": "admin.server-CCChAKKz",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/admin.server-CCChAKKz.js",
     "isDynamicEntry": true,
     "imports": [
       "_createServerFn-DDDJMFWM.mjs",
@@ -844,7 +844,7 @@
       "_db-http-Dm812Ax9.mjs",
       "_neon-queries-DUBrz80X.mjs",
       "_request-response-B7GxCXoC.mjs",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
   "node_modules/.nitro/vite/services/ssr/assets/apply-Cx2ofOkS.js": {
@@ -859,31 +859,31 @@
       "_authz-BQLHp6KQ.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/apply-DbFc0guQ.js": {
-    "file": "_ssr/apply-DbFc0guQ.mjs",
-    "name": "apply-DbFc0guQ",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/apply-DbFc0guQ.js",
+  "node_modules/.nitro/vite/services/ssr/assets/apply-VbRO5tfz.js": {
+    "file": "_ssr/apply-VbRO5tfz.mjs",
+    "name": "apply-VbRO5tfz",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/apply-VbRO5tfz.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
       "_sonner.mjs",
       "_sonner-DoFKumIW.mjs",
       "_lucide-react.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_apply--MXxVLyW.mjs",
-      "_label-Bes5oZSq.mjs",
-      "_textarea-BEYkMbdI.mjs"
+      "_input-1rD9kMTY.mjs",
+      "_apply-DLUfrHmB.mjs",
+      "_label-DSqXcFuN.mjs",
+      "_textarea-CZtHGQDF.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js": {
-    "file": "_ssr/auth-xSlx0h3c.mjs",
-    "name": "auth-xSlx0h3c",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js",
+  "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js": {
+    "file": "_ssr/auth-Cu9eMzGa.mjs",
+    "name": "auth-Cu9eMzGa",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js",
     "isDynamicEntry": true,
     "imports": [
       "_kysely-adapter+[...].mjs",
@@ -905,29 +905,6 @@
       "node_modules/.nitro/vite/services/ssr/assets/kysely-adapter-Cj_QZw5p.js"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/checkin-CNJiYRgr.js": {
-    "file": "_ssr/checkin-CNJiYRgr.mjs",
-    "name": "checkin-CNJiYRgr",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/checkin-CNJiYRgr.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "__runtime.mjs",
-      "_react-dom+[...].mjs",
-      "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
-      "_sonner.mjs",
-      "_sonner-DoFKumIW.mjs",
-      "_tanstack__react-query.mjs",
-      "_lucide-react.mjs",
-      "_drizzle-adapter+[...].mjs",
-      "_db-http-Dm812Ax9.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_label-Bes5oZSq.mjs",
-      "_checkin-QgzAxr8z.mjs"
-    ]
-  },
   "node_modules/.nitro/vite/services/ssr/assets/checkin-E9HqiEo1.js": {
     "file": "_ssr/checkin-E9HqiEo1.mjs",
     "name": "checkin-E9HqiEo1",
@@ -940,24 +917,47 @@
       "_authz-BQLHp6KQ.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/discover-BunPSWaH.js": {
-    "file": "_ssr/discover-BunPSWaH.mjs",
-    "name": "discover-BunPSWaH",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/discover-BunPSWaH.js",
+  "node_modules/.nitro/vite/services/ssr/assets/checkin-U9pUrA1f.js": {
+    "file": "_ssr/checkin-U9pUrA1f.mjs",
+    "name": "checkin-U9pUrA1f",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/checkin-U9pUrA1f.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "__runtime.mjs",
+      "_react-dom+[...].mjs",
+      "_react-collection+[...].mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
+      "_sonner.mjs",
+      "_sonner-DoFKumIW.mjs",
+      "_tanstack__react-query.mjs",
+      "_lucide-react.mjs",
+      "_drizzle-adapter+[...].mjs",
+      "_db-http-Dm812Ax9.mjs",
+      "_input-1rD9kMTY.mjs",
+      "_label-DSqXcFuN.mjs",
+      "_checkin-DfkV6AkU.mjs"
+    ]
+  },
+  "node_modules/.nitro/vite/services/ssr/assets/discover-BYgwsdsw.js": {
+    "file": "_ssr/discover-BYgwsdsw.mjs",
+    "name": "discover-BYgwsdsw",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/discover-BYgwsdsw.js",
     "isDynamicEntry": true,
     "imports": [
       "_core+[...].mjs",
       "_react-router+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_select-COlGhtP7.mjs",
-      "_discover-gz2UDY3j.mjs"
+      "_input-1rD9kMTY.mjs",
+      "_select-C9o3mmYM.mjs",
+      "_discover-nBgq3Fxi.mjs"
     ]
   },
   "node_modules/.nitro/vite/services/ssr/assets/discover-Skzwcv92.js": {
@@ -988,46 +988,46 @@
       "_kysely-adapter+[...].mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/login-Cq6SMQW2.js": {
-    "file": "_ssr/login-Cq6SMQW2.mjs",
-    "name": "login-Cq6SMQW2",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/login-Cq6SMQW2.js",
+  "node_modules/.nitro/vite/services/ssr/assets/login-BIPOX1wP.js": {
+    "file": "_ssr/login-BIPOX1wP.mjs",
+    "name": "login-BIPOX1wP",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/login-BIPOX1wP.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_core+[...].mjs",
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
+      "_button-DOnPzx-h.mjs",
       "_sonner.mjs",
       "_sonner-DoFKumIW.mjs",
-      "_separator-B2wI6tS8.mjs",
+      "_separator-CQoQwTfK.mjs",
       "_lucide-react.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_label-Bes5oZSq.mjs",
-      "_navigation-Dgow9IQh.mjs"
+      "_input-1rD9kMTY.mjs",
+      "_label-DSqXcFuN.mjs",
+      "_navigation-ijhDPsJo.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/login.server-DltwCKsx.js": {
-    "file": "_ssr/login.server-DltwCKsx.mjs",
-    "name": "login.server-DltwCKsx",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/login.server-DltwCKsx.js",
+  "node_modules/.nitro/vite/services/ssr/assets/login.server-BASl6Db0.js": {
+    "file": "_ssr/login.server-BASl6Db0.mjs",
+    "name": "login.server-BASl6Db0",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/login.server-BASl6Db0.js",
     "isDynamicEntry": true,
     "imports": [
       "_core+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
       "_createServerRpc-CxD4EZ5P.mjs",
       "_request-response-B7GxCXoC.mjs",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/organizer-CFGCYUor.js": {
-    "file": "_ssr/organizer-CFGCYUor.mjs",
-    "name": "organizer-CFGCYUor",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/organizer-CFGCYUor.js",
+  "node_modules/.nitro/vite/services/ssr/assets/organizer-CR24LOeW.js": {
+    "file": "_ssr/organizer-CR24LOeW.mjs",
+    "name": "organizer-CR24LOeW",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/organizer-CR24LOeW.js",
     "isDynamicEntry": true,
     "imports": [
       "_createServerFn-DDDJMFWM.mjs",
@@ -1036,35 +1036,35 @@
       "_db-http-Dm812Ax9.mjs",
       "_neon-queries-DUBrz80X.mjs",
       "_request-response-B7GxCXoC.mjs",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/organizer-CraXOKAy.js": {
-    "file": "_ssr/organizer-CraXOKAy.mjs",
-    "name": "organizer-CraXOKAy",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/organizer-CraXOKAy.js",
+  "node_modules/.nitro/vite/services/ssr/assets/organizer-DbpsKz38.js": {
+    "file": "_ssr/organizer-DbpsKz38.mjs",
+    "name": "organizer-DbpsKz38",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/organizer-DbpsKz38.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
       "_sonner.mjs",
       "_sonner-DoFKumIW.mjs",
       "_react-dialog+[...].mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs",
-      "_tabs-6nTPBwgf.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_select-COlGhtP7.mjs",
+      "_tabs-D-BwA7hN.mjs",
+      "_input-1rD9kMTY.mjs",
+      "_select-C9o3mmYM.mjs",
       "_framer-motion+[...].mjs",
-      "_label-Bes5oZSq.mjs",
-      "_textarea-BEYkMbdI.mjs",
-      "_organizer-CDPALWvF.mjs"
+      "_label-DSqXcFuN.mjs",
+      "_textarea-CZtHGQDF.mjs",
+      "_organizer-Yb73LRWs.mjs"
     ]
   },
   "node_modules/.nitro/vite/services/ssr/assets/paystack-Be6F7bpZ.js": {
@@ -1085,37 +1085,37 @@
     "src": "node_modules/.nitro/vite/services/ssr/assets/roles-CegMUFvh.js",
     "isDynamicEntry": true
   },
-  "node_modules/.nitro/vite/services/ssr/assets/router-C_J9L3c9.js": {
-    "file": "_ssr/router-C_J9L3c9.mjs",
-    "name": "router-C_J9L3c9",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/router-C_J9L3c9.js",
+  "node_modules/.nitro/vite/services/ssr/assets/router-Dw7ZInji.js": {
+    "file": "_ssr/router-Dw7ZInji.mjs",
+    "name": "router-Dw7ZInji",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/router-Dw7ZInji.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "__orderId-B4lVIpRa.mjs",
+      "__orderId-DohkekkB.mjs",
       "_tanstack__query-core.mjs",
       "_tanstack__react-query.mjs",
       "_drizzle-adapter+[...].mjs",
       "_db-http-Dm812Ax9.mjs",
-      "__slug-BS1lTAIY.mjs",
-      "__ticketId-CzClzv4n.mjs",
-      "_account-Cy8zzjz3.mjs",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js",
-      "_apply--MXxVLyW.mjs",
-      "_checkin-QgzAxr8z.mjs",
-      "_discover-gz2UDY3j.mjs",
-      "_navigation-Dgow9IQh.mjs",
-      "_organizer-CDPALWvF.mjs",
-      "_routes-Bv6JPCAI.mjs",
-      "_verify-CoG9p2nO.mjs"
+      "__slug-Dy0RGaby.mjs",
+      "__ticketId-BWDom7tl.mjs",
+      "_account-DSINxSqg.mjs",
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js",
+      "_apply-DLUfrHmB.mjs",
+      "_checkin-DfkV6AkU.mjs",
+      "_discover-nBgq3Fxi.mjs",
+      "_navigation-ijhDPsJo.mjs",
+      "_organizer-Yb73LRWs.mjs",
+      "_routes-D-CBAKt8.mjs",
+      "_verify-CdWWcHB3.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/admin-B7DPMQju.js",
-      "node_modules/.nitro/vite/services/ssr/assets/login-Cq6SMQW2.js",
-      "node_modules/.nitro/vite/services/ssr/assets/signup-D1ml-apf.js",
+      "node_modules/.nitro/vite/services/ssr/assets/admin-DidVl7oU.js",
+      "node_modules/.nitro/vite/services/ssr/assets/login-BIPOX1wP.js",
+      "node_modules/.nitro/vite/services/ssr/assets/signup-B9kvmdlU.js",
       "node_modules/.nitro/vite/services/ssr/assets/_-B_7KU1Q9.js",
       "node_modules/.nitro/vite/services/ssr/assets/profile-DZ6ROHiL.js",
       "node_modules/.nitro/vite/services/ssr/assets/roles-CegMUFvh.js",
@@ -1134,30 +1134,31 @@
       "_db-http-Dm812Ax9.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/routes-D9rQVNnL.js": {
-    "file": "_ssr/routes-D9rQVNnL.mjs",
-    "name": "routes-D9rQVNnL",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/routes-D9rQVNnL.js",
+  "node_modules/.nitro/vite/services/ssr/assets/routes-DH_v4Bp8.js": {
+    "file": "_ssr/routes-DH_v4Bp8.mjs",
+    "name": "routes-DH_v4Bp8",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/routes-DH_v4Bp8.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_react-router+[...].mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_badge-BcLxbUav.mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_badge-CyvXBsP-.mjs",
       "_tanstack__react-query.mjs",
       "_lucide-react.mjs",
       "_date-fns.mjs",
       "_framer-motion+[...].mjs",
-      "_routes-Bv6JPCAI.mjs"
+      "_routes-D-CBAKt8.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/server-BSl0u6in.js": {
-    "file": "_ssr/server-BSl0u6in.mjs",
-    "name": "server-BSl0u6in",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/server-BSl0u6in.js",
+  "node_modules/.nitro/vite/services/ssr/assets/server-BZDK5sBR.js": {
+    "file": "_ssr/server-BZDK5sBR.mjs",
+    "name": "server-BZDK5sBR",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/server-BZDK5sBR.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
@@ -1165,46 +1166,46 @@
       "_tanstack__history.mjs",
       "_router-core+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "___23tanstack-start-server-fn-resolver-KbynQprv.mjs",
+      "___23tanstack-start-server-fn-resolver-D7j9UfDK.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
       "_request-response-B7GxCXoC.mjs",
       "_createCsrfMiddleware-B2To0gPJ.mjs"
     ],
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-CcfXBinT.js",
-      "node_modules/.nitro/vite/services/ssr/assets/router-C_J9L3c9.js",
-      "node_modules/.nitro/vite/services/ssr/assets/start-Dg8PaBSu.js",
+      "node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BxrFJz9j.js",
+      "node_modules/.nitro/vite/services/ssr/assets/router-Dw7ZInji.js",
+      "node_modules/.nitro/vite/services/ssr/assets/start-DpBbBKnn.js",
       "node_modules/.nitro/vite/services/ssr/assets/empty-plugin-adapters-D9UWiqvJ.js"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/signup-D1ml-apf.js": {
-    "file": "_ssr/signup-D1ml-apf.mjs",
-    "name": "signup-D1ml-apf",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/signup-D1ml-apf.js",
+  "node_modules/.nitro/vite/services/ssr/assets/signup-B9kvmdlU.js": {
+    "file": "_ssr/signup-B9kvmdlU.mjs",
+    "name": "signup-B9kvmdlU",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/signup-B9kvmdlU.js",
     "isDynamicEntry": true,
     "imports": [
       "__runtime.mjs",
       "_core+[...].mjs",
       "_react-router+[...].mjs",
       "_createServerFn-DDDJMFWM.mjs",
-      "_createSsrRpc-Bo2h_nEM.mjs",
+      "_createSsrRpc-CG9lTSgN.mjs",
       "_react-dom+[...].mjs",
       "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
+      "_button-DOnPzx-h.mjs",
       "_sonner.mjs",
       "_sonner-DoFKumIW.mjs",
-      "_separator-B2wI6tS8.mjs",
+      "_separator-CQoQwTfK.mjs",
       "_lucide-react.mjs",
-      "_input-Doi9OV_N.mjs",
-      "_label-Bes5oZSq.mjs",
-      "_navigation-Dgow9IQh.mjs"
+      "_input-1rD9kMTY.mjs",
+      "_label-DSqXcFuN.mjs",
+      "_navigation-ijhDPsJo.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/signup.server-B3Kz-XCn.js": {
-    "file": "_ssr/signup.server-B3Kz-XCn.mjs",
-    "name": "signup.server-B3Kz-XCn",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/signup.server-B3Kz-XCn.js",
+  "node_modules/.nitro/vite/services/ssr/assets/signup.server-DJExgEI0.js": {
+    "file": "_ssr/signup.server-DJExgEI0.mjs",
+    "name": "signup.server-DJExgEI0",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/signup.server-DJExgEI0.js",
     "isDynamicEntry": true,
     "imports": [
       "_core+[...].mjs",
@@ -1213,27 +1214,43 @@
       "_drizzle-adapter+[...].mjs",
       "_db-http-Dm812Ax9.mjs",
       "_request-response-B7GxCXoC.mjs",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js"
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/start-Dg8PaBSu.js": {
-    "file": "_ssr/start-Dg8PaBSu.mjs",
-    "name": "start-Dg8PaBSu",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/start-Dg8PaBSu.js",
+  "node_modules/.nitro/vite/services/ssr/assets/start-DpBbBKnn.js": {
+    "file": "_ssr/start-DpBbBKnn.mjs",
+    "name": "start-DpBbBKnn",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/start-DpBbBKnn.js",
     "isDynamicEntry": true,
     "imports": [
       "_drizzle-adapter+[...].mjs",
       "_db-http-Dm812Ax9.mjs",
       "_request-response-B7GxCXoC.mjs",
-      "node_modules/.nitro/vite/services/ssr/assets/auth-xSlx0h3c.js",
+      "node_modules/.nitro/vite/services/ssr/assets/auth-Cu9eMzGa.js",
       "_createCsrfMiddleware-B2To0gPJ.mjs",
       "node_modules/.nitro/vite/services/ssr/index.js"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/verify-Cf6cDkF4.js": {
-    "file": "_ssr/verify-Cf6cDkF4.mjs",
-    "name": "verify-Cf6cDkF4",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/verify-Cf6cDkF4.js",
+  "node_modules/.nitro/vite/services/ssr/assets/verify-CG9JnGU1.js": {
+    "file": "_ssr/verify-CG9JnGU1.mjs",
+    "name": "verify-CG9JnGU1",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/verify-CG9JnGU1.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "__runtime.mjs",
+      "_react-dom+[...].mjs",
+      "_react-collection+[...].mjs",
+      "_button-DOnPzx-h.mjs",
+      "_card-CPqqG4vp.mjs",
+      "_sonner-DoFKumIW.mjs",
+      "_lucide-react.mjs",
+      "_verify-CdWWcHB3.mjs"
+    ]
+  },
+  "node_modules/.nitro/vite/services/ssr/assets/verify-D2pFcaad.js": {
+    "file": "_ssr/verify-D2pFcaad.mjs",
+    "name": "verify-D2pFcaad",
+    "src": "node_modules/.nitro/vite/services/ssr/assets/verify-D2pFcaad.js",
     "isDynamicEntry": true,
     "imports": [
       "_createServerFn-DDDJMFWM.mjs",
@@ -1243,29 +1260,13 @@
       "_authz-BQLHp6KQ.mjs"
     ]
   },
-  "node_modules/.nitro/vite/services/ssr/assets/verify-Do2TTxBK.js": {
-    "file": "_ssr/verify-Do2TTxBK.mjs",
-    "name": "verify-Do2TTxBK",
-    "src": "node_modules/.nitro/vite/services/ssr/assets/verify-Do2TTxBK.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "__runtime.mjs",
-      "_react-dom+[...].mjs",
-      "_react-collection+[...].mjs",
-      "_button-BrIgq7TA.mjs",
-      "_card-uV-DXoOs.mjs",
-      "_sonner-DoFKumIW.mjs",
-      "_lucide-react.mjs",
-      "_verify-CoG9p2nO.mjs"
-    ]
-  },
   "node_modules/.nitro/vite/services/ssr/index.js": {
     "file": "_ssr/ssr.mjs",
     "name": "ssr",
     "src": "node_modules/.nitro/vite/services/ssr/index.js",
     "isDynamicEntry": true,
     "dynamicImports": [
-      "node_modules/.nitro/vite/services/ssr/assets/server-BSl0u6in.js"
+      "node_modules/.nitro/vite/services/ssr/assets/server-BZDK5sBR.js"
     ]
   },
   "node_modules/nitro/dist/presets/cloudflare/runtime/cloudflare-module.mjs": {

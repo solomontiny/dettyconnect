@@ -26,6 +26,16 @@ export default defineConfig({
     build: {
       manifest: true,
       cssCodeSplit: true,
+      rollupOptions: {
+        output: {
+          assetFileNames: (assetInfo) => {
+            if (assetInfo.name === "styles.css" || assetInfo.name?.endsWith(".css")) {
+              return "assets/[name]-[hash].css";
+            }
+            return "assets/[name]-[hash][extname]";
+          },
+        },
+      },
     },
   },
 });

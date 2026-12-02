@@ -284,7 +284,6 @@ function EventCard({ event }: { event: Event }) {
               src={event.banner_url}
               alt={event.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="lazy"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-accent/20">
@@ -356,7 +355,6 @@ function HeroSection() {
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isLoaded, setIsLoaded] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   // Preload all images
@@ -365,7 +363,6 @@ function HeroSection() {
       const img = new Image();
       img.src = src;
     });
-    setIsLoaded(true);
   }, []);
 
   // Auto-rotate every 6 seconds
@@ -392,59 +389,48 @@ function HeroSection() {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
-    return (
-      <section className="relative overflow-hidden py-24 md:py-36 lg:py-44" aria-label="Hero">
-        <div className="absolute inset-0 -z-20 bg-black/70" aria-hidden="true" />
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]">
-              Lagos, What&apos;s the Move?
-            </h1>
-            <p className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light">
-              Discover the hottest events in Lagos. From Afrobeats concerts to tech
-              conferences, food festivals to networking mixers — your next unforgettable
-              experience starts here.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-              <Button size="lg" className="w-full sm:w-auto gap-3 text-lg px-10 py-4 shadow-lg" onClick={() => (window.location.href = "/discover")}>
-                <Search className="h-5 w-5" /> Explore Events
-              </Button>
-              <Button size="lg" variant="outline" className="w-full sm:w-auto gap-3 text-lg px-10 py-4 border-2 border-white/30 text-white" onClick={() => (window.location.href = "/organizer/apply")}>
-                <Ticket className="h-5 w-5" /> Host an Event
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  // Static background for SSR (first image only)
+  const ssrBackgroundStyle = {
+    backgroundImage: `url(${heroImages[0]})`,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+  };
 
   return (
     <section className="relative overflow-hidden py-24 md:py-36 lg:py-44" aria-label="Hero">
       {/* Rotating hero background with crossfade and Ken Burns */}
       <div className="absolute inset-0 -z-20" aria-hidden="true">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentIndex}
-            initial={{ opacity: 0, ...getKenBurnsStyle(currentIndex) }}
-            animate={{ opacity: 1, ...getKenBurnsStyle(currentIndex) }}
-            exit={{ opacity: 0 }}
-            transition={{
-              opacity: { duration: 1.5, ease: [0.25, 0.46, 0.45, 0.94] },
-              transform: { duration: 8, ease: "linear" },
-            }}
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `url(${heroImages[currentIndex]})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
-            }}
-            role="img"
-            aria-label={`Event background ${currentIndex + 1} of ${heroImages.length}`}
-          />
-        </AnimatePresence>
+        {/* SSR-compatible static background */}
+        <div
+          className="absolute inset-0"
+          style={ssrBackgroundStyle}
+          suppressHydrationWarning
+        />
+        {/* Client-side animated backgrounds */}
+        {mounted && (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentIndex}
+              initial={{ opacity: 0, ...getKenBurnsStyle(currentIndex) }}
+              animate={{ opacity: 1, ...getKenBurnsStyle(currentIndex) }}
+              exit={{ opacity: 0 }}
+              transition={{
+                opacity: { duration: 1.5, ease: [0.25, 0.46, 0.45, 0.94] },
+                transform: { duration: 8, ease: "linear" },
+              }}
+              className="absolute inset-0"
+              style={{
+                backgroundImage: `url(${heroImages[currentIndex]})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
+              }}
+              role="img"
+              aria-label={`Event background ${currentIndex + 1} of ${heroImages.length}`}
+            />
+          </AnimatePresence>
+        )}
       </div>
 
       {/* Premium dark gradient overlay for readability */}
@@ -467,12 +453,29 @@ function HeroSection() {
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-4xl mx-auto text-center">
+          {/* Animated DETTYCONNECT brand logo */}
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="mb-8"
+          >
+            <div className="inline-flex items-center justify-center">
+              <img
+                src="/dettyconnect-logo-reveal.gif"
+                alt="DETTYCONNECT"
+                className="h-16 md:h-20 w-auto max-w-xs md:max-w-sm opacity-90 drop-shadow-[0_0_20px_rgba(251,191,36,0.4)]"
+                aria-hidden="true"
+              />
+            </div>
+          </motion.div>
+
           {/* Animated brand badge */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="mb-8"
+            transition={{ duration: 0.6, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="mb-6"
           >
             <Badge className="inline-flex items-center gap-2 bg-black/60 backdrop-blur-sm text-white border-white/20 px-4 py-2 text-sm font-medium">
               <motion.span
@@ -490,7 +493,7 @@ function HeroSection() {
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.7, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]"
           >
             Lagos, What&apos;s the{" "}
@@ -507,7 +510,7 @@ function HeroSection() {
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.6, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="text-lg md:text-xl lg:text-2xl text-white/90 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
           >
             Discover the hottest events in Lagos. From Afrobeats concerts to tech
@@ -519,7 +522,7 @@ function HeroSection() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16"
           >
             <Button
@@ -545,7 +548,7 @@ function HeroSection() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.6, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="flex items-center justify-center gap-2 mb-12"
             role="tablist"
             aria-label="Hero slide indicators"
@@ -571,7 +574,7 @@ function HeroSection() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.6, delay: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="flex flex-wrap items-center justify-center gap-8 md:gap-12 text-sm text-white/70 border-t border-white/10 pt-8 max-w-2xl mx-auto"
           >
             <div className="flex items-center gap-2">
