@@ -490,21 +490,21 @@ function HeroSection() {
           </motion.div>
 
           {/* Main headline with premium typography */}
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]"
-          >
-            Lagos, What&apos;s the{" "}
-            <span className="relative text-amber-400">
-              <span className="relative z-10">Move</span>
-              <span
-                className="absolute bottom-2 left-0 right-0 h-3 bg-amber-400/30 -z-10"
-                aria-hidden="true"
-              />
-            </span>?
-          </motion.h1>
+<motion.h1
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="font-display text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.05]"
+              suppressHydrationWarning
+            >
+              Lagos, What's the <span className="relative text-amber-400">
+                <span className="relative z-10">Move</span>
+                <span
+                  className="absolute bottom-2 left-0 right-0 h-3 bg-amber-400/30 -z-10"
+                  aria-hidden="true"
+                />
+              </span>?
+            </motion.h1>
 
           {/* Supporting copy */}
           <motion.p

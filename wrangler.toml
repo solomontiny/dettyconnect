@@ -3,7 +3,7 @@ compatibility_date = "2026-11-24"
 compatibility_flags = ["nodejs_compat"]
 
 [assets]
-directory = ".output/public"
+directory = ".output.build/public"
 
 [vars]
 # Build-time only (injected into client bundle via Vite at build time)
@@ -13,4 +13,4 @@ VITE_BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
 # MUST be configured in Cloudflare Dashboard → Settings → Variables → "Add Secret"
 # DO NOT put secrets in this file.
 
-main = ".output/server/index.mjs"
+main = ".output.build/server/index.mjs"
