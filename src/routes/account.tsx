@@ -21,7 +21,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { getUserTickets, getUserOrders, getUserProfile } from "@/lib/neon-queries";
-import { getUserRoles } from "@/lib/authz";
+import { getAuthenticatedProfileId, getUserRoles } from "@/lib/authz";
 
 interface TicketWithEvent {
   id: string;
@@ -73,31 +73,36 @@ interface OrderWithItems {
 export const getUserTicketsFn = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    if (!context.user?.id) return [] as TicketWithEvent[];
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) return [] as TicketWithEvent[];
 
-    return getUserTickets(context.user.id);
+    return getUserTickets(profileId);
   });
 
 export const getUserOrdersFn = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    if (!context.user?.id) return [] as OrderWithItems[];
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) return [] as OrderWithItems[];
 
-    return getUserOrders(context.user.id);
+    return getUserOrders(profileId);
   });
 
 export const getUserProfileFn = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    if (!context.user?.id) return { profile: null, roles: [], email: undefined };
+    const ctxUser = (context as { user?: { id: string; email?: string | null } | null })?.user;
+    if (!ctxUser?.id) return { profile: null, roles: [], email: undefined };
 
-    const profile = await getUserProfile(context.user.id);
-    const rolesResult = await getUserRoles({ userId: context.user.id, session: !!context.session, organizationId: null });
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) return { profile: null, roles: [], email: ctxUser.email ?? undefined };
 
-    const claims = context.session ? {} : {};
-    const email = context.user?.email ?? profile?.email;
+    const profile = await getUserProfile(profileId);
+    const rolesResult = await getUserRoles(context as Parameters<typeof getUserRoles>[0]);
 
-    return { profile, roles: rolesResult.roles ?? [], email: email || profile?.email };
+    const email = ctxUser.email ?? profile?.email;
+
+    return { profile, roles: rolesResult.roles ?? [], email: email || undefined };
   });
 
 function AccountPage() {

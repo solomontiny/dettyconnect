@@ -42,7 +42,7 @@ import {
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
@@ -85,7 +85,7 @@ interface OrganizerEvent {
   revenue: number;
 }
 
-// Helper to get authenticated organizer user ID
+// Helper to get authenticated organizer profile ID (UUID)
 async function getOrganizerUserId(): Promise<string | null> {
   const request = getRequest();
   if (!request?.headers) return null;
@@ -97,20 +97,24 @@ async function getOrganizerUserId(): Promise<string | null> {
 
   if (!session?.user) return null;
 
-  // Check if user has organizer role
-  if (db) {
-    try {
-      const rolesResult = await db.execute(sql`
-        SELECT role FROM user_roles WHERE user_id = ${session.user.id}
-      `);
-      const isOrganizer = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "organizer") ?? false;
-      if (!isOrganizer) return null;
-    } catch {
-      return null;
-    }
-  }
+  if (!db) return null;
 
-  return session.user.id;
+  try {
+    const profileResult = await db.execute(sql`
+      SELECT upm.profile_id, ur.role
+      FROM user_profile_map upm
+      JOIN user_roles ur ON ur.user_id = upm.profile_id
+      WHERE upm.user_id = ${session.user.id}
+    `);
+    const isOrganizer =
+      profileResult.rows?.some(
+        (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
+      ) ?? false;
+    if (!isOrganizer || !profileResult.rows[0]) return null;
+    return profileResult.rows[0]["profile_id"] as string;
+  } catch {
+    return null;
+  }
 }
 
 export const getOrganizerEventsFn = createServerFn({ method: "GET" })
@@ -137,23 +141,18 @@ export const createEventFn = createServerFn({ method: "POST" })
     const userId = await getOrganizerUserId();
     if (!userId) throw new Error("Organizer access required");
 
-    const slug =
-      (data['name'] as string)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "") +
-      "-" +
-      Date.now().toString(36);
+    const rawEndsAt = data["ends_at"];
+    const endsAt = typeof rawEndsAt === "string" && rawEndsAt.trim() !== "" ? rawEndsAt : null;
 
     return createEvent(userId, {
-      name: data['name'] as string,
-      description: data['description'] as string,
-      category: data['category'] as string,
-      starts_at: data['starts_at'] as string,
-      ends_at: data['ends_at'] as string,
-      venue: data['venue'] as string,
-      address: data['address'] as string,
-      city: data['city'] as string,
+      name: String(data["name"] ?? ""),
+      description: String(data["description"] ?? ""),
+      category: String(data["category"] ?? ""),
+      starts_at: String(data["starts_at"] ?? ""),
+      ends_at: endsAt,
+      venue: String(data["venue"] ?? ""),
+      address: String(data["address"] ?? ""),
+      city: String(data["city"] ?? "Lagos"),
     });
   });
 
@@ -177,12 +176,15 @@ export const deleteEventFn = createServerFn({ method: "POST" })
     // Check ownership - verify the event belongs to this organizer
     if (db) {
       const event = await db.execute(sql`
-        SELECT organizer_id FROM events WHERE id = ${data.id}
+        SELECT organizer_id FROM events WHERE id = ${data.id}::uuid
       `);
+      if (!event.rows[0]) {
+        throw new Error("Event not found");
+      }
       const organizer = await db.execute(sql`
-        SELECT user_id FROM organizers WHERE id = ${(event.rows[0] as Record<string, unknown>)["organizer_id"]}
+        SELECT user_id FROM organizers WHERE id = ${event.rows[0]["organizer_id"] as string}::uuid
       `);
-      const organizerUserId = organizer.rows[0] ? (organizer.rows[0] as Record<string, unknown>)["user_id"] : undefined;
+      const organizerUserId = organizer.rows[0] ? organizer.rows[0]["user_id"] : undefined;
       if (!organizer.rows[0] || organizerUserId !== userId) {
         throw new Error("Not organizer of this event");
       }
@@ -192,6 +194,7 @@ export const deleteEventFn = createServerFn({ method: "POST" })
   });
 
 function OrganizerDashboard() {
+  const queryClient = useQueryClient();
   const { data: events, isLoading: eventsLoading } = useQuery({
     queryKey: ["organizer-events"],
     queryFn: () => getOrganizerEventsFn(),
@@ -237,6 +240,10 @@ function OrganizerDashboard() {
         await createEventFn({ data: formData });
         toast.success("Event created! Add ticket types next.");
       }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["organizer-events"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizer-stats"] }),
+      ]);
       setCreateDialogOpen(false);
       setEditingEvent(null);
       setFormData({
@@ -274,6 +281,10 @@ function OrganizerDashboard() {
     try {
       await deleteEventFn({ data: { id } });
       toast.success("Event deleted");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["organizer-events"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizer-stats"] }),
+      ]);
     } catch (error) {
       toast.error("Failed to delete event");
     }

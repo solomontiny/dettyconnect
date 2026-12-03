@@ -1,4 +1,4 @@
-import { useLoaderData, createFileRoute } from "@tanstack/react-router";
+import { useParams, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -124,16 +124,17 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
   });
 
 function VerifyPage() {
+  const { orderId: pathOrderId } = useParams({ from: "/checkout/$orderId/verify", strict: true });
   const [isVerifying, setIsVerifying] = useState(true);
   const [result, setResult] = useState<VerificationResult | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const reference = params.get("reference");
-    const orderId = params.get("orderId");
+    const reference = params.get("reference") || params.get("trxref");
+    const orderId = params.get("orderId") || pathOrderId;
 
     if (!reference || !orderId) {
-      setResult({ success: false, orderId: "", message: "Invalid verification request" });
+      setResult({ success: false, orderId: pathOrderId || "", message: "Invalid verification request" });
       setIsVerifying(false);
       return;
     }
@@ -144,7 +145,7 @@ function VerifyPage() {
       .then(setResult)
       .catch((err) => setResult({ success: false, orderId, message: err.message }))
       .finally(() => setIsVerifying(false));
-  }, []);
+  }, [pathOrderId]);
 
   if (isVerifying) {
     return (

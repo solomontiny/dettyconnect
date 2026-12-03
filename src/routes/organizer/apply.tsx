@@ -19,7 +19,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { requireAuth, assertAuthorized, type AuthContext } from "@/lib/authz";
+import { requireAuth, assertAuthorized, getAuthenticatedProfileId, type AuthContext } from "@/lib/authz";
 import { applyOrganizer } from "@/lib/neon-queries";
 
 export const applyOrganizerFn = createServerFn({ method: "POST" })
@@ -31,7 +31,10 @@ export const applyOrganizerFn = createServerFn({ method: "POST" })
     const authResult = await requireAuth(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
-    return applyOrganizer(context!.userId, data);
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) throw new Error("User profile not found");
+
+    return applyOrganizer(profileId, data);
   });
 
 function OrganizerApplyPage() {
@@ -195,12 +198,4 @@ export const Route = createFileRoute("/organizer/apply")({
     ],
   }),
   component: OrganizerApplyPage,
-  beforeLoad: async ({ context }) => {
-    const session = await (await import("@/lib/auth")).auth.api.getSession({
-      headers: (context as any)?.request?.headers || new Headers(),
-    });
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-  },
 });

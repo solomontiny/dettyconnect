@@ -27,6 +27,7 @@ import {
   requireAuth,
   requireOrderOwnership,
   assertAuthorized,
+  getAuthenticatedProfileId,
   type AuthContext,
 } from "@/lib/authz";
 import { getOrderForCheckout, initializePaystackPayment, getOrderById } from "@/lib/neon-queries";
@@ -72,7 +73,10 @@ export const getOrderForCheckoutFn = createServerFn({ method: "GET" })
     );
     assertAuthorized(ownershipResult);
 
-    const order = await getOrderForCheckout(orderId, context!.userId);
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) throw new Error("Authentication required");
+
+    const order = await getOrderForCheckout(orderId, profileId);
     if (!order) throw new Error("Order not found");
     return order;
   });
@@ -391,12 +395,4 @@ export const Route = createFileRoute("/checkout/$orderId")({
     ],
   }),
   component: CheckoutPage,
-  beforeLoad: async ({ context }) => {
-    const session = await (await import("@/lib/auth")).auth.api.getSession({
-      headers: (context as any)?.request?.headers || new Headers(),
-    });
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-  },
 });

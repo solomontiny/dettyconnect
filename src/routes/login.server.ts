@@ -15,5 +15,15 @@ export const signIn = createServerFn({ method: "POST" })
       },
       headers: request.headers,
     });
-    return result;
+    return {
+      user: result.user
+        ? {
+            id: result.user.id,
+            email: result.user.email,
+            name: result.user.name,
+            emailVerified: result.user.emailVerified,
+          }
+        : null,
+      token: result.token ?? null,
+    };
   });

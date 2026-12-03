@@ -1,8 +1,7 @@
 import { Link, useSearch, useNavigate, createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -11,35 +10,50 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar, MapPin, Ticket, ArrowRight, Search, Filter, X, ChevronDown, Star } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { format } from "date-fns";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Ticket, Search, SlidersHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
+import { EventCard, EventCardSkeleton } from "@/components/event-card";
+import type { EventItem } from "@/lib/events";
 
-interface Event {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  category: string;
-  banner_url: string | null;
-  starts_at: string;
-  ends_at: string | null;
-  venue: string;
-  address: string;
-  city: string;
-  status: string;
-  is_featured: boolean;
-  ticket_types: Array<{
-    id: string;
-    name: string;
-    price_ngn: number;
-    total_quantity: number;
-  }>;
+type Event = EventItem;
+
+function normalizeDiscoverRow(row: Record<string, unknown>): Event {
+  const rawTicketTypes = Array.isArray(row["ticket_types"])
+    ? (row["ticket_types"] as Array<Record<string, unknown>>)
+    : [];
+  const startsAt = row["starts_at"];
+  const endsAt = row["ends_at"];
+  return {
+    id: String(row["id"]),
+    name: String(row["name"] ?? ""),
+    slug: String(row["slug"] ?? ""),
+    description: String(row["description"] ?? ""),
+    category: String(row["category"] ?? ""),
+    banner_url: (row["banner_url"] as string | null) ?? null,
+    starts_at: startsAt instanceof Date ? startsAt.toISOString() : String(startsAt ?? ""),
+    ends_at:
+      endsAt instanceof Date
+        ? endsAt.toISOString()
+        : typeof endsAt === "string" && endsAt.length > 0
+          ? endsAt
+          : null,
+    venue: String(row["venue"] ?? ""),
+    address: String(row["address"] ?? ""),
+    city: String(row["city"] ?? ""),
+    status: String(row["status"] ?? "published"),
+    is_featured: Boolean(row["is_featured"]),
+    ticket_types: rawTicketTypes.map((tt) => ({
+      id: String(tt["id"]),
+      name: String(tt["name"] ?? ""),
+      price_ngn: Number(tt["price_ngn"] ?? 0),
+      total_quantity: Number(tt["total_quantity"] ?? 0),
+    })),
+  };
 }
 
 const discoverSearchSchema = z.object({
@@ -290,7 +304,7 @@ export const getEvents = createServerFn({ method: "GET" })
       `;
       const result = await db.execute(eventsSql);
 
-      const events = result.rows as unknown as Event[];
+      const events = (result.rows as Array<Record<string, unknown>>).map(normalizeDiscoverRow);
 
       return {
         events,
@@ -346,85 +360,6 @@ export const getCities = createServerFn({ method: "GET" })
     }
     return DEMO_CITIES;
   });
-
-function EventCard({ event }: { event: Event }) {
-  const minPrice =
-    event.ticket_types.length > 0 ? Math.min(...event.ticket_types.map((t) => t.price_ngn)) : 0;
-
-  const hasPaidTickets = event.ticket_types.some((t) => t.price_ngn > 0);
-
-  return (
-    <Link to="/events/$slug" params={{ slug: event.slug }} className="group block">
-      <Card className="h-full overflow-hidden transition-all hover:shadow-lg">
-        <div className="relative aspect-video overflow-hidden bg-muted">
-          {event.banner_url ? (
-            <img
-              src={event.banner_url}
-              alt={event.name}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="lazy"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-800">
-              <Ticket className="h-12 w-12 text-muted-foreground" />
-            </div>
-          )}
-          <div className="absolute top-2 left-2 flex gap-1">
-            <Badge className="bg-primary/90 text-primary-foreground">{event.category}</Badge>
-            {event.is_featured && (
-              <Badge className="bg-primary/50 text-primary flex items-center gap-1">
-                <Star className="h-3 w-3" /> Featured
-              </Badge>
-            )}
-          </div>
-          {hasPaidTickets && (
-            <div className="absolute bottom-2 right-2 bg-gray-800/80 rounded-full text-xs font-medium">
-              From ₦{minPrice.toLocaleString()}
-            </div>
-          )}
-        </div>
-        <CardHeader className="p-4 pb-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>{format(new Date(event.starts_at), "EEE, MMM d, yyyy")}</span>
-            {event.ends_at && (
-              <>
-                <span>–</span>
-                <span>{format(new Date(event.ends_at), "MMM d")}</span>
-              </>
-            )}
-          </div>
-          <CardTitle className="text-lg font-semibold line-clamp-1 group-hover:text-primary transition-colors">
-            {event.name}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 pt-0">
-          <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{event.description}</p>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MapPin className="h-3.5 w-3.5" />
-            <span className="truncate">
-              {event.venue}, {event.city}
-            </span>
-          </div>
-        </CardContent>
-        <CardFooter className="p-4 pt-0 flex items-center justify-between">
-          <span className="text-sm font-medium text-primary">
-            {hasPaidTickets ? `From ₦${minPrice.toLocaleString()}` : "Free"}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="group-hover:bg-primary group-hover:text-primary-foreground"
-            onClick={() => (window.location.href = `/events/${event.slug}`)}
-          >
-            View Details
-            <ArrowRight className="ml-1 h-3.5 w-3.5" />
-          </Button>
-        </CardFooter>
-      </Card>
-    </Link>
-  );
-}
 
 function DiscoverFiltersPanel({
   categories,
@@ -485,14 +420,14 @@ function DiscoverFiltersPanel({
             Category
           </label>
           <Select
-            value={search['category'] ?? ""}
-            onValueChange={(v) => updateSearch("category", v || undefined)}
+            value={search['category'] || "__all__"}
+            onValueChange={(v) => updateSearch("category", v === "__all__" ? undefined : v)}
           >
             <SelectTrigger id="category">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All categories</SelectItem>
+              <SelectItem value="__all__">All categories</SelectItem>
               {categories.map((cat) => (
                 <SelectItem key={cat} value={cat}>
                   {cat}
@@ -507,14 +442,14 @@ function DiscoverFiltersPanel({
             City
           </label>
           <Select
-            value={search['city'] ?? ""}
-            onValueChange={(v) => updateSearch("city", v || undefined)}
+            value={search['city'] || "__all__"}
+            onValueChange={(v) => updateSearch("city", v === "__all__" ? undefined : v)}
           >
             <SelectTrigger id="city">
               <SelectValue placeholder="All cities" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All cities</SelectItem>
+              <SelectItem value="__all__">All cities</SelectItem>
               {cities.map((city) => (
                 <SelectItem key={city} value={city}>
                   {city}
@@ -585,15 +520,9 @@ function DiscoverResults({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {[...Array(8)].map((_, i) => (
-          <Card key={i} className="animate-pulse">
-            <div className="aspect-video bg-muted" />
-            <CardHeader className="p-4">
-              <div className="h-4 bg-muted rounded w-3/4 mb-2" />
-              <div className="h-6 bg-muted rounded w-1/2" />
-            </CardHeader>
-          </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {[...Array(6)].map((_, i) => (
+          <EventCardSkeleton key={i} />
         ))}
       </div>
     );
@@ -629,7 +558,7 @@ function DiscoverResults({
             disabled={page === 1}
             onClick={() => navigate({ search: { ...search, page: String(page - 1) } as DiscoverFilters } as any)}
           >
-            <ChevronDown className="h-4 w-4 rotate-180" />
+            <ChevronLeft className="h-4 w-4" />
             Previous
           </Button>
           <span className="text-sm text-muted-foreground px-4">
@@ -642,7 +571,7 @@ function DiscoverResults({
             onClick={() => navigate({ search: { ...search, page: String(page + 1) } as DiscoverFilters } as any)}
           >
             Next
-            <ChevronDown className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       )}
@@ -653,13 +582,14 @@ function DiscoverResults({
 function DiscoverPage() {
   const search = useSearch({ from: "/discover" });
   const navigate = useNavigate();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const { data: categories, isLoading: categoriesLoading } = useQuery({
+  const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: () => getCategories(),
   });
 
-  const { data: cities, isLoading: citiesLoading } = useQuery({
+  const { data: cities } = useQuery({
     queryKey: ["cities"],
     queryFn: () => getCities(),
   });
@@ -674,10 +604,35 @@ function DiscoverPage() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl md:text-4xl font-bold">Discover Events</h1>
-        <p className="text-muted-foreground mt-2">Find your next experience in Lagos and beyond</p>
+    <div className="dc-container py-8 md:py-12">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold">Discover Events</h1>
+          <p className="text-muted-foreground mt-2">Find your next experience in Lagos and beyond</p>
+        </div>
+
+        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" className="lg:hidden gap-2 self-start sm:self-auto">
+              <SlidersHorizontal className="h-4 w-4" />
+              Filters
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-[88vw] max-w-sm overflow-y-auto">
+            <SheetHeader className="mb-4">
+              <SheetTitle>Filter Events</SheetTitle>
+            </SheetHeader>
+            <DiscoverFiltersPanel
+              categories={categories ?? []}
+              cities={cities ?? []}
+              onClearFilters={() => {
+                navigate({ search: {} as DiscoverFilters } as any);
+                setMobileFiltersOpen(false);
+              }}
+              hasActiveFilters={hasActiveFilters}
+            />
+          </SheetContent>
+        </Sheet>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-8">

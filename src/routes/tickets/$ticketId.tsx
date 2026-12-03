@@ -27,6 +27,7 @@ import {
   requireAuth,
   requireTicketOwnership,
   assertAuthorized,
+  getAuthenticatedProfileId,
   type AuthContext,
 } from "@/lib/authz";
 import { getTicketDetails } from "@/lib/neon-queries";
@@ -67,7 +68,10 @@ export const getTicketDetailsFn = createServerFn({ method: "GET" })
     );
     assertAuthorized(ownershipResult);
 
-    const ticket = await getTicketDetails(ticketId, context!.userId);
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) throw new Error("Authentication required");
+
+    const ticket = await getTicketDetails(ticketId, profileId);
     if (!ticket) throw new Error("Ticket not found");
     return ticket;
   });
@@ -381,12 +385,4 @@ export const Route = createFileRoute("/tickets/$ticketId")({
     ],
   }),
   component: TicketDetailPage,
-  beforeLoad: async ({ context }) => {
-    const session = await (await import("@/lib/auth")).auth.api.getSession({
-      headers: (context as any)?.request?.headers || new Headers(),
-    });
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-  },
 });

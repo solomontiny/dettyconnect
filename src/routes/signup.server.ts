@@ -70,5 +70,13 @@ export const signUp = createServerFn({ method: "POST" })
       }
     }
 
-    return result;
+    return {
+      user: {
+        id: result.user.id,
+        email: result.user.email,
+        name: result.user.name,
+        emailVerified: result.user.emailVerified,
+      },
+      token: result.token ?? null,
+    };
   });

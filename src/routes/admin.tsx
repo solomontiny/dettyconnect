@@ -42,7 +42,7 @@ import {
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -82,6 +82,7 @@ interface AdminOrder {
 }
 
 function AdminDashboard() {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("overview");
   const [userSearch, setUserSearch] = useState("");
   const [eventSearch, setEventSearch] = useState("");
@@ -286,16 +287,16 @@ function AdminDashboard() {
               </CardHeader>
               <CardContent className="pt-0">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                  <div className="p-4 bg-gray-800/50 rounded-lg">
+                  <div className="p-4 bg-secondary rounded-lg border border-border">
                     <p className="text-2xl font-bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Database</p>
                   </div>
-                  <div className="p-4 bg-gray-800/50 rounded-lg">
-                    <p className="text-2xl font.bold">Operational</p>
+                  <div className="p-4 bg-secondary rounded-lg border border-border">
+                    <p className="text-2xl font-bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Payments</p>
                   </div>
-                  <div className="p-4 bg-gray-800/50 rounded-lg">
-                    <p className="text-2xl font.bold">Operational</p>
+                  <div className="p-4 bg-secondary rounded-lg border border-border">
+                    <p className="text-2xl font-bold">Operational</p>
                     <p className="text-sm text-muted-foreground">Auth</p>
                   </div>
                 </div>
@@ -316,12 +317,18 @@ function AdminDashboard() {
                     onChange={(e) => setUserSearch(e.target.value)}
                     className="w-64"
                   />
-                  <Select value={userRoleFilter} onValueChange={setUserRoleFilter}>
+                  <Select
+                    value={userRoleFilter || "__all__"}
+                    onValueChange={(v) => {
+                      setUserRoleFilter(v === "__all__" ? "" : v);
+                      setUserPage(1);
+                    }}
+                  >
                     <SelectTrigger className="w-40">
                       <SelectValue placeholder="All roles" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All roles</SelectItem>
+                      <SelectItem value="__all__">All roles</SelectItem>
                       {userRoles.map((r) => (
                         <SelectItem key={r} value={r}>
                           {r}
@@ -396,15 +403,21 @@ function AdminDashboard() {
                                     key={role}
                                     variant={user.roles.includes(role) ? "default" : "outline"}
                                     size="sm"
-                                    onClick={() =>
-                                      updateUserRoleFn({
-                                        data: {
-                                          userId: user.id,
-                                          role,
-                                          action: user.roles.includes(role) ? "remove" : "add",
-                                        },
-                                      })
-                                    }
+                                    onClick={async () => {
+                                      try {
+                                        await updateUserRoleFn({
+                                          data: {
+                                            userId: user.id,
+                                            role,
+                                            action: user.roles.includes(role) ? "remove" : "add",
+                                          },
+                                        });
+                                        toast.success("User role updated");
+                                        await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+                                      } catch (err) {
+                                        toast.error(err instanceof Error ? err.message : "Failed to update role");
+                                      }
+                                    }}
                                   >
                                     {role}
                                   </Button>
@@ -457,12 +470,18 @@ function AdminDashboard() {
                     onChange={(e) => setEventSearch(e.target.value)}
                     className="w-64"
                   />
-                  <Select value={eventStatusFilter} onValueChange={setEventStatusFilter}>
+                  <Select
+                    value={eventStatusFilter || "__all__"}
+                    onValueChange={(v) => {
+                      setEventStatusFilter(v === "__all__" ? "" : v);
+                      setEventPage(1);
+                    }}
+                  >
                     <SelectTrigger className="w-40">
                       <SelectValue placeholder="All statuses" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All statuses</SelectItem>
+                      <SelectItem value="__all__">All statuses</SelectItem>
                       {eventStatuses.map((s) => (
                         <SelectItem key={s} value={s}>
                           {s}
@@ -530,9 +549,15 @@ function AdminDashboard() {
                                         key={status}
                                         variant="outline"
                                         size="sm"
-onClick={() =>
-                                           updateEventStatusFn({ data: { eventId: event.id, status } })
-                                         }
+                                        onClick={async () => {
+                                          try {
+                                            await updateEventStatusFn({ data: { eventId: event.id, status } });
+                                            toast.success(`Event marked ${status}`);
+                                            await queryClient.invalidateQueries({ queryKey: ["admin-events"] });
+                                          } catch (err) {
+                                            toast.error(err instanceof Error ? err.message : "Failed to update status");
+                                          }
+                                        }}
                                       >
                                         {status}
                                       </Button>
@@ -580,12 +605,18 @@ onClick={() =>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <CardTitle>Order Management</CardTitle>
                 <div className="flex items-center gap-2">
-                  <Select value={orderStatusFilter} onValueChange={setOrderStatusFilter}>
+                  <Select
+                    value={orderStatusFilter || "__all__"}
+                    onValueChange={(v) => {
+                      setOrderStatusFilter(v === "__all__" ? "" : v);
+                      setOrderPage(1);
+                    }}
+                  >
                     <SelectTrigger className="w-40">
                       <SelectValue placeholder="All statuses" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All statuses</SelectItem>
+                      <SelectItem value="__all__">All statuses</SelectItem>
                       {orderStatuses.map((s) => (
                         <SelectItem key={s} value={s}>
                           {s}

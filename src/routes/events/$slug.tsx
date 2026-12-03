@@ -11,12 +11,12 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  Share2,
-  Heart,
-  Flame,
-  Sparkles,
-  Star,
+  Minus,
+  Plus,
+  Loader2,
+  ArrowLeft,
   ArrowRight,
+  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -25,9 +25,12 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { requireAuth, assertAuthorized, type AuthContext } from "@/lib/authz";
+import { requireAuth, assertAuthorized, extractAuthUserId, type AuthContext } from "@/lib/authz";
 import { db } from "@/lib/db-http";
-import { sql } from "drizzle-orm";
+import {
+  getEventBySlug as fetchEventBySlugFromDb,
+  createOrderWithInventory,
+} from "@/lib/neon-queries";
 
 interface Event {
   id: string;
@@ -162,91 +165,62 @@ const DEMO_EVENTS_MAP: Record<string, Event> = {
 export const getEventBySlug = createServerFn({ method: "POST" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
-    // Check demo events map first
-    if (DEMO_EVENTS_MAP[slug]) {
-      return DEMO_EVENTS_MAP[slug];
+    if (!db) {
+      return DEMO_EVENTS_MAP[slug] ?? DEMO_EVENT;
     }
-
-    if (!db) return DEMO_EVENT;
 
     try {
-      const result = await db.execute(sql`
-        SELECT
-          e.*,
-          json_agg(
-            json_build_object(
-              'id', tt.id,
-              'name', tt.name,
-              'price_ngn', tt.price_ngn,
-              'total_quantity', tt.total_quantity,
-              'reserved_quantity', tt.reserved_quantity,
-              'sold_quantity', tt.sold_quantity,
-              'max_per_customer', tt.max_per_customer,
-              'sales_start_at', tt.sales_start_at,
-              'sales_end_at', tt.sales_end_at
-            )
-          ) FILTER (WHERE tt.id IS NOT NULL) AS ticket_types,
-          json_build_object(
-            'business_name', o.business_name,
-            'contact_email', o.contact_email,
-            'phone', o.phone,
-            'verification_status', o.verification_status
-          ) AS organizers
-        FROM events e
-        LEFT JOIN ticket_types tt ON tt.event_id = e.id
-        LEFT JOIN organizers o ON o.id = e.organizer_id
-        WHERE e.slug = ${slug}
-        GROUP BY e.id, o.id
-      `);
-
-      if (result.rows.length > 0) {
-        return result.rows[0] as unknown as Event;
-      }
+      const event = await fetchEventBySlugFromDb(slug);
+      return event;
     } catch (error) {
       console.error("[getEventBySlug] Error:", error);
+      return null;
     }
-    return DEMO_EVENT;
   });
 
 export const createOrder = createServerFn({ method: "POST" })
-  .validator((data: { eventId: string; ticketTypeId: string; quantity: number }) => data)
+  .validator(
+    z.object({
+      eventId: z.string().min(1),
+      ticketTypeId: z.string().min(1),
+      quantity: z.number().int().min(1).max(20),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const authResult = await requireAuth(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
+    const authUserId = extractAuthUserId(context);
+    if (!authUserId) throw new Error("Authentication required");
+
     const { eventId, ticketTypeId, quantity } = data;
-    const userId = context!.userId;
+    const transactionReference = `dc_${crypto.randomUUID()}`;
 
     if (!db) {
       return {
         orderId: `demo-order-${Date.now()}`,
-        transactionReference: `txn_${crypto.randomUUID()}`,
+        transactionReference,
         amount: 0,
       };
     }
 
-    try {
-      const { rows } = await db.execute(sql`
-        SELECT create_order_with_inventory(${userId}, ${eventId}, ${ticketTypeId}, ${quantity})
-      `);
+    const result = await createOrderWithInventory(
+      authUserId,
+      eventId,
+      ticketTypeId,
+      quantity,
+      transactionReference,
+    );
 
-      const row = rows[0];
-      const rawResult = row ? row['create_order_with_inventory'] : undefined;
-      const result = rawResult as OrderResult;
-
-      if (!result.success) {
-        throw new Error(result.message || "Failed to create order");
-      }
-
-      return {
-        orderId: result.order_id,
-        transactionReference: result.transaction_reference,
-        amount: result.amount,
-      };
-    } catch (error) {
-      console.error("[createOrder] Error:", error);
-      throw new Error("Failed to create order");
+    if (!result.success || !result.order_id) {
+      throw new Error(result.message || "Failed to create order");
     }
+
+    return {
+      orderId: result.order_id,
+      transactionReference,
+      amount: result.amount_ngn ?? 0,
+    };
   });
 
 function TicketSelector({
@@ -258,6 +232,7 @@ function TicketSelector({
 }) {
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableTickets = ticketTypes.filter((t) => {
     const now = new Date();
@@ -271,13 +246,13 @@ function TicketSelector({
 
   if (availableTickets.length === 0) {
     return (
-      <Card className="border-primary/20">
+      <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-center py-8">
-            <AlertCircle className="h-12 w-12 text-primary/30 mx-auto mb-4" />
+            <AlertCircle className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
             <h3 className="text-lg font-semibold">No tickets available</h3>
-            <p className="text-muted-foreground mt-1">
-              This event is either sold out or ticket sales haven't started yet.
+            <p className="text-muted-foreground mt-1 text-sm">
+              This event is either sold out or ticket sales haven&apos;t started yet.
             </p>
           </div>
         </CardContent>
@@ -285,92 +260,147 @@ function TicketSelector({
     );
   }
 
+  const activeTicket = availableTickets.find((t) => t.id === selectedTicket) ?? null;
+  const selectedQty = activeTicket ? (quantities[activeTicket.id] ?? 1) : 1;
+  const maxAllowed = activeTicket
+    ? Math.max(
+        1,
+        Math.min(
+          activeTicket.max_per_customer || 10,
+          activeTicket.total_quantity - activeTicket.reserved_quantity - activeTicket.sold_quantity,
+        ),
+      )
+    : 1;
+
   return (
-    <Card className="h-full overflow-hidden transition-all hover:shadow-xl group">
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {event.banner_url ? (
-          <img
-            src={event.banner_url}
-            alt={event.name}
-            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-100">
-            <Sparkles className="h-12 w-12 text-muted-foreground" />
-          </div>
-        )}
-        <div className="absolute top-2 left-2 flex gap-1">
-          <Badge className="bg-primary/90 text-primary-foreground">{event.category}</Badge>
-          {event.is_featured && (
-            <Badge className="bg-primary/50 text-primary flex items-center gap-1">
-              <Star className="h-3 w-3" /> Featured
-            </Badge>
-          )}
-        </div>
-        {event.ticket_types.some((t) => t.price_ngn > 0) && (
-          <div className="absolute bottom-2 right-2 bg-white/90 backdrop-blur px-2 py-1 rounded-full text-xs font-medium">
-            From ₦{Math.min(...event.ticket_types.map((t) => t.price_ngn)).toLocaleString()}
-          </div>
-        )}
-      </div>
-      <CardHeader className="border-b border-border pb-3">
+    <Card className="sticky top-24 border-border">
+      <CardHeader className="border-b border-border pb-4">
         <CardTitle className="text-lg">Select Tickets</CardTitle>
       </CardHeader>
-      <CardContent className="pt-0 space-y-4">
-        {availableTickets.map((ticket) => (
-          <div
-            key={ticket.id}
-            className="border rounded-lg p-4 transition-all hover:border-primary/50"
-            onClick={() => setSelectedTicket(ticket.id)}
-          >
-            <div className="flex items-center gap-3">
-              <div className={cn(
-                  "w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
-                  "border-primary bg-primary text-primary-foreground",
-                  selectedTicket === ticket.id
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border",
-                )}
-              >
-                {selectedTicket === ticket.id && <CheckCircle className="h-3.5 w-3.5" />}
-              </div>
-              <div>
-                <p className="font-medium">{ticket.name}</p>
-                <p className="text-sm text-muted-foreground">
+      <CardContent className="pt-5 space-y-4">
+        {availableTickets.map((ticket) => {
+          const isSelected = selectedTicket === ticket.id;
+          const remaining = ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity;
+          return (
+            <button
+              key={ticket.id}
+              type="button"
+              className={cn(
+                "w-full text-left border rounded-sm p-4 transition-all cursor-pointer",
+                isSelected ? "border-foreground bg-secondary/40" : "border-border hover:border-foreground/40",
+              )}
+              onClick={() => setSelectedTicket(ticket.id)}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={cn(
+                      "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
+                      isSelected
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border",
+                    )}
+                  >
+                    {isSelected && <CheckCircle className="h-3.5 w-3.5" />}
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">{ticket.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {remaining} left
+                    </p>
+                  </div>
+                </div>
+                <span className="font-semibold text-sm text-foreground">
                   {ticket.price_ngn === 0 ? "Free" : `₦${ticket.price_ngn.toLocaleString()}`}
-                  {ticket.total_quantity > 0 &&
-                    ` • ${ticket.total_quantity - ticket.reserved_quantity - ticket.sold_quantity} left`}
-                </p>
+                </span>
+              </div>
+            </button>
+          );
+        })}
+
+        {activeTicket && (
+          <div className="border-t border-border pt-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-foreground">Quantity</span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  disabled={selectedQty <= 1 || isSubmitting}
+                  onClick={() =>
+                    setQuantities((prev) => ({
+                      ...prev,
+                      [activeTicket.id]: Math.max(1, (prev[activeTicket.id] ?? 1) - 1),
+                    }))
+                  }
+                  aria-label="Decrease quantity"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </Button>
+                <span className="w-8 text-center text-sm font-semibold">{selectedQty}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  disabled={selectedQty >= maxAllowed || isSubmitting}
+                  onClick={() =>
+                    setQuantities((prev) => ({
+                      ...prev,
+                      [activeTicket.id]: Math.min(maxAllowed, (prev[activeTicket.id] ?? 1) + 1),
+                    }))
+                  }
+                  aria-label="Increase quantity"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </Button>
               </div>
             </div>
-          </div>
-        ))}
 
-        {selectedTicket && (
-          <div className="border-t pt-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Total</span>
+              <span className="font-semibold text-base text-foreground">
+                {activeTicket.price_ngn === 0
+                  ? "Free"
+                  : `₦${(activeTicket.price_ngn * selectedQty).toLocaleString()}`}
+              </span>
+            </div>
+
             <Button
               className="w-full"
               size="lg"
+              disabled={isSubmitting}
               onClick={async () => {
-                const ticket = availableTickets.find((t) => t.id === selectedTicket);
-                if (!ticket) return;
-
+                setIsSubmitting(true);
                 try {
-                  const result = await (createOrder as any)({
-                    eventId: event.id,
-                    ticketTypeId: selectedTicket,
-                    quantity: 1,
+                  const result = await createOrder({
+                    data: {
+                      eventId: event.id,
+                      ticketTypeId: activeTicket.id,
+                      quantity: selectedQty,
+                    },
                   });
                   toast.success("Order created! Redirecting to payment...");
                   window.location.href = `/checkout/${result.orderId}`;
                 } catch (error) {
                   toast.error(error instanceof Error ? error.message : "Failed to create order");
+                } finally {
+                  setIsSubmitting(false);
                 }
               }}
-              disabled={false}
             >
-              <Ticket className="mr-2 h-4 w-4" /> Continue to Payment
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating order...
+                </>
+              ) : (
+                <>
+                  <Ticket className="mr-2 h-4 w-4" /> Continue to Payment
+                </>
+              )}
             </Button>
           </div>
         )}
@@ -389,7 +419,7 @@ function EventDetailPage() {
     error,
   } = useQuery({
     queryKey: ["event", slug],
-    queryFn: () => (getEventBySlug as any)(slug),
+    queryFn: () => getEventBySlug({ data: slug }),
     enabled: !!slug,
   });
 
@@ -457,34 +487,29 @@ function EventDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="relative aspect-[4/3] md:aspect-[16/9] max-h-[500px] overflow-hidden">
-        {event.banner_url ? (
-          <img src={event.banner_url} alt={event.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-100">
-            <Ticket className="h-24 w-24 text-muted-foreground/50" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
-        <div className="absolute bottom-0 left-0 right-0 p-6">
-          <div className="container mx-auto px-4 max-w-5xl">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <Badge className={statusColor} variant="secondary">
-                {statusLabel}
-              </Badge>
-              <Badge variant="secondary">{event.category}</Badge>
-              {event.is_featured && (
-                <Badge className="bg-primary/20 text-primary flex items-center gap-1">
-                  <Star className="h-3 w-3" /> Featured
-                </Badge>
-              )}
+      <div className="dc-container pt-6 pb-4">
+        <Link
+          to="/discover"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to events
+        </Link>
+      </div>
+
+      <div className="dc-container">
+        <div className="relative aspect-[16/9] max-h-[480px] w-full overflow-hidden rounded-sm bg-secondary">
+          {event.banner_url ? (
+            <img src={event.banner_url} alt={event.name} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-secondary">
+              <Ticket className="h-24 w-24 text-muted-foreground/40" />
             </div>
-            <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">{event.name}</h1>
-          </div>
+          )}
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12 md:py-16">
+      <div className="dc-container py-10 md:py-14">
         <div className="max-w-5xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-8">

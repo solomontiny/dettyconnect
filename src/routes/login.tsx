@@ -147,7 +147,7 @@ function LoginPage() {
                 variant="outline"
                 className="h-11 w-full gap-2 rounded-sm font-medium"
                 onClick={() => {
-                  window.location.href = `/auth/callback?provider=google`;
+                  toast.info("Google sign-in is not enabled yet. Please sign in with email and password.");
                 }}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">

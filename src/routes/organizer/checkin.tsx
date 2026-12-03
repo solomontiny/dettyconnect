@@ -22,7 +22,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { validateTicket } from "@/lib/validate-ticket";
-import { requireOrganizer, assertAuthorized, getOrganizerId, type AuthContext } from "@/lib/authz";
+import { requireOrganizer, assertAuthorized, getAuthenticatedProfileId, type AuthContext } from "@/lib/authz";
 import { getOrganizerEventsForCheckin } from "@/lib/neon-queries";
 
 interface OrganizerEvent {
@@ -37,7 +37,22 @@ export const getOrganizerEventsForCheckinFn = createServerFn({ method: "GET" })
     const authResult = await requireOrganizer(context as AuthContext | undefined);
     assertAuthorized(authResult);
 
-    return getOrganizerEventsForCheckin(context!.userId);
+    const profileId = await getAuthenticatedProfileId(context);
+    if (!profileId) throw new Error("Authentication required");
+
+    return getOrganizerEventsForCheckin(profileId);
+  });
+
+export const validateTicketFn = createServerFn({ method: "POST" })
+  .validator(z.object({ ticketNumber: z.string().min(1), eventId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const authResult = await requireOrganizer(context as AuthContext | undefined, data.eventId);
+    assertAuthorized(authResult);
+
+    return validateTicket({
+      ticketNumber: data.ticketNumber,
+      eventId: data.eventId,
+    });
   });
 
 interface CheckinResult {
@@ -93,9 +108,11 @@ function CheckinPage() {
     }
 
     try {
-      const result = await validateTicket({
-        ticketNumber: scannedTicketNumber,
-        eventId: scannedEventId,
+      const result = await validateTicketFn({
+        data: {
+          ticketNumber: scannedTicketNumber,
+          eventId: scannedEventId,
+        },
       });
       setScanResult(result);
 
@@ -117,9 +134,11 @@ function CheckinPage() {
     }
 
     try {
-      const result = await validateTicket({
-        ticketNumber: ticketNumber.trim(),
-        eventId: selectedEventId,
+      const result = await validateTicketFn({
+        data: {
+          ticketNumber: ticketNumber.trim(),
+          eventId: selectedEventId,
+        },
       });
       setScanResult(result);
 
@@ -395,22 +414,4 @@ export const Route = createFileRoute("/organizer/checkin")({
     ],
   }),
   component: CheckinPage,
-  beforeLoad: async ({ context }) => {
-    const session = await (await import("@/lib/auth")).auth.api.getSession({
-      headers: (context as any)?.request?.headers || new Headers(),
-    });
-    if (!session) {
-      throw { redirect: "/login" };
-    }
-    const { db } = await import("@/lib/db-http");
-    const { sql } = await import("drizzle-orm");
-    if (db) {
-      const rolesResult = await db.execute(sql`
-        SELECT role FROM user_roles WHERE user_id = ${session.user.id}
-      `);
-      if (!rolesResult.rows?.some((r: any) => r.role === "organizer" || r.role === "admin")) {
-        throw { redirect: "/organizer/apply" };
-      }
-    }
-  },
 });

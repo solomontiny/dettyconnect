@@ -18,11 +18,14 @@ async function getAdminUserId(): Promise<string | null> {
 
   if (!session?.user) return null;
 
-  // Check if user has admin role
+  // Check if user has admin role via user_profile_map (Better Auth text ID -> profile UUID)
   if (db) {
     try {
       const rolesResult = await db.execute(sql`
-        SELECT role FROM user_roles WHERE user_id = ${session.user.id}
+        SELECT ur.role
+        FROM user_roles ur
+        JOIN user_profile_map upm ON upm.profile_id = ur.user_id
+        WHERE upm.user_id = ${session.user.id}
       `);
       const isAdmin = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
       if (!isAdmin) return null;

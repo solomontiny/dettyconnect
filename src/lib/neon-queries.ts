@@ -1,6 +1,19 @@
 import { db } from "./db-http";
 import { sql } from "drizzle-orm";
-import { getAvailableTicketCount, type EventItem } from "./events";
+import { type EventItem } from "./events";
+
+function toIsoString(value: unknown, fallback: string = new Date(0).toISOString()): string {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string" && value.length > 0) return value;
+  return fallback;
+}
+
+function toOptionalIsoString(value: unknown): string | null {
+  if (value == null) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string" && value.length > 0) return value;
+  return null;
+}
 
 export interface EventWithDetails extends EventItem {
   organizer_id: string;
@@ -58,23 +71,46 @@ export async function getEventBySlug(slug: string): Promise<EventWithDetails | n
   if (!result.rows[0]) return null;
 
   const row = result.rows[0] as Record<string, unknown>;
+  const rawTicketTypes = Array.isArray(row["ticket_types"])
+    ? (row["ticket_types"] as Array<Record<string, unknown>>)
+    : [];
+  const rawOrganizer = row["organizers"] as Record<string, unknown> | null;
+
   return {
-    id: row["id"] as string,
-    name: row["name"] as string,
-    slug: row["slug"] as string,
-    description: row["description"] as string,
-    category: row["category"] as string,
-    banner_url: row["banner_url"] as string | null,
-    starts_at: row["starts_at"] as string,
-    ends_at: row["ends_at"] as string | null,
-    venue: row["venue"] as string,
-    address: row["address"] as string,
-    city: row["city"] as string,
-    status: row["status"] as string,
-    is_featured: row["is_featured"] as boolean,
-    organizer_id: row["organizer_id"] as string,
-    ticket_types: (row["ticket_types"] as EventWithDetails["ticket_types"]) || [],
-    organizers: row["organizers"] as EventWithDetails["organizers"],
+    id: String(row["id"]),
+    name: String(row["name"] ?? ""),
+    slug: String(row["slug"] ?? ""),
+    description: String(row["description"] ?? ""),
+    category: String(row["category"] ?? ""),
+    banner_url: (row["banner_url"] as string | null) ?? null,
+    starts_at: toIsoString(row["starts_at"]),
+    ends_at: toOptionalIsoString(row["ends_at"]),
+    venue: String(row["venue"] ?? ""),
+    address: String(row["address"] ?? ""),
+    city: String(row["city"] ?? ""),
+    status: String(row["status"] ?? "published"),
+    is_featured: Boolean(row["is_featured"]),
+    organizer_id: String(row["organizer_id"]),
+    ticket_types: rawTicketTypes.map((tt) => ({
+      id: String(tt["id"]),
+      name: String(tt["name"] ?? ""),
+      price_ngn: Number(tt["price_ngn"] ?? 0),
+      total_quantity: Number(tt["total_quantity"] ?? 0),
+      reserved_quantity: Number(tt["reserved_quantity"] ?? 0),
+      sold_quantity: Number(tt["sold_quantity"] ?? 0),
+      max_per_customer: Number(tt["max_per_customer"] ?? 5),
+      sales_start_at: toOptionalIsoString(tt["sales_start_at"]),
+      sales_end_at: toOptionalIsoString(tt["sales_end_at"]),
+    })),
+    organizers:
+      rawOrganizer && rawOrganizer["business_name"]
+        ? {
+            business_name: String(rawOrganizer["business_name"]),
+            contact_email: String(rawOrganizer["contact_email"] ?? ""),
+            phone: (rawOrganizer["phone"] as string | null) ?? null,
+            verification_status: String(rawOrganizer["verification_status"] ?? "pending"),
+          }
+        : null,
   };
 }
 
@@ -141,16 +177,40 @@ export async function getOrderForCheckout(orderId: string, userId: string): Prom
   if (!result.rows[0]) return null;
 
   const row = result.rows[0] as Record<string, unknown>;
+  const rawEvents = (row["events"] as Record<string, unknown>) ?? {};
+  const rawOrderItems = Array.isArray(row["order_items"])
+    ? (row["order_items"] as Array<Record<string, unknown>>)
+    : [];
+
   return {
-    id: row["id"] as string,
-    amount_ngn: row["amount_ngn"] as number,
-    payment_status: row["payment_status"] as string,
-    transaction_reference: row["transaction_reference"] as string,
-    created_at: row["created_at"] as string,
-    user_id: row["user_id"] as string,
-    event_id: row["event_id"] as string,
-    events: row["events"] as OrderWithDetails["events"],
-    order_items: (row["order_items"] as OrderWithDetails["order_items"]) || [],
+    id: String(row["id"]),
+    amount_ngn: Number(row["amount_ngn"] ?? 0),
+    payment_status: String(row["payment_status"] ?? "pending"),
+    transaction_reference: String(row["transaction_reference"] ?? ""),
+    created_at: toIsoString(row["created_at"]),
+    user_id: String(row["user_id"]),
+    event_id: String(row["event_id"]),
+    events: {
+      id: String(rawEvents["id"] ?? ""),
+      name: String(rawEvents["name"] ?? ""),
+      slug: String(rawEvents["slug"] ?? ""),
+      starts_at: toIsoString(rawEvents["starts_at"]),
+      ends_at: toOptionalIsoString(rawEvents["ends_at"]),
+      venue: String(rawEvents["venue"] ?? ""),
+      city: String(rawEvents["city"] ?? ""),
+      banner_url: (rawEvents["banner_url"] as string | null) ?? null,
+    },
+    order_items: rawOrderItems.map((item) => {
+      const tt = (item["ticket_types"] as Record<string, unknown>) ?? {};
+      return {
+        quantity: Number(item["quantity"] ?? 0),
+        unit_price_ngn: Number(item["unit_price_ngn"] ?? 0),
+        ticket_types: {
+          id: String(tt["id"] ?? ""),
+          name: String(tt["name"] ?? ""),
+        },
+      };
+    }),
   };
 }
 
@@ -288,25 +348,52 @@ export async function getOrganizerEvents(userId: string): Promise<OrganizerEvent
     LEFT JOIN orders o ON o.event_id = e.id
     WHERE e.organizer_id = ${organizerId}
     GROUP BY e.id
-    ORDER BY e.created_at DESC
+    ORDER BY e.updated_at DESC
   `);
 
-  return (result.rows as Array<{
-    _count?: { tickets: number; orders: number };
-    revenue?: number;
-    tickets?: unknown[];
-    orders?: Array<{ payment_status: string; amount_ngn: number }>;
-  }>).map((e) => ({
-    ...e,
-    _count: {
-      tickets: e.tickets?.length ?? 0,
-      orders: e.orders?.length ?? 0,
-    },
-    revenue:
-      e.orders
-        ?.filter((o) => o.payment_status === "paid")
-        .reduce((sum, o) => sum + o.amount_ngn, 0) ?? 0,
-  })) as OrganizerEvent[];
+  return (result.rows as Array<Record<string, unknown>>).map((e) => {
+    const rawTicketTypes = Array.isArray(e["ticket_types"])
+      ? (e["ticket_types"] as Array<Record<string, unknown>>)
+      : [];
+    const rawTickets = Array.isArray(e["tickets"]) ? (e["tickets"] as unknown[]) : [];
+    const rawOrders = Array.isArray(e["orders"])
+      ? (e["orders"] as Array<Record<string, unknown>>)
+      : [];
+
+    return {
+      id: String(e["id"]),
+      name: String(e["name"] ?? ""),
+      slug: String(e["slug"] ?? ""),
+      description: String(e["description"] ?? ""),
+      category: String(e["category"] ?? ""),
+      banner_url: (e["banner_url"] as string | null) ?? null,
+      starts_at: toIsoString(e["starts_at"]),
+      ends_at: toOptionalIsoString(e["ends_at"]),
+      venue: String(e["venue"] ?? ""),
+      address: String(e["address"] ?? ""),
+      city: String(e["city"] ?? ""),
+      status: String(e["status"] ?? "draft"),
+      is_featured: Boolean(e["is_featured"]),
+      created_at: toIsoString(e["created_at"] ?? e["updated_at"]),
+      updated_at: toIsoString(e["updated_at"]),
+      ticket_types: rawTicketTypes.map((tt) => ({
+        id: String(tt["id"]),
+        name: String(tt["name"] ?? ""),
+        price_ngn: Number(tt["price_ngn"] ?? 0),
+        total_quantity: Number(tt["total_quantity"] ?? 0),
+        max_per_customer: Number(tt["max_per_customer"] ?? 5),
+        sales_start_at: toOptionalIsoString(tt["sales_start_at"]),
+        sales_end_at: toOptionalIsoString(tt["sales_end_at"]),
+      })),
+      _count: {
+        tickets: rawTickets.length,
+        orders: rawOrders.length,
+      },
+      revenue: rawOrders
+        .filter((o) => o["payment_status"] === "paid")
+        .reduce((sum, o) => sum + Number(o["amount_ngn"] ?? 0), 0),
+    };
+  });
 }
 
 export async function getOrganizerStats(userId: string): Promise<{
@@ -393,9 +480,11 @@ export async function createEvent(
     "-" +
     Date.now().toString(36);
 
+  const endsAtValue = data.ends_at && data.ends_at.trim() !== "" ? data.ends_at : null;
+
   const result = await db.execute(sql`
     INSERT INTO events (organizer_id, name, slug, description, category, starts_at, ends_at, venue, address, city, status)
-    VALUES (${organizerId}, ${data.name}, ${slug}, ${data.description}, ${data.category}, ${data.starts_at}, ${data.ends_at}, ${data.venue}, ${data.address}, ${data.city}, 'draft')
+    VALUES (${organizerId}, ${data.name}, ${slug}, ${data.description}, ${data.category}, ${data.starts_at}, ${endsAtValue}, ${data.venue}, ${data.address}, ${data.city}, 'draft')
     RETURNING id
   `);
 
@@ -420,12 +509,30 @@ export async function updateEvent(
     throw new Error("Not organizer owner");
   }
 
-  const setClauses = Object.entries(updates)
-    .map(([key, value]) => `${key} = ${JSON.stringify(value)}`)
-    .join(", ");
+  const setFragments: ReturnType<typeof sql>[] = [];
+
+  if (typeof updates["name"] === "string") setFragments.push(sql`name = ${updates["name"]}`);
+  if (typeof updates["description"] === "string") setFragments.push(sql`description = ${updates["description"]}`);
+  if (typeof updates["category"] === "string") setFragments.push(sql`category = ${updates["category"]}`);
+  if (typeof updates["starts_at"] === "string" && updates["starts_at"].length > 0) {
+    setFragments.push(sql`starts_at = ${updates["starts_at"]}`);
+  }
+  if ("ends_at" in updates) {
+    const endsAt = typeof updates["ends_at"] === "string" && updates["ends_at"].trim() !== "" ? updates["ends_at"] : null;
+    setFragments.push(sql`ends_at = ${endsAt}`);
+  }
+  if (typeof updates["venue"] === "string") setFragments.push(sql`venue = ${updates["venue"]}`);
+  if (typeof updates["address"] === "string") setFragments.push(sql`address = ${updates["address"]}`);
+  if (typeof updates["city"] === "string") setFragments.push(sql`city = ${updates["city"]}`);
+
+  if (setFragments.length === 0) {
+    return { id: eventId };
+  }
+
+  const setClause = sql.join(setFragments, sql`, `);
 
   const result = await db.execute(sql`
-    UPDATE events SET ${sql.raw(setClauses)}, updated_at = NOW()
+    UPDATE events SET ${setClause}, updated_at = NOW()
     WHERE id = ${eventId}
     RETURNING id
   `);
@@ -469,28 +576,29 @@ export async function getAdminUsers(search: {
   if (!db) throw new Error("Database not configured");
 
   const { q, role, page = "1", limit = "20" } = search;
-  const pageNum = parseInt(page, 10);
-  const limitNum = parseInt(limit, 10);
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 20);
   const offset = (pageNum - 1) * limitNum;
 
-  let whereClause = "";
-  const params: unknown[] = [];
+  const conditions: ReturnType<typeof sql>[] = [];
 
   if (q) {
-    whereClause = "WHERE (p.full_name ILIKE $" + (params.length + 1) + " OR p.email ILIKE $" + (params.length + 2) + ")";
-    params.push(`%${q}%`, `%${q}%`);
+    const pattern = `%${q}%`;
+    conditions.push(sql`(p.full_name ILIKE ${pattern} OR COALESCE(u.email, '') ILIKE ${pattern})`);
   }
 
   if (role) {
-    const roleParamIndex = params.length + 1;
-    whereClause += (whereClause ? " AND " : " WHERE ") + `EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = p.id AND ur.role = $${roleParamIndex})`;
-    params.push(role);
+    conditions.push(sql`EXISTS (SELECT 1 FROM user_roles ur2 WHERE ur2.user_id = p.id AND ur2.role = ${role}::app_role)`);
   }
 
-  params.push(limitNum, offset);
+  const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
 
   const countResult = await db.execute(sql`
-    SELECT COUNT(*) FROM profiles p ${sql.raw(whereClause)}
+    SELECT COUNT(*)
+    FROM profiles p
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    ${whereClause}
   `);
 
   const totalCount = parseInt((countResult.rows[0]?.["count"] as string) || "0", 10);
@@ -498,35 +606,39 @@ export async function getAdminUsers(search: {
   const usersResult = await db.execute(sql`
     SELECT
       p.id,
-      p.email,
+      COALESCE(u.email, '') AS email,
       p.full_name,
-      p.created_at,
+      COALESCE(u.created_at, p.updated_at) AS created_at,
       json_agg(json_build_object('role', ur.role)) FILTER (WHERE ur.id IS NOT NULL) AS user_roles,
-      json_build_object('verification_status', o.verification_status) AS organizers
+      CASE
+        WHEN o.id IS NOT NULL THEN json_build_object('verification_status', o.verification_status)
+        ELSE NULL
+      END AS organizers
     FROM profiles p
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
     LEFT JOIN user_roles ur ON ur.user_id = p.id
     LEFT JOIN organizers o ON o.user_id = p.id
-    ${sql.raw(whereClause)}
-    GROUP BY p.id, p.email, p.full_name, p.created_at, o.verification_status
-    ORDER BY p.created_at DESC
+    ${whereClause}
+    GROUP BY p.id, u.email, p.full_name, u.created_at, p.updated_at, o.id, o.verification_status
+    ORDER BY COALESCE(u.created_at, p.updated_at) DESC
     LIMIT ${limitNum} OFFSET ${offset}
   `);
 
-  const users = (usersResult.rows as Array<{
-    id: string;
-    email: string;
-    full_name: string;
-    created_at: string;
-    user_roles?: Array<{ role: string }>;
-    organizers?: { verification_status: string } | null;
-  }>).map((u) => ({
-    id: u.id,
-    email: u.email,
-    full_name: u.full_name,
-    created_at: u.created_at,
-    roles: u.user_roles?.map((r) => r.role) ?? [],
-    organizers: u.organizers ?? null,
-  })) as AdminUser[];
+  const users = (usersResult.rows as Array<Record<string, unknown>>).map((u) => {
+    const rawRoles = Array.isArray(u["user_roles"])
+      ? (u["user_roles"] as Array<{ role: string }>)
+      : [];
+    const org = u["organizers"] as { verification_status: string } | null;
+    return {
+      id: String(u["id"]),
+      email: String(u["email"] ?? ""),
+      full_name: String(u["full_name"] ?? ""),
+      created_at: toIsoString(u["created_at"]),
+      roles: rawRoles.map((r) => r.role),
+      organizers: org && org.verification_status ? org : null,
+    };
+  });
 
   return {
     users,
@@ -559,63 +671,71 @@ export async function getAdminEvents(search: {
   if (!db) throw new Error("Database not configured");
 
   const { q, status, page = "1", limit = "20" } = search;
-  const pageNum = parseInt(page, 10);
-  const limitNum = parseInt(limit, 10);
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 20);
   const offset = (pageNum - 1) * limitNum;
 
-  let whereClause = "";
-  const params: unknown[] = [];
+  const conditions: ReturnType<typeof sql>[] = [];
 
   if (q) {
-    whereClause = "WHERE (e.name ILIKE $" + (params.length + 1) + " OR e.description ILIKE $" + (params.length + 2) + ")";
-    params.push(`%${q}%`, `%${q}%`);
+    const pattern = `%${q}%`;
+    conditions.push(sql`(e.name ILIKE ${pattern} OR e.description ILIKE ${pattern})`);
   }
 
   if (status) {
-    const statusParamIndex = params.length + 1;
-    whereClause += (whereClause ? " AND " : " WHERE ") + `e.status = $${statusParamIndex}`;
-    params.push(status);
+    conditions.push(sql`e.status = ${status}::event_status`);
   }
 
-  params.push(limitNum, offset);
+  const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
 
   const countResult = await db.execute(sql`
-    SELECT COUNT(*) FROM events e ${sql.raw(whereClause)}
+    SELECT COUNT(*) FROM events e ${whereClause}
   `);
 
   const totalCount = parseInt((countResult.rows[0]?.["count"] as string) || "0", 10);
 
   const eventsResult = await db.execute(sql`
     SELECT
-      e.*,
-      json_build_object('business_name', o.business_name, 'user_id', o.user_id) AS organizers,
-      json_build_object('full_name', p.full_name, 'email', p.email) AS profiles
+      e.id,
+      e.name,
+      e.slug,
+      e.category,
+      e.status,
+      e.starts_at,
+      e.city,
+      e.organizer_id,
+      e.updated_at,
+      CASE
+        WHEN o.id IS NOT NULL THEN json_build_object('business_name', o.business_name, 'user_id', o.user_id)
+        ELSE NULL
+      END AS organizers,
+      CASE
+        WHEN p.id IS NOT NULL THEN json_build_object('full_name', p.full_name, 'email', COALESCE(u.email, ''))
+        ELSE NULL
+      END AS profiles
     FROM events e
     LEFT JOIN organizers o ON o.id = e.organizer_id
     LEFT JOIN profiles p ON p.id = o.user_id
-    ${sql.raw(whereClause)}
-    ORDER BY e.created_at DESC
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    ${whereClause}
+    ORDER BY e.updated_at DESC
     LIMIT ${limitNum} OFFSET ${offset}
   `);
 
-  const events = (eventsResult.rows as Array<{
-    id: string;
-    name: string;
-    slug: string;
-    category: string;
-    status: string;
-    starts_at: string;
-    city: string;
-    organizer_id: string;
-    created_at: string;
-    organizers: { business_name: string; user_id: string } | null;
-    profiles: { full_name: string; email: string } | null;
-  }>).map((e) => ({
-    ...e,
-    category: e.category,
-    organizers: e.organizers,
-    profiles: e.profiles,
-  })) as AdminEvent[];
+  const events = (eventsResult.rows as Array<Record<string, unknown>>).map((e) => ({
+    id: String(e["id"]),
+    name: String(e["name"] ?? ""),
+    slug: String(e["slug"] ?? ""),
+    category: String(e["category"] ?? ""),
+    status: String(e["status"] ?? "pending"),
+    starts_at: toIsoString(e["starts_at"]),
+    city: String(e["city"] ?? ""),
+    organizer_id: String(e["organizer_id"] ?? ""),
+    created_at: toIsoString(e["created_at"] ?? e["updated_at"]),
+    organizers: (e["organizers"] as AdminEvent["organizers"]) ?? null,
+    profiles: (e["profiles"] as AdminEvent["profiles"]) ?? null,
+  }));
 
   return {
     events,
@@ -643,52 +763,46 @@ export async function getAdminOrders(search: {
   if (!db) throw new Error("Database not configured");
 
   const { status, page = "1", limit = "20" } = search;
-  const pageNum = parseInt(page, 10);
-  const limitNum = parseInt(limit, 10);
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 20);
   const offset = (pageNum - 1) * limitNum;
 
-  let whereClause = "";
-  const params: unknown[] = [];
-
-  if (status) {
-    whereClause = "WHERE o.payment_status = $" + (params.length + 1);
-    params.push(status);
-  }
-
-  params.push(limitNum, offset);
+  const whereClause = status ? sql`WHERE o.payment_status = ${status}::payment_status` : sql``;
 
   const countResult = await db.execute(sql`
-    SELECT COUNT(*) FROM orders o ${sql.raw(whereClause)}
+    SELECT COUNT(*) FROM orders o ${whereClause}
   `);
 
   const totalCount = parseInt((countResult.rows[0]?.["count"] as string) || "0", 10);
 
   const ordersResult = await db.execute(sql`
     SELECT
-      o.*,
-      json_build_object('name', e.name) AS events,
-      json_build_object('full_name', p.full_name, 'email', p.email) AS profiles
+      o.id,
+      o.amount_ngn,
+      o.payment_status,
+      o.transaction_reference,
+      o.created_at,
+      CASE WHEN e.id IS NOT NULL THEN json_build_object('name', e.name) ELSE NULL END AS events,
+      CASE WHEN p.id IS NOT NULL THEN json_build_object('full_name', p.full_name, 'email', COALESCE(u.email, '')) ELSE NULL END AS profiles
     FROM orders o
     LEFT JOIN events e ON e.id = o.event_id
     LEFT JOIN profiles p ON p.id = o.user_id
-    ${sql.raw(whereClause)}
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    ${whereClause}
     ORDER BY o.created_at DESC
     LIMIT ${limitNum} OFFSET ${offset}
   `);
 
-  const orders = (ordersResult.rows as Array<{
-    id: string;
-    amount_ngn: number;
-    payment_status: string;
-    transaction_reference: string;
-    created_at: string;
-    events: { name: string } | null;
-    profiles: { full_name: string; email: string } | null;
-  }>).map((o) => ({
-    ...o,
-    events: o.events,
-    profiles: o.profiles,
-  })) as AdminOrder[];
+  const orders = (ordersResult.rows as Array<Record<string, unknown>>).map((o) => ({
+    id: String(o["id"]),
+    amount_ngn: Number(o["amount_ngn"] ?? 0),
+    payment_status: String(o["payment_status"] ?? "pending"),
+    transaction_reference: String(o["transaction_reference"] ?? ""),
+    created_at: toIsoString(o["created_at"]),
+    events: (o["events"] as AdminOrder["events"]) ?? null,
+    profiles: (o["profiles"] as AdminOrder["profiles"]) ?? null,
+  }));
 
   return {
     orders,
@@ -763,44 +877,43 @@ export async function getUserTickets(userId: string): Promise<TicketWithEvent[]>
         'venue', e.venue,
         'city', e.city,
         'banner_url', e.banner_url,
-        'category', e.category,
         'category', e.category
       ) AS events,
       json_build_object('name', tt.name, 'price_ngn', tt.price_ngn) AS ticket_types
     FROM tickets t
     JOIN events e ON e.id = t.event_id
     JOIN ticket_types tt ON tt.id = t.ticket_type_id
-    WHERE t.user_id = ${userId}
+    WHERE t.user_id = ${userId}::uuid
     ORDER BY t.created_at DESC
   `);
 
-  return (result.rows as Array<{
-    id: string;
-    ticket_number: string;
-    status: string;
-    created_at: string;
-    event_id: string;
-    ticket_type_id: string;
-    events: {
-      id: string;
-      name: string;
-      slug: string;
-      starts_at: string;
-      ends_at: string | null;
-      venue: string;
-      city: string;
-      banner_url: string | null;
-      category: string;
+  return (result.rows as Array<Record<string, unknown>>).map((t) => {
+    const ev = (t["events"] as Record<string, unknown>) ?? {};
+    const tt = (t["ticket_types"] as Record<string, unknown>) ?? {};
+    return {
+      id: String(t["id"]),
+      ticket_number: String(t["ticket_number"] ?? t["qr_code"] ?? ""),
+      status: String(t["status"] ?? "valid"),
+      created_at: toIsoString(t["created_at"]),
+      event_id: String(t["event_id"]),
+      ticket_type_id: String(t["ticket_type_id"]),
+      events: {
+        id: String(ev["id"] ?? ""),
+        name: String(ev["name"] ?? ""),
+        slug: String(ev["slug"] ?? ""),
+        starts_at: toIsoString(ev["starts_at"]),
+        ends_at: toOptionalIsoString(ev["ends_at"]),
+        venue: String(ev["venue"] ?? ""),
+        city: String(ev["city"] ?? ""),
+        banner_url: (ev["banner_url"] as string | null) ?? null,
+        category: String(ev["category"] ?? ""),
+      },
+      ticket_types: {
+        name: String(tt["name"] ?? ""),
+        price_ngn: Number(tt["price_ngn"] ?? 0),
+      },
     };
-    ticket_types: {
-      name: string;
-      price_ngn: number;
-    };
-  }>).map((t) => ({
-    ...t,
-    events: t.events,
-    ticket_types: t.ticket_types,
-  })) as TicketWithEvent[];
+  });
 }
 
 export interface OrderWithItems {
@@ -856,32 +969,37 @@ export async function getUserOrders(userId: string): Promise<OrderWithItems[]> {
     ORDER BY o.created_at DESC
   `);
 
-  return (result.rows as Array<{
-    id: string;
-    amount_ngn: number;
-    payment_status: string;
-    created_at: string;
-    transaction_reference: string;
-    events: {
-      id: string;
-      name: string;
-      slug: string;
-      starts_at: string;
-      venue: string;
-      city: string;
+  return (result.rows as Array<Record<string, unknown>>).map((o) => {
+    const ev = (o["events"] as Record<string, unknown>) ?? {};
+    const rawItems = Array.isArray(o["order_items"])
+      ? (o["order_items"] as Array<Record<string, unknown>>)
+      : [];
+    return {
+      id: String(o["id"]),
+      amount_ngn: Number(o["amount_ngn"] ?? 0),
+      payment_status: String(o["payment_status"] ?? "pending"),
+      created_at: toIsoString(o["created_at"]),
+      transaction_reference: String(o["transaction_reference"] ?? ""),
+      events: {
+        id: String(ev["id"] ?? ""),
+        name: String(ev["name"] ?? ""),
+        slug: String(ev["slug"] ?? ""),
+        starts_at: toIsoString(ev["starts_at"]),
+        venue: String(ev["venue"] ?? ""),
+        city: String(ev["city"] ?? ""),
+      },
+      order_items: rawItems.map((item) => {
+        const tt = (item["ticket_types"] as Record<string, unknown>) ?? {};
+        return {
+          quantity: Number(item["quantity"] ?? 0),
+          unit_price_ngn: Number(item["unit_price_ngn"] ?? 0),
+          ticket_types: {
+            name: String(tt["name"] ?? ""),
+          },
+        };
+      }),
     };
-    order_items: Array<{
-      quantity: number;
-      unit_price_ngn: number;
-      ticket_types: {
-        name: string;
-      };
-    }>;
-  }>).map((o) => ({
-    ...o,
-    events: o.events,
-    order_items: o.order_items,
-  })) as OrderWithItems[];
+  });
 }
 
 export async function getUserProfile(userId: string): Promise<{
@@ -895,22 +1013,23 @@ export async function getUserProfile(userId: string): Promise<{
   if (!db) throw new Error("Database not configured");
 
   const result = await db.execute(sql`
-    SELECT p.*, u.email
+    SELECT p.id, p.full_name, p.phone, p.avatar_url, p.updated_at, COALESCE(u.email, '') AS email
     FROM profiles p
-    JOIN "user" u ON u.id = (SELECT user_id FROM user_profile_map WHERE profile_id = p.id)
-    WHERE p.id = ${userId}
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    WHERE p.id = ${userId}::uuid
   `);
 
   if (!result.rows[0]) return null;
 
   const row = result.rows[0] as Record<string, unknown>;
   return {
-    id: row["id"] as string,
-    full_name: row["full_name"] as string,
-    phone: row["phone"] as string | null,
-    avatar_url: row["avatar_url"] as string | null,
-    updated_at: row["updated_at"] as string,
-    email: row["email"] as string,
+    id: String(row["id"]),
+    full_name: String(row["full_name"] ?? ""),
+    phone: (row["phone"] as string | null) ?? null,
+    avatar_url: (row["avatar_url"] as string | null) ?? null,
+    updated_at: toIsoString(row["updated_at"]),
+    email: String(row["email"] ?? ""),
   };
 }
 
@@ -987,27 +1106,41 @@ export async function getTicketDetails(ticketId: string, userId: string): Promis
         'venue', e.venue,
         'city', e.city,
         'banner_url', e.banner_url,
-        'category', e.category,
         'category', e.category
       ) AS events,
       json_build_object('name', tt.name, 'price_ngn', tt.price_ngn) AS ticket_types
     FROM tickets t
     JOIN events e ON e.id = t.event_id
     JOIN ticket_types tt ON tt.id = t.ticket_type_id
-    WHERE t.id = ${ticketId}
+    WHERE t.id = ${ticketId}::uuid
   `);
 
   if (!result.rows[0]) return null;
   const row = result.rows[0] as Record<string, unknown>;
+  const ev = (row["events"] as Record<string, unknown>) ?? {};
+  const tt = (row["ticket_types"] as Record<string, unknown>) ?? {};
   return {
-    id: row["id"] as string,
-    ticket_number: row["ticket_number"] as string,
-    status: row["status"] as string,
-    created_at: row["created_at"] as string,
-    event_id: row["event_id"] as string,
-    ticket_type_id: row["ticket_type_id"] as string,
-    events: row["events"] as TicketWithDetails["events"],
-    ticket_types: row["ticket_types"] as TicketWithDetails["ticket_types"],
+    id: String(row["id"]),
+    ticket_number: String(row["ticket_number"] ?? row["qr_code"] ?? ""),
+    status: String(row["status"] ?? "valid"),
+    created_at: toIsoString(row["created_at"]),
+    event_id: String(row["event_id"]),
+    ticket_type_id: String(row["ticket_type_id"]),
+    events: {
+      id: String(ev["id"] ?? ""),
+      name: String(ev["name"] ?? ""),
+      slug: String(ev["slug"] ?? ""),
+      starts_at: toIsoString(ev["starts_at"]),
+      ends_at: toOptionalIsoString(ev["ends_at"]),
+      venue: String(ev["venue"] ?? ""),
+      city: String(ev["city"] ?? ""),
+      banner_url: (ev["banner_url"] as string | null) ?? null,
+      category: String(ev["category"] ?? ""),
+    },
+    ticket_types: {
+      name: String(tt["name"] ?? ""),
+      price_ngn: Number(tt["price_ngn"] ?? 0),
+    },
   };
 }
 

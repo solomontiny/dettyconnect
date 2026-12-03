@@ -1,4 +1,5 @@
 import { betterAuth, BetterAuthOptions } from "better-auth";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
@@ -71,7 +72,7 @@ export const getAuth = async (request?: Request) => {
     schema,
   });
 
-  const plugins: BetterAuthOptions["plugins"] = [];
+  const plugins: BetterAuthOptions["plugins"] = [tanstackStartCookies()];
 
   const betterAuthSecret = getEnv("BETTER_AUTH_SECRET");
 

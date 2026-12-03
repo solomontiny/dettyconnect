@@ -33,9 +33,10 @@ export const Route = createFileRoute("/api/user/profile")({
           }
 
           const profileResult = await db.execute(sql`
-            SELECT p.full_name, p.phone, p.avatar_url
+            SELECT p.full_name, p.phone, p.avatar_url, u.email
             FROM profiles p
             JOIN user_profile_map upm ON upm.profile_id = p.id
+            LEFT JOIN "user" u ON u.id = upm.user_id
             WHERE upm.user_id = ${userId}
           `);
 
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/api/user/profile")({
               full_name: profile["full_name"],
               phone: profile["phone"],
               avatar_url: profile["avatar_url"],
+              email: profile["email"] ?? session.user.email,
             }),
             {
               status: 200,
