@@ -383,32 +383,17 @@ function HeroSection() {
 
 function AdvertisementSection() {
   return (
-    <section className="py-16 md:py-20 bg-white border-t border-gray-100" aria-label="Advertisement">
+    <section className="py-16 md:py-20 bg-white border-t border-gray-100" aria-label="App download">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <div className="relative aspect-[21/9] max-w-6xl mx-auto rounded-[24px] overflow-hidden bg-gray-50 border border-gray-200">
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center px-8">
-              <div className="inline-flex items-center gap-2 bg-black/5 text-black px-4 py-2 rounded-full text-sm font-medium mb-4">
-                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                Advertisement
-              </div>
-              <p className="font-display text-2xl md:text-3xl lg:text-4xl font-bold text-black mb-2">
-                Your brand could be here
-              </p>
-              <p className="text-gray-600 text-lg max-w-md mx-auto">
-                Reach Lagos' most active event-goers. Premium placement on DETTYCONNECT's homepage.
-              </p>
-              <Button
-                variant="outline"
-                className="mt-6 gap-2 border-gray-300 hover:border-black hover:bg-gray-50"
-                onClick={() => (window.location.href = "mailto:advertise@dettyconnect.com")}
-              >
-                Advertise with DETTYCONNECT
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+        <div className="relative max-w-6xl mx-auto rounded-[24px] overflow-hidden" style={{ aspectRatio: "2048/301" }}>
+          <img
+            src="/dettyconnect-download-banner.png"
+            alt="Download DETTYCONNECT on the App Store and Google Play"
+            className="w-full h-full object-contain"
+            width="2048"
+            height="301"
+            loading="lazy"
+          />
         </div>
       </div>
     </section>
