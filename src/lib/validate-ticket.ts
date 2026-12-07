@@ -34,7 +34,7 @@ export const validateTicket = async ({
   const result = await db.execute(sql`
     SELECT
       t.id,
-      t.ticket_number,
+      t.qr_code AS ticket_number,
       t.event_id,
       t.status,
       e.name as event_name,
@@ -44,7 +44,7 @@ export const validateTicket = async ({
     JOIN events e ON e.id = t.event_id
     JOIN ticket_types tt ON tt.id = t.ticket_type_id
     JOIN profiles p ON p.id = t.user_id
-    WHERE t.ticket_number = ${ticketNumber}
+    WHERE t.qr_code = ${ticketNumber}
   `);
 
   const ticket = result.rows[0] as

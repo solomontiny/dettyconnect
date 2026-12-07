@@ -1144,6 +1144,219 @@ export async function getTicketDetails(ticketId: string, userId: string): Promis
   };
 }
 
+
+export interface TicketTypeData {
+  id: string;
+  name: string;
+  price_ngn: number;
+  total_quantity: number;
+  max_per_customer: number;
+  sales_start_at: string | null;
+  sales_end_at: string | null;
+  reserved_quantity: number;
+  sold_quantity: number;
+}
+
+export async function getTicketTypesForEvent(eventId: string, userId: string): Promise<TicketTypeData[]> {
+  if (!db) throw new Error("Database not configured");
+
+  const ownershipResult = await db.execute(sql`
+    SELECT o.user_id FROM events e
+    JOIN organizers o ON o.id = e.organizer_id
+    WHERE e.id = ${eventId}
+  `);
+
+  if (!ownershipResult.rows[0] || ownershipResult.rows[0]["user_id"] !== userId) {
+    throw new Error("Not organizer owner");
+  }
+
+  const result = await db.execute(sql`
+    SELECT id, name, price_ngn, total_quantity, max_per_customer, sales_start_at, sales_end_at, reserved_quantity, sold_quantity
+    FROM ticket_types
+    WHERE event_id = ${eventId}
+    ORDER BY price_ngn ASC
+  `);
+
+  return (result.rows as Array<Record<string, unknown>>).map((tt) => ({
+    id: String(tt["id"]),
+    name: String(tt["name"] ?? ""),
+    price_ngn: Number(tt["price_ngn"] ?? 0),
+    total_quantity: Number(tt["total_quantity"] ?? 0),
+    max_per_customer: Number(tt["max_per_customer"] ?? 5),
+    sales_start_at: toOptionalIsoString(tt["sales_start_at"]),
+    sales_end_at: toOptionalIsoString(tt["sales_end_at"]),
+    reserved_quantity: Number(tt["reserved_quantity"] ?? 0),
+    sold_quantity: Number(tt["sold_quantity"] ?? 0),
+  }));
+}
+
+export async function createTicketType(
+  userId: string,
+  eventId: string,
+  data: {
+    name: string;
+    price_ngn: number;
+    total_quantity: number;
+    max_per_customer: number;
+    sales_start_at: string | null;
+    sales_end_at: string | null;
+  }
+): Promise<{ id: string } | null> {
+  if (!db) throw new Error("Database not configured");
+
+  const ownershipResult = await db.execute(sql`
+    SELECT o.user_id FROM events e
+    JOIN organizers o ON o.id = e.organizer_id
+    WHERE e.id = ${eventId}
+  `);
+
+  if (!ownershipResult.rows[0] || ownershipResult.rows[0]["user_id"] !== userId) {
+    throw new Error("Not organizer owner");
+  }
+
+  const eventStatus = await db.execute(sql`SELECT status FROM events WHERE id = ${eventId}`);
+  if (!eventStatus.rows[0] || !['draft', 'pending', 'cancelled'].includes(eventStatus.rows[0]["status"] as string)) {
+    throw new Error("Cannot add ticket types to published events");
+  }
+
+  const endsAtValue = data.sales_end_at && data.sales_end_at.trim() !== "" ? data.sales_end_at : null;
+  const startsAtValue = data.sales_start_at && data.sales_start_at.trim() !== "" ? data.sales_start_at : null;
+
+  const result = await db.execute(sql`
+    INSERT INTO ticket_types (event_id, name, price_ngn, total_quantity, max_per_customer, sales_start_at, sales_end_at)
+    VALUES (${eventId}, ${data.name}, ${data.price_ngn}, ${data.total_quantity}, ${data.max_per_customer}, ${startsAtValue}, ${endsAtValue})
+    RETURNING id
+  `);
+
+  if (!result.rows[0]) return null;
+  return { id: result.rows[0]["id"] as string };
+}
+
+export async function updateTicketType(
+  userId: string,
+  ticketTypeId: string,
+  updates: {
+    name?: string;
+    price_ngn?: number;
+    total_quantity?: number;
+    max_per_customer?: number;
+    sales_start_at?: string | null;
+    sales_end_at?: string | null;
+  }
+): Promise<{ id: string } | null> {
+  if (!db) throw new Error("Database not configured");
+
+  const ownershipResult = await db.execute(sql`
+    SELECT o.user_id, tt.sold_quantity, tt.reserved_quantity FROM ticket_types tt
+    JOIN events e ON e.id = tt.event_id
+    JOIN organizers o ON o.id = e.organizer_id
+    WHERE tt.id = ${ticketTypeId}
+  `);
+
+  const ticketType = ownershipResult.rows[0];
+  if (!ticketType || ticketType["user_id"] !== userId) {
+    throw new Error("Not organizer owner");
+  }
+
+  const eventStatus = await db.execute(sql`
+    SELECT e.status FROM ticket_types tt
+    JOIN events e ON e.id = tt.event_id
+    WHERE tt.id = ${ticketTypeId}
+  `);
+  if (!eventStatus.rows[0] || !['draft', 'pending', 'cancelled'].includes(eventStatus.rows[0]["status"] as string)) {
+    throw new Error("Cannot update ticket types for published events");
+  }
+
+  if (typeof updates.total_quantity === "number") {
+    const committedQuantity =
+      Number(ticketType["sold_quantity"] ?? 0) + Number(ticketType["reserved_quantity"] ?? 0);
+    if (updates.total_quantity < committedQuantity) {
+      throw new Error("Total quantity cannot be lower than sold and reserved tickets");
+    }
+  }
+
+  const setFragments: ReturnType<typeof sql>[] = [];
+
+  if (typeof updates["name"] === "string") setFragments.push(sql`name = ${updates["name"]}`);
+  if (typeof updates["price_ngn"] === "number") setFragments.push(sql`price_ngn = ${updates["price_ngn"]}`);
+  if (typeof updates["total_quantity"] === "number") setFragments.push(sql`total_quantity = ${updates["total_quantity"]}`);
+  if (typeof updates["max_per_customer"] === "number") setFragments.push(sql`max_per_customer = ${updates["max_per_customer"]}`);
+  if ("sales_start_at" in updates) {
+    const val = typeof updates["sales_start_at"] === "string" && updates["sales_start_at"].trim() !== "" ? updates["sales_start_at"] : null;
+    setFragments.push(sql`sales_start_at = ${val}`);
+  }
+  if ("sales_end_at" in updates) {
+    const val = typeof updates["sales_end_at"] === "string" && updates["sales_end_at"].trim() !== "" ? updates["sales_end_at"] : null;
+    setFragments.push(sql`sales_end_at = ${val}`);
+  }
+
+  if (setFragments.length === 0) {
+    return { id: ticketTypeId };
+  }
+
+  const setClause = sql.join(setFragments, sql`, `);
+  const capacityGuard =
+    typeof updates.total_quantity === "number"
+      ? sql`AND ${updates.total_quantity} >= COALESCE(reserved_quantity, 0) + COALESCE(sold_quantity, 0)`
+      : sql``;
+
+  const result = await db.execute(sql`
+    UPDATE ticket_types SET ${setClause}, updated_at = NOW()
+    WHERE id = ${ticketTypeId} ${capacityGuard}
+    RETURNING id
+  `);
+
+  if (!result.rows[0]) {
+    if (typeof updates.total_quantity === "number") {
+      throw new Error("Total quantity cannot be lower than sold and reserved tickets");
+    }
+    return null;
+  }
+  return { id: result.rows[0]["id"] as string };
+}
+
+export async function deleteTicketType(userId: string, ticketTypeId: string): Promise<boolean> {
+  if (!db) throw new Error("Database not configured");
+
+  const ownershipResult = await db.execute(sql`
+    SELECT o.user_id, tt.sold_quantity, tt.reserved_quantity FROM ticket_types tt
+    JOIN events e ON e.id = tt.event_id
+    JOIN organizers o ON o.id = e.organizer_id
+    WHERE tt.id = ${ticketTypeId}
+  `);
+
+  const ticketType = ownershipResult.rows[0];
+  if (!ticketType || ticketType["user_id"] !== userId) {
+    throw new Error("Not organizer owner");
+  }
+
+  const eventStatus = await db.execute(sql`
+    SELECT e.status FROM ticket_types tt
+    JOIN events e ON e.id = tt.event_id
+    WHERE tt.id = ${ticketTypeId}
+  `);
+  if (!eventStatus.rows[0] || !['draft', 'pending', 'cancelled'].includes(eventStatus.rows[0]["status"] as string)) {
+    throw new Error("Cannot delete ticket types for published events");
+  }
+
+  if (Number(ticketType["sold_quantity"] ?? 0) > 0 || Number(ticketType["reserved_quantity"] ?? 0) > 0) {
+    throw new Error("Cannot delete ticket type with sold or reserved tickets");
+  }
+
+  const result = await db.execute(sql`
+    DELETE FROM ticket_types
+    WHERE id = ${ticketTypeId}
+      AND COALESCE(sold_quantity, 0) = 0
+      AND COALESCE(reserved_quantity, 0) = 0
+    RETURNING id
+  `);
+  if (!result.rows[0]) {
+    throw new Error("Cannot delete ticket type with sold or reserved tickets");
+  }
+
+  return true;
+}
+
 export interface ApplyOrganizerData {
   business_name: string;
   contact_email: string;
@@ -1374,4 +1587,218 @@ export async function linkUserToProfile(betterAuthUserId: string, profileId: str
   }
 
   return true;
+}
+
+export interface AdminTicket {
+  id: string;
+  ticket_number: string;
+  status: string;
+  created_at: string;
+  checked_in_at: string | null;
+  event_id: string;
+  ticket_type_id: string;
+  user_id: string;
+  order_id: string;
+  events: {
+    id: string;
+    name: string;
+    slug: string;
+    starts_at: string;
+    ends_at: string | null;
+    venue: string;
+    city: string;
+    banner_url: string | null;
+    category: string;
+  } | null;
+  ticket_types: {
+    id: string;
+    name: string;
+    price_ngn: number;
+  } | null;
+  profiles: {
+    full_name: string;
+    email: string;
+  } | null;
+  orders: {
+    transaction_reference: string;
+    amount_ngn: number;
+    payment_status: string;
+  } | null;
+}
+
+export async function getAdminTickets(search: {
+  q?: string;
+  status?: string;
+  event_id?: string;
+  page?: string;
+  limit?: string;
+}): Promise<{ tickets: AdminTicket[]; totalCount: number; page: number; totalPages: number }> {
+  if (!db) throw new Error("Database not configured");
+
+  const { q, status, event_id, page = "1", limit = "20" } = search;
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 20);
+  const offset = (pageNum - 1) * limitNum;
+
+  const conditions: ReturnType<typeof sql>[] = [];
+
+  if (q) {
+    const pattern = `%${q}%`;
+    conditions.push(sql`(t.qr_code ILIKE ${pattern} OR p.full_name ILIKE ${pattern} OR COALESCE(u.email, '') ILIKE ${pattern} OR e.name ILIKE ${pattern})`);
+  }
+
+  if (status) {
+    conditions.push(sql`t.status = ${status}::ticket_status`);
+  }
+
+  if (event_id) {
+    conditions.push(sql`t.event_id = ${event_id}::uuid`);
+  }
+
+  const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
+
+  const countResult = await db.execute(sql`
+    SELECT COUNT(*)
+    FROM tickets t
+    LEFT JOIN events e ON e.id = t.event_id
+    LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
+    LEFT JOIN orders o ON o.id = t.order_id
+    LEFT JOIN profiles p ON p.id = t.user_id
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    ${whereClause}
+  `);
+
+  const totalCount = parseInt((countResult.rows[0]?.["count"] as string) || "0", 10);
+
+  const ticketsResult = await db.execute(sql`
+    SELECT
+      t.id,
+      t.qr_code AS ticket_number,
+      t.status,
+      t.created_at,
+      t.checked_in_at,
+      t.event_id,
+      t.ticket_type_id,
+      t.user_id,
+      t.order_id,
+      CASE
+        WHEN e.id IS NOT NULL THEN json_build_object(
+          'id', e.id,
+          'name', e.name,
+          'slug', e.slug,
+          'starts_at', e.starts_at,
+          'ends_at', e.ends_at,
+          'venue', e.venue,
+          'city', e.city,
+          'banner_url', e.banner_url,
+          'category', e.category
+        )
+        ELSE NULL
+      END AS events,
+      CASE
+        WHEN tt.id IS NOT NULL THEN json_build_object(
+          'id', tt.id,
+          'name', tt.name,
+          'price_ngn', tt.price_ngn
+        )
+        ELSE NULL
+      END AS ticket_types,
+      CASE
+        WHEN p.id IS NOT NULL THEN json_build_object(
+          'full_name', p.full_name,
+          'email', COALESCE(u.email, '')
+        )
+        ELSE NULL
+      END AS profiles,
+      CASE
+        WHEN o.id IS NOT NULL THEN json_build_object(
+          'transaction_reference', o.transaction_reference,
+          'amount_ngn', o.amount_ngn,
+          'payment_status', o.payment_status
+        )
+        ELSE NULL
+      END AS orders
+    FROM tickets t
+    LEFT JOIN events e ON e.id = t.event_id
+    LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
+    LEFT JOIN orders o ON o.id = t.order_id
+    LEFT JOIN profiles p ON p.id = t.user_id
+    LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    ${whereClause}
+    ORDER BY t.created_at DESC
+    LIMIT ${limitNum} OFFSET ${offset}
+  `);
+
+  const tickets = (ticketsResult.rows as Array<Record<string, unknown>>).map((t) => ({
+    id: String(t["id"]),
+    ticket_number: String(t["ticket_number"] ?? ""),
+    status: String(t["status"] ?? "pending_payment"),
+    created_at: toIsoString(t["created_at"]),
+    checked_in_at: toOptionalIsoString(t["checked_in_at"]),
+    event_id: String(t["event_id"]),
+    ticket_type_id: String(t["ticket_type_id"]),
+    user_id: String(t["user_id"]),
+    order_id: String(t["order_id"]),
+    events: (t["events"] as AdminTicket["events"]) ?? null,
+    ticket_types: (t["ticket_types"] as AdminTicket["ticket_types"]) ?? null,
+    profiles: (t["profiles"] as AdminTicket["profiles"]) ?? null,
+    orders: (t["orders"] as AdminTicket["orders"]) ?? null,
+  }));
+
+  return {
+    tickets,
+    totalCount,
+    page: pageNum,
+    totalPages: Math.ceil(totalCount / limitNum),
+  };
+}
+
+export interface AdminTicketStats {
+  totalTickets: number;
+  validTickets: number;
+  usedTickets: number;
+  cancelledTickets: number;
+  pendingPaymentTickets: number;
+  checkedInToday: number;
+  revenueFromTickets: number;
+}
+
+export async function getAdminTicketStats(): Promise<AdminTicketStats> {
+  if (!db) throw new Error("Database not configured");
+
+  const [
+    totalResult,
+    validResult,
+    usedResult,
+    cancelledResult,
+    pendingResult,
+    checkedInTodayResult,
+    revenueResult,
+  ] = await Promise.all([
+    db.execute(sql`SELECT COUNT(*) FROM tickets`),
+    db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'valid'`),
+    db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'used'`),
+    db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'cancelled'`),
+    db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'pending_payment'`),
+    db.execute(sql`SELECT COUNT(*) FROM tickets WHERE checked_in_at >= CURRENT_DATE AND status = 'used'`),
+    db.execute(sql`
+      SELECT SUM(tt.price_ngn) as total
+      FROM tickets t
+      JOIN ticket_types tt ON tt.id = t.ticket_type_id
+      JOIN orders o ON o.id = t.order_id
+      WHERE o.payment_status = 'paid' AND t.status IN ('valid', 'used')
+    `),
+  ]);
+
+  return {
+    totalTickets: parseInt((totalResult.rows[0]?.["count"] as string) || "0", 10),
+    validTickets: parseInt((validResult.rows[0]?.["count"] as string) || "0", 10),
+    usedTickets: parseInt((usedResult.rows[0]?.["count"] as string) || "0", 10),
+    cancelledTickets: parseInt((cancelledResult.rows[0]?.["count"] as string) || "0", 10),
+    pendingPaymentTickets: parseInt((pendingResult.rows[0]?.["count"] as string) || "0", 10),
+    checkedInToday: parseInt((checkedInTodayResult.rows[0]?.["count"] as string) || "0", 10),
+    revenueFromTickets: parseInt((revenueResult.rows[0]?.["total"] as string) || "0", 10),
+  };
 }

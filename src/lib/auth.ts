@@ -88,12 +88,14 @@ export const getAuth = async (request?: Request) => {
         enabled: true,
         requireEmailVerification: true,
         sendResetPassword: async ({ user, url }) => {
-          await sendPasswordResetEmail(user.email, url, user.name);
+          const sent = await sendPasswordResetEmail(user.email, url, user.name);
+          if (!sent) throw new Error("Password reset email could not be sent");
         },
       },
       emailVerification: {
         sendVerificationEmail: async ({ user, url }) => {
-          await sendVerificationEmail(user.email, url, user.name);
+          const sent = await sendVerificationEmail(user.email, url, user.name);
+          if (!sent) throw new Error("Verification email could not be sent");
         },
         expiresIn: 60 * 60 * 24, // 24 hours
       },

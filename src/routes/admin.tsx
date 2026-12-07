@@ -46,7 +46,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import { getAdminStatsFn, getAdminUsersFn, getAdminEventsFn, getAdminOrdersFn, updateUserRoleFn, updateEventStatusFn } from "./admin.server";
+import { getAdminStatsFn, getAdminUsersFn, getAdminEventsFn, getAdminOrdersFn, getAdminTicketsFn, getAdminTicketStatsFn, updateUserRoleFn, updateEventStatusFn } from "./admin.server";
 
 interface AdminUser {
   id: string;
@@ -81,6 +81,53 @@ interface AdminOrder {
   profiles: { full_name: string; email: string } | null;
 }
 
+interface AdminTicket {
+  id: string;
+  ticket_number: string;
+  status: string;
+  created_at: string;
+  checked_in_at: string | null;
+  event_id: string;
+  ticket_type_id: string;
+  user_id: string;
+  order_id: string;
+  events: {
+    id: string;
+    name: string;
+    slug: string;
+    starts_at: string;
+    ends_at: string | null;
+    venue: string;
+    city: string;
+    banner_url: string | null;
+    category: string;
+  } | null;
+  ticket_types: {
+    id: string;
+    name: string;
+    price_ngn: number;
+  } | null;
+  profiles: {
+    full_name: string;
+    email: string;
+  } | null;
+  orders: {
+    transaction_reference: string;
+    amount_ngn: number;
+    payment_status: string;
+  } | null;
+}
+
+interface AdminTicketStats {
+  totalTickets: number;
+  validTickets: number;
+  usedTickets: number;
+  cancelledTickets: number;
+  pendingPaymentTickets: number;
+  checkedInToday: number;
+  revenueFromTickets: number;
+}
+
 function AdminDashboard() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("overview");
@@ -92,16 +139,30 @@ function AdminDashboard() {
   const [eventPage, setEventPage] = useState(1);
   const [orderPage, setOrderPage] = useState(1);
   const [orderStatusFilter, setOrderStatusFilter] = useState("");
+  const [ticketSearch, setTicketSearch] = useState("");
+  const [ticketStatusFilter, setTicketStatusFilter] = useState("");
+  const [ticketEventFilter, setTicketEventFilter] = useState("");
+  const [ticketPage, setTicketPage] = useState(1);
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    isError: statsError,
+    error: statsQueryError,
+  } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: () => getAdminStatsFn(),
   });
+  const adminAccessRequired =
+    statsError &&
+    statsQueryError instanceof Error &&
+    statsQueryError.message.includes("Admin access required");
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-users", userSearch, userRoleFilter, userPage],
     queryFn: () => getAdminUsersFn({ data: { q: userSearch, role: userRoleFilter, page: String(userPage) } }),
     select: (data) => data as { users: AdminUser[]; totalCount: number; page: number; totalPages: number },
+    enabled: activeTab === "users",
   });
 
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
@@ -109,12 +170,42 @@ function AdminDashboard() {
     queryFn: () =>
       getAdminEventsFn({ data: { q: eventSearch, status: eventStatusFilter, page: String(eventPage) } }),
     select: (data) => data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
+    enabled: activeTab === "events",
   });
 
   const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ["admin-orders", orderStatusFilter, orderPage],
     queryFn: () => getAdminOrdersFn({ data: { status: orderStatusFilter, page: String(orderPage) } }),
     select: (data) => data as { orders: AdminOrder[]; totalCount: number; page: number; totalPages: number },
+    enabled: activeTab === "orders",
+  });
+
+  const { data: ticketsData, isLoading: ticketsLoading, isError: ticketsError } = useQuery({
+    queryKey: ["admin-tickets", ticketSearch, ticketStatusFilter, ticketEventFilter, ticketPage],
+    queryFn: () =>
+      getAdminTicketsFn({
+        data: {
+          q: ticketSearch,
+          status: ticketStatusFilter,
+          event_id: ticketEventFilter,
+          page: String(ticketPage),
+        },
+      }),
+    select: (data) => data as { tickets: AdminTicket[]; totalCount: number; page: number; totalPages: number },
+    enabled: activeTab === "tickets",
+  });
+
+  const { data: ticketStats, isLoading: ticketStatsLoading, isError: ticketStatsError } = useQuery({
+    queryKey: ["admin-ticket-stats"],
+    queryFn: () => getAdminTicketStatsFn(),
+    enabled: activeTab === "tickets",
+  });
+
+  const { data: ticketEventsData } = useQuery({
+    queryKey: ["admin-ticket-events"],
+    queryFn: () => getAdminEventsFn({ data: { page: "1", limit: "100" } }),
+    select: (data) => data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
+    enabled: activeTab === "tickets",
   });
 
   const statusConfig: Record<
@@ -142,6 +233,16 @@ function AdminDashboard() {
   const userRoles = ["customer", "organizer", "admin", "staff"];
   const eventStatuses = ["draft", "pending", "published", "cancelled", "rejected"];
   const orderStatuses = ["paid", "pending", "failed", "expired", "refunded"];
+  const ticketStatuses = ["valid", "used", "cancelled", "pending_payment"];
+  const ticketStatusConfig: Record<
+    string,
+    { variant: "default" | "secondary" | "destructive" | "outline"; label: string }
+  > = {
+    valid: { variant: "default", label: "Valid" },
+    used: { variant: "secondary", label: "Checked in" },
+    cancelled: { variant: "destructive", label: "Cancelled" },
+    pending_payment: { variant: "outline", label: "Pending payment" },
+  };
 
   // Skeleton loaders
   function StatsSkeleton() {
@@ -175,6 +276,30 @@ function AdminDashboard() {
           </div>
         </div>
         <div className="h-64 bg-muted rounded" />
+      </div>
+    );
+  }
+
+  if (statsError) {
+    return (
+      <div className="container mx-auto px-4 py-12">
+        <Card className="mx-auto max-w-lg">
+          <CardHeader>
+            <CardTitle>{adminAccessRequired ? "Admin access required" : "Dashboard unavailable"}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {adminAccessRequired
+                ? "Sign in with an administrator account to view platform data."
+                : "Platform data could not be loaded. Please try again later."}
+            </p>
+            {adminAccessRequired && (
+              <Button asChild>
+                <Link to="/login">Sign in</Link>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -254,11 +379,12 @@ function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="overview" onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
+          <TabsTrigger value="tickets">Tickets</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-6">
@@ -702,6 +828,177 @@ function AdminDashboard() {
                         size="sm"
                         disabled={orderPage === ordersData.totalPages}
                         onClick={() => setOrderPage((p) => p + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="tickets" className="mt-6">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Total tickets", value: ticketStats?.totalTickets },
+              { label: "Valid", value: ticketStats?.validTickets },
+              { label: "Checked in", value: ticketStats?.usedTickets },
+              { label: "Revenue", value: ticketStats?.revenueFromTickets, currency: true },
+            ].map((stat) => (
+              <Card key={stat.label}>
+                <CardContent className="pt-6">
+                  <p className="text-sm text-muted-foreground">{stat.label}</p>
+                  <p className="text-2xl font-bold">
+                    {ticketStatsError
+                      ? "Unavailable"
+                      : ticketStatsLoading
+                      ? "..."
+                      : stat.currency
+                        ? `₦${(stat.value ?? 0).toLocaleString()}`
+                        : (stat.value ?? 0).toLocaleString()}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle>Ticket Management</CardTitle>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    placeholder="Search tickets..."
+                    value={ticketSearch}
+                    onChange={(event) => {
+                      setTicketSearch(event.target.value);
+                      setTicketPage(1);
+                    }}
+                    className="sm:w-64"
+                  />
+                  <Select
+                    value={ticketStatusFilter || "__all__"}
+                    onValueChange={(value) => {
+                      setTicketStatusFilter(value === "__all__" ? "" : value);
+                      setTicketPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="sm:w-44">
+                      <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">All statuses</SelectItem>
+                      {ticketStatuses.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {ticketStatusConfig[status]?.label ?? status}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={ticketEventFilter || "__all__"}
+                    onValueChange={(value) => {
+                      setTicketEventFilter(value === "__all__" ? "" : value);
+                      setTicketPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="sm:w-52">
+                      <SelectValue placeholder="All events" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">All events</SelectItem>
+                      {ticketEventsData?.events.map((event) => (
+                        <SelectItem key={event.id} value={event.id}>
+                          {event.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {ticketsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-64 bg-muted" />
+                </div>
+              ) : ticketsError ? (
+                <p className="py-8 text-center text-destructive">Could not load tickets.</p>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Ticket</TableHead>
+                          <TableHead>Customer</TableHead>
+                          <TableHead>Event / type</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Issued</TableHead>
+                          <TableHead>Check-in</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {ticketsData?.tickets.map((ticket) => {
+                          const config = ticketStatusConfig[ticket.status] ?? {
+                            variant: "outline" as const,
+                            label: ticket.status,
+                          };
+                          return (
+                            <TableRow key={ticket.id}>
+                              <TableCell className="font-medium">{ticket.ticket_number}</TableCell>
+                              <TableCell>
+                                <p className="font-medium">{ticket.profiles?.full_name || "Unknown"}</p>
+                                <p className="text-sm text-muted-foreground">{ticket.profiles?.email || ""}</p>
+                              </TableCell>
+                              <TableCell>
+                                <p>{ticket.events?.name || "Unknown event"}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {ticket.ticket_types?.name || "Unknown ticket type"}
+                                </p>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={config.variant}>{config.label}</Badge>
+                              </TableCell>
+                              <TableCell>{format(new Date(ticket.created_at), "MMM d, yyyy")}</TableCell>
+                              <TableCell>
+                                {ticket.checked_in_at
+                                  ? format(new Date(ticket.checked_in_at), "MMM d, yyyy h:mm a")
+                                  : "—"}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                        {ticketsData?.tickets.length === 0 && (
+                          <TableRow>
+                            <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                              No tickets match these filters.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {ticketsData && ticketsData.totalPages > 1 && (
+                    <div className="mt-4 flex items-center justify-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={ticketPage === 1}
+                        onClick={() => setTicketPage((page) => page - 1)}
+                      >
+                        Previous
+                      </Button>
+                      <span className="px-4 text-sm text-muted-foreground">
+                        Page {ticketPage} of {ticketsData.totalPages}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={ticketPage === ticketsData.totalPages}
+                        onClick={() => setTicketPage((page) => page + 1)}
                       >
                         Next
                       </Button>

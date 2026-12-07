@@ -279,17 +279,25 @@ function HeroSection() {
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+              transition={{ duration: 1.0, ease: [0.25, 0.46, 0.45, 0.94] }}
               className="mb-8 md:mb-12"
             >
-              <img
-                src="/dettyconnect-logo-reveal.gif"
-                alt="DETTYCONNECT"
-                className="w-full max-w-[600px] h-auto object-contain"
-                width="600"
-                height="300"
-                aria-hidden="true"
-              />
+              <div className="relative max-w-[600px] mx-auto">
+                <img
+                  src="/DETTYCONNECT-logo-transparent.png"
+                  alt="DETTYCONNECT"
+                  className="w-full h-auto object-contain"
+                  width="600"
+                  height="200"
+                  aria-hidden="true"
+                  style={{
+                    filter: "drop-shadow(0 4px 24px rgba(11, 11, 12, 0.15))",
+                  }}
+                />
+                <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-wordmark-shine" />
+                </div>
+              </div>
             </motion.div>
 
             <motion.h1

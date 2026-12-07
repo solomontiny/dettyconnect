@@ -15,9 +15,9 @@ let resendInstance: Resend | null = null;
 
 function getResend(): Resend | null {
   if (resendInstance) return resendInstance;
-  const apiKey = getEnv("RESEND_API_KEY") ?? getEnv("SENDGRID_API_KEY");
+  const apiKey = getEnv("RESEND_API_KEY");
   if (!apiKey) {
-    console.warn("[Email] No RESEND_API_KEY or SENDGRID_API_KEY configured");
+    console.warn("[Email] No RESEND_API_KEY configured");
     return null;
   }
   resendInstance = new Resend(apiKey);
@@ -48,9 +48,13 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       html: options.html,
       text: options.text ?? undefined,
     } as Parameters<typeof resend.emails.send>[0];
-
     const result = await resend.emails.send(emailOptions);
-    console.log("[Email] Sent:", result);
+    if (result.error) {
+      console.error("[Email] Failed to send:", result.error);
+      return false;
+    }
+
+    console.log("[Email] Sent");
     return true;
   } catch (error) {
     console.error("[Email] Failed to send:", error);

@@ -46,7 +46,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { getOrganizerEvents, getOrganizerStats, createEvent, updateEvent, deleteEvent } from "@/lib/neon-queries";
+import { getOrganizerEvents, getOrganizerStats, createEvent, updateEvent, deleteEvent, getTicketTypesForEvent, createTicketType, updateTicketType, deleteTicketType } from "@/lib/neon-queries";
 import { motion, AnimatePresence } from "framer-motion";
 import { getRequest } from "@tanstack/react-start/server";
 import { getAuth } from "@/lib/auth";
@@ -84,6 +84,48 @@ interface OrganizerEvent {
   };
   revenue: number;
 }
+
+interface TicketType {
+  id: string;
+  name: string;
+  price_ngn: number;
+  total_quantity: number;
+  max_per_customer: number;
+  sales_start_at: string | null;
+  sales_end_at: string | null;
+  reserved_quantity: number;
+  sold_quantity: number;
+}
+
+const ticketTypeDateSchema = z.string().refine((value) => !Number.isNaN(Date.parse(value)));
+
+const ticketTypeFieldsSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  price_ngn: z.number().int().min(0),
+  total_quantity: z.number().int().min(1),
+  max_per_customer: z.number().int().min(1).max(100),
+  sales_start_at: ticketTypeDateSchema.nullable(),
+  sales_end_at: ticketTypeDateSchema.nullable(),
+});
+
+const ticketTypeCreateSchema = ticketTypeFieldsSchema
+  .extend({ eventId: z.string().uuid() })
+  .refine(
+    ({ sales_start_at, sales_end_at }) =>
+      !sales_start_at || !sales_end_at || Date.parse(sales_start_at) <= Date.parse(sales_end_at),
+    "Sales start must be before sales end",
+  );
+
+const ticketTypeUpdateSchema = ticketTypeFieldsSchema
+  .partial()
+  .extend({ ticketTypeId: z.string().uuid() })
+  .refine(
+    ({ sales_start_at, sales_end_at }) =>
+      !sales_start_at ||
+      !sales_end_at ||
+      Date.parse(sales_start_at) <= Date.parse(sales_end_at),
+    "Sales start must be before sales end",
+  );
 
 // Helper to get authenticated organizer profile ID (UUID)
 async function getOrganizerUserId(): Promise<string | null> {
@@ -193,6 +235,84 @@ export const deleteEventFn = createServerFn({ method: "POST" })
     return deleteEvent(userId, data.id);
   });
 
+export const getTicketTypesFn = createServerFn({ method: "POST" })
+  .validator((data: { eventId: string }) => z.object({ eventId: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
+
+    return getTicketTypesForEvent(data.eventId, userId);
+  });
+
+export const createTicketTypeFn = createServerFn({ method: "POST" })
+  .validator((data: {
+    eventId: string;
+    name: string;
+    price_ngn: number;
+    total_quantity: number;
+    max_per_customer: number;
+    sales_start_at: string | null;
+    sales_end_at: string | null;
+  }) => ticketTypeCreateSchema.parse(data))
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
+
+    return createTicketType(userId, data.eventId, {
+      name: data.name,
+      price_ngn: data.price_ngn,
+      total_quantity: data.total_quantity,
+      max_per_customer: data.max_per_customer,
+      sales_start_at: data.sales_start_at,
+      sales_end_at: data.sales_end_at,
+    });
+  });
+
+export const updateTicketTypeFn = createServerFn({ method: "POST" })
+  .validator((data: {
+    ticketTypeId: string;
+    name?: string;
+    price_ngn?: number;
+    total_quantity?: number;
+    max_per_customer?: number;
+    sales_start_at?: string | null;
+    sales_end_at?: string | null;
+  }) => ticketTypeUpdateSchema.parse(data))
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
+
+    const {
+      ticketTypeId,
+      name,
+      price_ngn,
+      total_quantity,
+      max_per_customer,
+      sales_start_at,
+      sales_end_at,
+    } = data;
+    const updates = {
+      ...(name !== undefined && { name }),
+      ...(price_ngn !== undefined && { price_ngn }),
+      ...(total_quantity !== undefined && { total_quantity }),
+      ...(max_per_customer !== undefined && { max_per_customer }),
+      ...(sales_start_at !== undefined && { sales_start_at }),
+      ...(sales_end_at !== undefined && { sales_end_at }),
+    };
+    return updateTicketType(userId, ticketTypeId, updates);
+  });
+
+export const deleteTicketTypeFn = createServerFn({ method: "POST" })
+  .validator((data: { ticketTypeId: string }) =>
+    z.object({ ticketTypeId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const userId = await getOrganizerUserId();
+    if (!userId) throw new Error("Organizer access required");
+
+    return deleteTicketType(userId, data.ticketTypeId);
+  });
+
 function OrganizerDashboard() {
   const queryClient = useQueryClient();
   const { data: events, isLoading: eventsLoading } = useQuery({
@@ -218,6 +338,8 @@ function OrganizerDashboard() {
     address: "",
     city: "Lagos",
   });
+
+  const [selectedTicketEventId, setSelectedTicketEventId] = useState<string | null>(null);
 
   const categories = [
     "Music",
@@ -615,11 +737,56 @@ function OrganizerDashboard() {
               </TabsContent>
 
               <TabsContent value="tickets" className="mt-6">
-                <EmptyState
-                  icon={Ticket}
-                  title="Ticket Management"
-                  description="Select an event from the Events tab to manage its ticket types"
-                />
+                {selectedTicketEventId ? (
+                  <TicketManagement
+                    eventId={selectedTicketEventId}
+                    eventName={events?.find((e) => e.id === selectedTicketEventId)?.name || ""}
+                    eventStatus={events?.find((e) => e.id === selectedTicketEventId)?.status ?? "draft"}
+                    onClose={() => setSelectedTicketEventId(null)}
+                  />
+                ) : (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold">Ticket Management</h3>
+                    </div>
+                    <Card>
+                      <CardContent className="pt-6">
+                        {events && events.length > 0 ? (
+                          <div className="space-y-3">
+                            {events.map((event) => (
+                              <button
+                                key={event.id}
+                                type="button"
+                                className="w-full text-left p-4 border rounded-lg hover:bg-secondary/50 transition-colors flex items-center justify-between gap-4"
+                                onClick={() => setSelectedTicketEventId(event.id)}
+                              >
+                                <div className="min-w-0">
+                                  <p className="font-medium truncate">{event.name}</p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {format(new Date(event.starts_at), "EEE, MMM d, yyyy")} • {event.venue}, {event.city}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-4 text-sm text-muted-foreground shrink-0">
+                                  <span className="whitespace-nowrap">{event._count.tickets} tickets sold</span>
+                                  <span className="whitespace-nowrap">₦{event.revenue.toLocaleString()} revenue</span>
+                                  <span className="text-primary font-medium">Manage tickets →</span>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <EmptyState
+                            icon={FileText}
+                            title="No events yet"
+                            description="Create your first event to start managing tickets"
+                            actionLabel="Create Event"
+                            onAction={() => setCreateDialogOpen(true)}
+                          />
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
               </TabsContent>
 
               <TabsContent value="analytics" className="mt-6">
@@ -635,6 +802,304 @@ function OrganizerDashboard() {
       </motion.div>
 
       <Toaster position="bottom-right" />
+    </div>
+  );
+}
+
+function TicketManagement({
+  eventId,
+  eventName,
+  eventStatus,
+  onClose,
+}: {
+  eventId: string;
+  eventName: string;
+  eventStatus: string;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingTicketType, setEditingTicketType] = useState<TicketType | null>(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    price_ngn: 0,
+    total_quantity: 1,
+    max_per_customer: 5,
+    sales_start_at: "",
+    sales_end_at: "",
+  });
+  const {
+    data: ticketTypes,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["ticket-types", eventId],
+    queryFn: () => getTicketTypesFn({ data: { eventId } }),
+    select: (data) => data as TicketType[],
+  });
+  const canEdit = ["draft", "pending", "cancelled"].includes(eventStatus);
+
+  const resetForm = () => {
+    setDialogOpen(false);
+    setEditingTicketType(null);
+    setFormData({
+      name: "",
+      price_ngn: 0,
+      total_quantity: 1,
+      max_per_customer: 5,
+      sales_start_at: "",
+      sales_end_at: "",
+    });
+  };
+
+  const openNewTicketType = () => {
+    setEditingTicketType(null);
+    setFormData({
+      name: "",
+      price_ngn: 0,
+      total_quantity: 1,
+      max_per_customer: 5,
+      sales_start_at: "",
+      sales_end_at: "",
+    });
+    setDialogOpen(true);
+  };
+
+  const handleEdit = (ticketType: TicketType) => {
+    setEditingTicketType(ticketType);
+    setFormData({
+      name: ticketType.name,
+      price_ngn: ticketType.price_ngn,
+      total_quantity: ticketType.total_quantity,
+      max_per_customer: ticketType.max_per_customer,
+      sales_start_at: ticketType.sales_start_at
+        ? new Date(ticketType.sales_start_at).toISOString().slice(0, 16)
+        : "",
+      sales_end_at: ticketType.sales_end_at
+        ? new Date(ticketType.sales_end_at).toISOString().slice(0, 16)
+        : "",
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const salesStartAt = formData.sales_start_at
+      ? new Date(formData.sales_start_at).toISOString()
+      : null;
+    const salesEndAt = formData.sales_end_at
+      ? new Date(formData.sales_end_at).toISOString()
+      : null;
+
+    try {
+      if (editingTicketType) {
+        await updateTicketTypeFn({
+          data: {
+            ticketTypeId: editingTicketType.id,
+            ...formData,
+            sales_start_at: salesStartAt,
+            sales_end_at: salesEndAt,
+          },
+        });
+        toast.success("Ticket type updated");
+      } else {
+        await createTicketTypeFn({
+          data: {
+            eventId,
+            ...formData,
+            sales_start_at: salesStartAt,
+            sales_end_at: salesEndAt,
+          },
+        });
+        toast.success("Ticket type created");
+      }
+      await queryClient.invalidateQueries({ queryKey: ["ticket-types", eventId] });
+      resetForm();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save ticket type");
+    }
+  };
+
+  const handleDelete = async (ticketTypeId: string) => {
+    if (!confirm("Delete this ticket type? Ticket types with existing sales cannot be deleted.")) return;
+    try {
+      await deleteTicketTypeFn({ data: { ticketTypeId } });
+      await queryClient.invalidateQueries({ queryKey: ["ticket-types", eventId] });
+      toast.success("Ticket type deleted");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete ticket type");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Button variant="ghost" size="sm" onClick={onClose} className="mb-2 px-0">
+            Back to events
+          </Button>
+          <h3 className="text-lg font-semibold">Ticket types for {eventName}</h3>
+          {!canEdit && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ticket types cannot be changed while this event is {eventStatus}.
+            </p>
+          )}
+        </div>
+        <Dialog
+          open={dialogOpen}
+          onOpenChange={(open) => {
+            if (open) setDialogOpen(true);
+            else resetForm();
+          }}
+        >
+          <Button onClick={openNewTicketType} disabled={!canEdit}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add ticket type
+          </Button>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{editingTicketType ? "Edit ticket type" : "Add ticket type"}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="ticket-name">Name</Label>
+                <Input
+                  id="ticket-name"
+                  value={formData.name}
+                  onChange={(event) => setFormData({ ...formData, name: event.target.value })}
+                  maxLength={100}
+                  required
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="ticket-price">Price (NGN)</Label>
+                  <Input
+                    id="ticket-price"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={formData.price_ngn}
+                    onChange={(event) =>
+                      setFormData({ ...formData, price_ngn: Number(event.target.value) })
+                    }
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ticket-quantity">Total quantity</Label>
+                  <Input
+                    id="ticket-quantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={formData.total_quantity}
+                    onChange={(event) =>
+                      setFormData({ ...formData, total_quantity: Number(event.target.value) })
+                    }
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ticket-max-per-customer">Max per customer</Label>
+                  <Input
+                    id="ticket-max-per-customer"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={formData.max_per_customer}
+                    onChange={(event) =>
+                      setFormData({ ...formData, max_per_customer: Number(event.target.value) })
+                    }
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ticket-sales-start">Sales start</Label>
+                  <Input
+                    id="ticket-sales-start"
+                    type="datetime-local"
+                    value={formData.sales_start_at}
+                    onChange={(event) => setFormData({ ...formData, sales_start_at: event.target.value })}
+                  />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="ticket-sales-end">Sales end</Label>
+                  <Input
+                    id="ticket-sales-end"
+                    type="datetime-local"
+                    value={formData.sales_end_at}
+                    onChange={(event) => setFormData({ ...formData, sales_end_at: event.target.value })}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={resetForm}>
+                  Cancel
+                </Button>
+                <Button type="submit">{editingTicketType ? "Save changes" : "Create ticket type"}</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-10" role="status">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span className="ml-2">Loading ticket types...</span>
+            </div>
+          ) : isError ? (
+            <p className="py-8 text-center text-destructive">Could not load ticket types.</p>
+          ) : ticketTypes?.length ? (
+            <div className="space-y-3">
+              {ticketTypes.map((ticketType) => (
+                <div
+                  key={ticketType.id}
+                  className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="font-medium">{ticketType.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      ₦{ticketType.price_ngn.toLocaleString()} · {ticketType.sold_quantity} sold ·{" "}
+                      {ticketType.reserved_quantity} reserved · {ticketType.total_quantity} total
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleEdit(ticketType)}
+                      disabled={!canEdit}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleDelete(ticketType.id)}
+                      disabled={!canEdit || ticketType.sold_quantity > 0}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-8 text-center">
+              <p className="font-medium">No ticket types yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Add a ticket type to make this event available for booking.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

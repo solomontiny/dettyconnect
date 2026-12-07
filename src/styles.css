@@ -157,6 +157,33 @@ img {
   }
 }
 
+@keyframes wordmark-shine {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes wordmark-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    filter: blur(8px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
 .dc-animate-in {
   animation: dc-fade-up 340ms var(--ease-editorial) both;
 }
@@ -203,6 +230,14 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .animate-wordmark-shine {
+    animation: none !important;
+  }
+}
+
+.animate-wordmark-shine {
+  animation: wordmark-shine 2.5s ease-out 0.8s forwards;
 }
 
 @layer base {
