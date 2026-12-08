@@ -207,12 +207,12 @@ export const getExternalEvents = createServerFn({ method: "GET" })
     if (!apiKey) return [];
 
     try {
-      return await getTicketmasterLagosEvents(apiKey, {
-        city: data.city,
-        category: data.category,
-        dateFrom: data.date_from,
-        dateTo: data.date_to,
-      });
+      const options: { city?: string; dateFrom?: string; dateTo?: string; category?: string } = {};
+      if (data.city) options.city = data.city;
+      if (data.category) options.category = data.category;
+      if (data.date_from) options.dateFrom = data.date_from;
+      if (data.date_to) options.dateTo = data.date_to;
+      return await getTicketmasterLagosEvents(apiKey, options);
     } catch (error) {
       console.error("[Ticketmaster discovery] External listings unavailable:", error);
       return [];
