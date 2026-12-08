@@ -243,9 +243,9 @@ function HeroSection() {
               <div className="absolute -inset-3 border border-amber-700/15" />
               <div className="relative aspect-[16/9] overflow-hidden border border-border bg-white">
                 <img
-                  src="/images/hero-dettyconnect-reveal.gif"
+                  src="/images/hero-dettyconnect.png"
                   alt=""
-                  className="h-full w-full object-contain"
+                  className="h-full w-full object-contain animate-wordmark-reveal"
                   width="1365"
                   height="768"
                   fetchPriority="high"

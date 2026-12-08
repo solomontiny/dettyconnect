@@ -196,6 +196,10 @@ img {
   animation: dc-fade-in 240ms var(--ease-editorial) both;
 }
 
+.animate-wordmark-reveal {
+  animation: wordmark-reveal 1.2s var(--ease-editorial) both;
+}
+
 /* Restrained card and button micro-interactions */
 .dc-interactive {
   transition:
@@ -229,7 +233,8 @@ img {
   }
 
   .dc-animate-in,
-  .dc-fade-in {
+  .dc-fade-in,
+  .animate-wordmark-reveal {
     animation: none;
   }
 
