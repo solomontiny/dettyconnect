@@ -1,9 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { getAuth } from "@/lib/auth";
-import { db } from "@/lib/db-http";
-import { sql } from "drizzle-orm";
+import { sql } from "@/lib/db-http";
+import { hashPassword } from "better-auth/crypto";
 
 export const signUp = createServerFn({ method: "POST" })
   .validator(
@@ -11,43 +10,43 @@ export const signUp = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const request = getRequest();
-    const auth = await getAuth(request);
     const email = data.email.trim().toLowerCase();
-    const result = await auth.api.signUpEmail({
-      body: {
-        email,
-        password: data.password,
-        name: data.name.trim(),
-      },
-      headers: request.headers,
-    });
+    const passwordHash = await hashPassword(data.password);
+    const sessionToken = crypto.randomUUID();
+    const sessionExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const verificationToken = crypto.randomUUID();
+    const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    if (!result?.user) {
-      throw new Error("Registration failed");
+    if (!sql) throw new Error("Database not configured");
+
+    let rows: Record<string, unknown>[];
+    try {
+      rows = (await sql`
+        SELECT * FROM public.register_user_with_profile(
+          ${email},
+          ${passwordHash},
+          ${data.name.trim()},
+          ${sessionToken},
+          ${sessionExpiresAt.toISOString()},
+          ${verificationToken},
+          ${verificationExpiresAt.toISOString()}
+        )
+      `) as unknown as Record<string, unknown>[];
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Registration failed";
+      if (/already exists|duplicate|unique/i.test(message)) {
+        throw new Error("An account with this email already exists.");
+      }
+      console.error("[signup] Registration failed:", error);
+      throw new Error("We could not create your account. Please try again.");
     }
 
-    const profileResult = await db.execute(sql`
-      INSERT INTO public.profiles (id, full_name, created_at, updated_at)
-      VALUES (gen_random_uuid(), ${data.name.trim()}, now(), now())
-      ON CONFLICT (id) DO NOTHING
-      RETURNING id
-    `);
-    const profileId = profileResult.rows[0]?.["id"] as string | undefined;
-    if (!profileId) {
-      throw new Error("Registration completed but profile setup failed");
-    }
-    await db.execute(sql`
-      INSERT INTO public.user_profile_map (user_id, profile_id, created_at)
-      VALUES (${result.user.id}, ${profileId}::uuid, now())
-      ON CONFLICT (user_id) DO UPDATE SET profile_id = EXCLUDED.profile_id
-    `);
-    await db.execute(sql`
-      INSERT INTO public.user_roles (user_id, role, created_at)
-      VALUES (${profileId}::uuid, 'customer', now())
-      ON CONFLICT (user_id, role) DO NOTHING
-    `);
+    const row = rows[0];
+    if (!row) throw new Error("Registration failed");
 
     try {
+      const { getAuth } = await import("@/lib/auth");
+      const auth = await getAuth(request);
       await auth.api.sendVerificationEmail({
         body: {
           email,
@@ -61,13 +60,15 @@ export const signUp = createServerFn({ method: "POST" })
 
     return {
       user: {
-        id: result.user.id,
-        name: result.user.name,
+        id: row["user_id"] as string,
+        name: data.name.trim(),
         email,
-        emailVerified: Boolean(result.user.emailVerified),
+        emailVerified: false,
       },
-      session: result.token
-        ? { token: result.token, expiresAt: null }
-        : null,
+      session: {
+        token: row["session_token"] as string,
+        expiresAt: sessionExpiresAt.toISOString(),
+      },
+      verificationToken: row["verification_token"] as string,
     };
   });
