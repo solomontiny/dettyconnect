@@ -86,7 +86,7 @@ export const getAuth = async (request?: Request) => {
       database: adapter,
       emailAndPassword: {
         enabled: true,
-        requireEmailVerification: true,
+        requireEmailVerification: getEnv("NODE_ENV") === "production",
         sendResetPassword: async ({ user, url }) => {
           const sent = await sendPasswordResetEmail(user.email, url, user.name);
           if (!sent) throw new Error("Password reset email could not be sent");

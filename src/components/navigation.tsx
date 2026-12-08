@@ -231,8 +231,8 @@ export function Navigation() {
               className={cn(
                 "dc-interactive inline-flex h-9 items-center gap-1.5 rounded-sm text-sm font-medium",
                 item.variant === "default"
-                  ? "bg-foreground px-4 text-background hover:bg-foreground/90"
-                  : "px-3 text-muted-foreground hover:bg-secondary hover:text-foreground",
+                  ? "bg-foreground px-4 text-background transition-colors duration-300 hover:bg-amber-700"
+                  : "px-3 text-muted-foreground transition-colors duration-300 hover:bg-secondary hover:text-amber-800",
               )}
             >
               <Icon className="h-4 w-4" aria-hidden={true} />
@@ -268,13 +268,13 @@ export function Navigation() {
                   to={link.href}
                   className={cn(
                     "relative py-1 text-sm font-medium transition-colors duration-200",
-                    isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                    isActive ? "text-foreground" : "text-muted-foreground hover:text-amber-800",
                   )}
                 >
                   {link.label}
                   {isActive && (
                     <span
-                      className="absolute inset-x-0 -bottom-[2px] h-[1.5px] bg-foreground"
+                      className="absolute inset-x-0 -bottom-[2px] h-[1.5px] bg-amber-700"
                       aria-hidden="true"
                     />
                   )}
@@ -287,7 +287,7 @@ export function Navigation() {
         <div className="flex items-center gap-3">
           <Link
             to="/discover"
-            className="hidden lg:inline-flex items-center gap-2 border border-border bg-secondary/60 px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:border-foreground/30 hover:text-foreground rounded-sm"
+            className="hidden lg:inline-flex items-center gap-2 border border-border bg-secondary/60 px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors duration-300 hover:border-amber-700/50 hover:text-amber-800 rounded-sm"
             aria-label="Search Lagos events"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />

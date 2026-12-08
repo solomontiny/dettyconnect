@@ -52,7 +52,9 @@ export const requireAdmin = createMiddleware({ type: "function" })
     if (db) {
       try {
         const rolesResult = await db.execute(sql`
-          SELECT role FROM user_roles WHERE user_id = ${session.user.id}
+          SELECT ur.role FROM user_roles ur
+          JOIN user_profile_map upm ON ur.user_id = upm.profile_id
+          WHERE upm.user_id = ${session.user.id}
         `);
         isAdmin = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
       } catch {
@@ -89,7 +91,9 @@ export const requireOrganizer = createMiddleware({ type: "function" })
     if (db) {
       try {
         const rolesResult = await db.execute(sql`
-          SELECT role FROM user_roles WHERE user_id = ${session.user.id}
+          SELECT ur.role FROM user_roles ur
+          JOIN user_profile_map upm ON ur.user_id = upm.profile_id
+          WHERE upm.user_id = ${session.user.id}
         `);
         isOrganizer = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "organizer") ?? false;
       } catch {

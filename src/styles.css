@@ -52,6 +52,8 @@
   --destructive: #d92d20;
   --destructive-foreground: #ffffff;
   --success: #15803d;
+  --gold: #8a5a12;
+  --gold-soft: #f5efe4;
 }
 
 .dark {
@@ -75,6 +77,8 @@
   --ring: #d6d4cd;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
+  --gold: #e7bd72;
+  --gold-soft: #2b2419;
 }
 
 html {
@@ -204,6 +208,12 @@ img {
 
 .dc-interactive:active {
   transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .dc-interactive:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /* Sharp, intentional radius discipline across shadcn primitives */

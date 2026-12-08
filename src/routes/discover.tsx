@@ -69,183 +69,13 @@ const discoverSearchSchema = z.object({
 
 type DiscoverFilters = z.infer<typeof discoverSearchSchema>;
 
-const DEMO_CATEGORIES = [
-  "Music",
-  "Festival",
-  "Technology",
-  "Food & Drink",
-  "Business",
-  "Networking",
-  "Arts",
-  "Sports",
-];
-
-const DEMO_CITIES = ["Lagos", "Abuja", "Port Harcourt"];
-
 export const getEvents = createServerFn({ method: "GET" })
   .validator((search: DiscoverFilters) => search)
   .handler(async ({ data }) => {
     const { q, category, date_from, date_to, city, featured, page = "1", limit = "12" } = data;
 
     if (!db) {
-      let demoEvents: Event[] = [
-        {
-          id: "demo-1",
-          name: "Afrobeats Festival Lagos",
-          slug: "afrobeats-festival-lagos",
-          description:
-            "Experience the biggest Afrobeats festival of the year featuring top Nigerian and international artists. Three days of non-stop music, food, and culture.",
-          category: "Music",
-          banner_url: "/images/afrobeats-festival.png",
-          starts_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          ends_at: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
-          venue: "Eko Convention Center",
-          address: "Plot 1415, Adetokunbo Ademola St, Victoria Island",
-          city: "Lagos",
-          status: "published",
-          is_featured: true,
-          ticket_types: [
-            { id: "t1", name: "Early Bird", price_ngn: 25000, total_quantity: 100 },
-            { id: "t2", name: "Regular", price_ngn: 35000, total_quantity: 200 },
-            { id: "t3", name: "VIP", price_ngn: 75000, total_quantity: 50 },
-          ],
-        },
-        {
-          id: "demo-2",
-          name: "Detty December Stage",
-          slug: "detty-december-stage",
-          description:
-            "The ultimate Detty December experience with live performances, DJ sets, and surprise guests. Welcome the new year in style!",
-          category: "Festival",
-          banner_url: "/images/detty-december-stage.png",
-          starts_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-          ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-          venue: "Lagos Oriental Hotel",
-          address: "3 Lekki Rd, Lekki Phase 1",
-          city: "Lagos",
-          status: "published",
-          is_featured: true,
-          ticket_types: [
-            { id: "t4", name: "General", price_ngn: 15000, total_quantity: 300 },
-            { id: "t5", name: "Premium", price_ngn: 30000, total_quantity: 100 },
-          ],
-        },
-        {
-          id: "demo-3",
-          name: "Lagos Cruise Party",
-          slug: "lagos-cruise-party",
-          description:
-            "Sail along the Lagos coastline with premium drinks, live DJ, and stunning views of the city skyline. An unforgettable night on water.",
-          category: "Music",
-          banner_url: "/images/lagos-cruise.png",
-          starts_at: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
-          ends_at: null,
-          venue: "Five Cowries Terminal",
-          address: "Falomo, Ikoyi",
-          city: "Lagos",
-          status: "published",
-          is_featured: true,
-          ticket_types: [
-            { id: "t6", name: "Standard", price_ngn: 20000, total_quantity: 150 },
-            { id: "t7", name: "Couples", price_ngn: 35000, total_quantity: 50 },
-          ],
-        },
-        {
-          id: "demo-4",
-          name: "Tech Connect Conference",
-          slug: "tech-connect-conference",
-          description:
-            "Nigeria's premier technology conference bringing together developers, founders, and investors. Workshops, keynotes, and networking.",
-          category: "Technology",
-          banner_url: "/images/lagos-rooftop.png",
-          starts_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          ends_at: new Date(Date.now() + 32 * 24 * 60 * 60 * 1000).toISOString(),
-          venue: "Landmark Event Centre",
-          address: "Water Corporation Rd, Victoria Island",
-          city: "Lagos",
-          status: "published",
-          is_featured: false,
-          ticket_types: [
-            { id: "t8", name: "Student", price_ngn: 5000, total_quantity: 100 },
-            { id: "t9", name: "Professional", price_ngn: 25000, total_quantity: 200 },
-            { id: "t10", name: "Corporate", price_ngn: 50000, total_quantity: 50 },
-          ],
-        },
-        {
-          id: "demo-5",
-          name: "Lagos Rooftop Sundowner",
-          slug: "lagos-rooftop-sundowner",
-          description:
-            "Chill vibes, great company, and the best sunset views in Lagos. Live acoustic sets and curated cocktails every Friday.",
-          category: "Food & Drink",
-          banner_url: "/images/lagos-rooftop.png",
-          starts_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-          ends_at: null,
-          venue: "Sky Restaurant & Lounge",
-          address: "12A Adeola Odeku St, Victoria Island",
-          city: "Lagos",
-          status: "published",
-          is_featured: false,
-          ticket_types: [{ id: "t11", name: "Entry", price_ngn: 10000, total_quantity: 100 }],
-        },
-        {
-          id: "demo-6",
-          name: "Startup Founders Mixer",
-          slug: "startup-founders-mixer",
-          description:
-            "Connect with fellow founders, investors, and mentors in Lagos' growing startup ecosystem. Pitch practice and expert panels included.",
-          category: "Business",
-          banner_url: null,
-          starts_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
-          ends_at: null,
-          venue: "CcHub",
-          address: "294 Herbert Macaulay Way, Yaba",
-          city: "Lagos",
-          status: "published",
-          is_featured: false,
-          ticket_types: [{ id: "t12", name: "Free Entry", price_ngn: 0, total_quantity: 80 }],
-        },
-      ];
-
-      if (q) {
-        const query = q.toLowerCase();
-        demoEvents = demoEvents.filter(
-          (e) =>
-            e.name.toLowerCase().includes(query) ||
-            e.description.toLowerCase().includes(query) ||
-            e.venue.toLowerCase().includes(query)
-        );
-      }
-      if (category) {
-        demoEvents = demoEvents.filter((e) => e.category === category);
-      }
-      if (city) {
-        demoEvents = demoEvents.filter((e) => e.city === city);
-      }
-      if (featured === "true") {
-        demoEvents = demoEvents.filter((e) => e.is_featured);
-      }
-      if (date_from) {
-        demoEvents = demoEvents.filter((e) => new Date(e.starts_at) >= new Date(date_from));
-      }
-      if (date_to) {
-        demoEvents = demoEvents.filter((e) => new Date(e.starts_at) <= new Date(date_to));
-      }
-
-      const totalCount = demoEvents.length;
-      const pageNum = parseInt(page, 10);
-      const limitNum = parseInt(limit, 10);
-      const from = (pageNum - 1) * limitNum;
-      const to = from + limitNum;
-      const paginatedEvents = demoEvents.slice(from, to);
-
-      return {
-        events: paginatedEvents,
-        totalCount,
-        page: pageNum,
-        limit: limitNum,
-        totalPages: Math.ceil(totalCount / limitNum),
-      };
+      return { events: [], totalCount: 0, page: 1, limit: 12, totalPages: 0 };
     }
 
     try {
@@ -315,14 +145,14 @@ export const getEvents = createServerFn({ method: "GET" })
       };
     } catch (error) {
       console.error("[getEvents] Error:", error);
-      return { events: [], totalCount: 0, page: 1, limit: 12, totalPages: 0 };
+      throw error;
     }
   });
 
 export const getCategories = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async () => {
-    if (!db) return DEMO_CATEGORIES;
+    if (!db) return [];
 
     try {
       const result = await db.execute(sql`
@@ -330,20 +160,23 @@ export const getCategories = createServerFn({ method: "GET" })
         FROM events
         WHERE status = 'published'
         AND starts_at >= NOW()
+        AND category IS NOT NULL
+        AND category <> ''
       `);
 
       const categories = result.rows.map((e: Record<string, unknown>) => e['category'] as string);
       if (categories.length > 0) return categories;
     } catch (error) {
       console.error("[getCategories] Error:", error);
+      throw error;
     }
-    return DEMO_CATEGORIES;
+    return [];
   });
 
 export const getCities = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async () => {
-    if (!db) return DEMO_CITIES;
+    if (!db) return [];
 
     try {
       const result = await db.execute(sql`
@@ -351,14 +184,17 @@ export const getCities = createServerFn({ method: "GET" })
         FROM events
         WHERE status = 'published'
         AND starts_at >= NOW()
+        AND city IS NOT NULL
+        AND city <> ''
       `);
 
       const cities = result.rows.map((e: Record<string, unknown>) => e['city'] as string);
       if (cities.length > 0) return cities;
     } catch (error) {
       console.error("[getCities] Error:", error);
+      throw error;
     }
-    return DEMO_CITIES;
+    return [];
   });
 
 function DiscoverFiltersPanel({
@@ -387,7 +223,7 @@ function DiscoverFiltersPanel({
   };
 
   return (
-    <div className="bg-card border rounded-xl p-4 md:p-6">
+    <div className="bg-card border border-border p-4 md:p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold">Filters</h3>
         {hasActiveFilters && (
@@ -410,7 +246,7 @@ function DiscoverFiltersPanel({
               placeholder="Search events..."
               value={search['q'] ?? ""}
               onChange={(e) => updateSearch("q", e.target.value || undefined)}
-              className="pl-10"
+              className={`pl-10 ${search['q'] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}`}
             />
           </div>
         </div>
@@ -423,7 +259,10 @@ function DiscoverFiltersPanel({
             value={search['category'] || "__all__"}
             onValueChange={(v) => updateSearch("category", v === "__all__" ? undefined : v)}
           >
-            <SelectTrigger id="category">
+            <SelectTrigger
+              id="category"
+              className={search['category'] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
+            >
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -445,7 +284,10 @@ function DiscoverFiltersPanel({
             value={search['city'] || "__all__"}
             onValueChange={(v) => updateSearch("city", v === "__all__" ? undefined : v)}
           >
-            <SelectTrigger id="city">
+            <SelectTrigger
+              id="city"
+              className={search['city'] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
+            >
               <SelectValue placeholder="All cities" />
             </SelectTrigger>
             <SelectContent>
@@ -487,12 +329,12 @@ function DiscoverFiltersPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className={`flex items-center gap-2 cursor-pointer ${search['featured'] === "true" ? "text-amber-800" : ""}`}>
             <input
               type="checkbox"
               checked={search['featured'] === "true"}
               onChange={(e) => updateSearch("featured", e.target.checked ? "true" : undefined)}
-              className="rounded border-input"
+              className="rounded border-input accent-amber-700"
             />
             <span className="text-sm">Featured only</span>
           </label>
@@ -508,12 +350,18 @@ function DiscoverResults({
   page,
   totalPages,
   isLoading,
+  isError,
+  onRetry,
+  hasActiveFilters,
 }: {
   events: Event[];
   totalCount: number;
   page: number;
   totalPages: number;
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  hasActiveFilters: boolean;
 }) {
   const search = useSearch({ from: "/discover" });
   const navigate = useNavigate();
@@ -528,12 +376,24 @@ function DiscoverResults({
     );
   }
 
+  if (isError) {
+    return (
+      <div className="border border-border bg-secondary/40 py-16 text-center">
+        <h3 className="text-xl font-semibold mb-2">Events are temporarily unavailable</h3>
+        <p className="text-muted-foreground mb-5">Please try again in a moment.</p>
+        <Button variant="outline" onClick={onRetry}>Try again</Button>
+      </div>
+    );
+  }
+
   if (events.length === 0) {
     return (
       <div className="text-center py-16">
         <Ticket className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-        <h3 className="text-xl font-semibold mb-2">No events found</h3>
-        <p className="text-muted-foreground mb-6">Try adjusting your filters or search terms</p>
+        <h3 className="text-xl font-semibold mb-2">No published events found</h3>
+        <p className="text-muted-foreground mb-6">
+          {hasActiveFilters ? "Try adjusting your filters or search terms." : "Check back soon for upcoming events."}
+        </p>
         <Button variant="outline" onClick={() => navigate({ search: {} as DiscoverFilters } as any)} className="gap-2">
           <X className="h-4 w-4" />
           Clear all filters
@@ -594,7 +454,7 @@ function DiscoverPage() {
     queryFn: () => getCities(),
   });
 
-  const { data: eventsData, isLoading: eventsLoading } = useQuery({
+  const { data: eventsData, isLoading: eventsLoading, isError: eventsError, refetch } = useQuery({
     queryKey: ["events", search],
     queryFn: () => getEvents({ data: search }),
   });
@@ -605,10 +465,11 @@ function DiscoverPage() {
 
   return (
     <div className="dc-container py-8 md:py-12">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 border-b border-border pb-6">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold">Discover Events</h1>
-          <p className="text-muted-foreground mt-2">Find your next experience in Lagos and beyond</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">DETTYCONNECT / THE CITY</p>
+          <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">Discover events</h1>
+          <p className="text-muted-foreground mt-2">Find your next experience in Lagos and beyond.</p>
         </div>
 
         <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
@@ -652,6 +513,9 @@ function DiscoverPage() {
             page={eventsData?.page ?? 1}
             totalPages={eventsData?.totalPages ?? 1}
             isLoading={eventsLoading}
+            isError={eventsError}
+            onRetry={() => void refetch()}
+            hasActiveFilters={hasActiveFilters}
           />
         </div>
       </div>

@@ -7,28 +7,30 @@ interface EventCardProps {
   event: EventItem;
   className?: string;
   priority?: boolean;
+  imageUrl?: string;
 }
 
-export function EventCard({ event, className, priority = false }: EventCardProps) {
+export function EventCard({ event, className, priority = false, imageUrl }: EventCardProps) {
   const priceLabel = formatEventPrice(event.ticket_types);
   const dateLabel = formatEventDateLine(event.starts_at, event.ends_at);
+  const bannerUrl = imageUrl ?? event.banner_url;
 
   return (
     <Link
       to="/events/$slug"
       params={{ slug: event.slug }}
       className={cn(
-        "group flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 rounded-sm",
+        "group flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-secondary border border-border/70">
-        {event.banner_url ? (
+      <div className="relative aspect-[3/2] w-full overflow-hidden bg-secondary border border-border/70">
+        {bannerUrl ? (
           <img
-            src={event.banner_url}
+            src={bannerUrl}
             alt={event.name}
             loading={priority ? "eager" : "lazy"}
-            className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full w-full flex-col justify-between bg-foreground p-5 text-background transition-colors duration-300 group-hover:bg-foreground/95">
@@ -57,7 +59,7 @@ export function EventCard({ event, className, priority = false }: EventCardProps
           </span>
         </div>
 
-        <h3 className="mt-1.5 font-display text-[1.35rem] leading-[1.12] tracking-tight text-foreground line-clamp-2 group-hover:underline decoration-1 underline-offset-4">
+        <h3 className="mt-1.5 font-display text-[1.35rem] leading-[1.12] tracking-tight text-foreground line-clamp-2 transition-colors duration-200 group-hover:text-amber-700">
           {event.name}
         </h3>
 
@@ -80,7 +82,7 @@ export function EventCard({ event, className, priority = false }: EventCardProps
 export function EventCardSkeleton() {
   return (
     <div className="flex flex-col" aria-hidden="true">
-      <div className="aspect-[4/3] w-full animate-pulse rounded-sm bg-secondary" />
+      <div className="aspect-[3/2] w-full animate-pulse bg-secondary" />
       <div className="space-y-2.5 pt-3.5">
         <div className="flex items-center justify-between">
           <div className="h-3 w-28 animate-pulse rounded-xs bg-secondary" />
