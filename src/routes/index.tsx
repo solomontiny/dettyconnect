@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import {
   Ticket,
   ArrowRight,
-  Sparkles,
+  ChevronLeft,
+  ChevronRight,
   Music,
   Star,
   Users,
@@ -11,11 +12,18 @@ import {
 } from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 import { motion } from "framer-motion";
 import { EventCard, EventCardSkeleton } from "@/components/event-card";
-import type { EventItem } from "@/lib/events";
+import {
+  matchesEventDateFilter,
+  matchesEventPriceFilter,
+  type EventDateFilter,
+  type EventItem,
+  type EventPriceFilter,
+} from "@/lib/events";
 
 type Event = EventItem;
 
@@ -58,7 +66,10 @@ function getHomepageArtworkOrder(event: Event) {
   if (/dj[\s-]*thinez|\btinez\b/.test(details)) return 0;
   if (/hypekid|\bhype\b/.test(details)) return 1;
   if (/circus\s*december|trademark[\s-]*cebu/.test(details)) return 2;
-  return 3;
+  if (/detty\s*dec(?:ember)?\s*fest|dettydecfest/.test(details)) {
+    return 3;
+  }
+  return 4;
 }
 
 function getHomepageArtwork(event: Event) {
@@ -66,46 +77,15 @@ function getHomepageArtwork(event: Event) {
   if (/dj[\s-]*thinez|\btinez\b/.test(details)) return "/images/event-dj-thinez.jpg";
   if (/hypekid|\bhype\b/.test(details)) return "/images/event-hypekid.jpg";
   if (/circus\s*december|trademark[\s-]*cebu/.test(details)) return "/images/event-circus-december.jpg";
+  if (/detty\s*dec(?:ember)?\s*fest|dettydecfest/.test(details)) {
+    return "/images/event-detty-dec-fest.jpg";
+  }
   return undefined;
 }
 
 function orderHomepageEvents(events: Event[]) {
   return [...events].sort((a, b) => getHomepageArtworkOrder(a) - getHomepageArtworkOrder(b));
 }
-
-export const getFeaturedEvents = createServerFn({ method: "GET" })
-  .validator((_: void) => {})
-  .handler(async () => {
-    if (!db) return [];
-
-    try {
-      const result = await db.execute(sql`
-        SELECT
-          e.*,
-          json_agg(
-            json_build_object(
-              'id', tt.id,
-              'name', tt.name,
-              'price_ngn', tt.price_ngn,
-              'total_quantity', tt.total_quantity
-            )
-          ) FILTER (WHERE tt.id IS NOT NULL) AS ticket_types
-        FROM events e
-        LEFT JOIN ticket_types tt ON tt.event_id = e.id
-        WHERE e.status = 'published'
-        AND e.is_featured = true
-        AND e.starts_at >= NOW()
-        GROUP BY e.id
-        ORDER BY e.starts_at ASC
-        LIMIT 6
-      `);
-
-      return (result.rows as Array<Record<string, unknown>>).map(normalizeHomepageRow);
-    } catch (error) {
-      console.error("[getFeaturedEvents] Error:", error);
-      throw error;
-    }
-  });
 
 export const getUpcomingEvents = createServerFn({ method: "GET" })
   .validator((_: void) => {})
@@ -165,6 +145,17 @@ export const getCategories = createServerFn({ method: "GET" })
   });
 
 function HeroSection() {
+  const [shouldPlayHero, setShouldPlayHero] = useState(false);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePlaybackPreference = () => setShouldPlayHero(!motionPreference.matches);
+
+    updatePlaybackPreference();
+    motionPreference.addEventListener("change", updatePlaybackPreference);
+    return () => motionPreference.removeEventListener("change", updatePlaybackPreference);
+  }, []);
+
   return (
     <section className="relative overflow-hidden bg-white" aria-label="Hero">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
@@ -239,17 +230,33 @@ function HeroSection() {
             className="relative lg:pl-4 lg:pr-8"
             aria-hidden="true"
           >
-            <div className="relative mx-auto max-w-[560px]">
+            <div className="relative mx-auto max-w-[680px]">
               <div className="absolute -inset-3 border border-amber-700/15" />
               <div className="relative aspect-[16/9] overflow-hidden border border-border bg-white">
-                <img
-                  src="/images/hero-dettyconnect.png"
-                  alt=""
-                  className="h-full w-full object-contain animate-wordmark-reveal"
-                  width="1365"
-                  height="768"
-                  fetchPriority="high"
-                />
+                {shouldPlayHero ? (
+                  <video
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    poster="/images/hero-dettyconnect.png"
+                    className="h-full w-full object-contain"
+                    width="1365"
+                    height="768"
+                  >
+                    <source src="/videos/dettyconnect-hero.mp4" type="video/mp4" />
+                  </video>
+                ) : (
+                  <img
+                    src="/images/hero-dettyconnect.png"
+                    alt=""
+                    className="h-full w-full object-contain"
+                    width="1365"
+                    height="768"
+                    fetchPriority="high"
+                  />
+                )}
               </div>
             </div>
           </motion.div>
@@ -261,13 +268,13 @@ function HeroSection() {
 
 function AdvertisementSection() {
   return (
-    <section className="py-16 md:py-20 bg-white border-t border-gray-100" aria-label="App download">
+    <section className="border-y border-border/70 bg-white py-8 md:py-12" aria-label="App download">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <div className="relative max-w-6xl mx-auto overflow-hidden border border-border" style={{ aspectRatio: "2048/301" }}>
+        <div className="mx-auto max-w-[1360px] overflow-hidden border border-border/70 bg-white">
           <img
             src="/dettyconnect-download-banner.png"
             alt="Download DETTYCONNECT on the App Store and Google Play"
-            className="w-full h-full object-contain"
+            className="h-auto w-full object-contain"
             width="2048"
             height="301"
             loading="lazy"
@@ -278,149 +285,211 @@ function AdvertisementSection() {
   );
 }
 
-function CrowdShowcaseSection() {
-  const crowdImages = [
-    "/images/hero-crowd-01.jpg",
-    "/images/hero-crowd-02.jpg",
-    "/images/hero-crowd-03.jpg",
-  ];
+const eventPosters = [
+  {
+    id: "hypekid",
+    title: "Hypekid",
+    location: "Lagos, Nigeria",
+    src: "/images/event-hypekid.jpg",
+  },
+  {
+    id: "trademark-cebu",
+    title: "Trademark Cebu",
+    location: "Cebu",
+    src: "/images/event-circus-december.jpg",
+  },
+  {
+    id: "dj-thinez",
+    title: "DJ Thinez",
+    location: "Lagos, Nigeria",
+    src: "/images/event-dj-thinez.jpg",
+  },
+  {
+    id: "detty-dec-fest",
+    title: "Detty Dec Fest",
+    location: "Lagos, Nigeria",
+    src: "/images/event-detty-dec-fest.jpg",
+  },
+];
+
+function EventPosterCarousel() {
+  const carouselRef = useRef<HTMLDivElement>(null);
+
+  const scrollCarousel = (direction: -1 | 1) => {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+
+    const firstCard = carousel.querySelector<HTMLElement>("[data-poster-card]");
+    const gap = Number.parseFloat(window.getComputedStyle(carousel).columnGap) || 20;
+    carousel.scrollBy({
+      left: direction * ((firstCard?.offsetWidth ?? carousel.clientWidth) + gap),
+      behavior: "smooth",
+    });
+  };
 
   return (
-    <section className="py-16 md:py-20 bg-white" aria-label="Event atmosphere">
+    <section className="bg-white py-12 md:py-16" aria-label="Event posters">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-black mb-4">
-            The city, in motion
-          </h2>
-          <p className="text-gray-600 text-lg leading-relaxed">
-            Real moments from Lagos events. Where the crowd becomes the experience.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {crowdImages.map((src, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 * index, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="group relative aspect-[4/5] overflow-hidden border border-border"
-            >
-              <img
-                src={src}
-                alt={`Lagos event crowd atmosphere ${index + 1}`}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-                <p className="font-display text-lg md:text-xl font-bold">DETTY DECEMBER</p>
-                <p className="text-sm text-white/80 mt-1">Lagos, Nigeria</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FeaturedEventsSection() {
-  const { data: events, isLoading, isError, refetch } = useQuery({
-    queryKey: ["homepage-featured-events"],
-    queryFn: () => getFeaturedEvents(),
-  });
-
-  const featuredEvents = orderHomepageEvents(events ?? []);
-
-  if (!isLoading && !isError && featuredEvents.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className="py-16 md:py-20 bg-gray-50" aria-label="Featured events">
-      <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-10 md:mb-12">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-black">Featured Events</h2>
-          <Link
-            to="/discover"
-            search={{ featured: "true" }}
-            className="text-sm font-medium text-gray-600 hover:text-black transition-colors flex items-center gap-1"
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+                On the calendar
+              </p>
+              <h2 className="font-display text-3xl font-bold text-black md:text-4xl">
+                Events to explore
+              </h2>
+            </div>
+            <div className="hidden shrink-0 gap-2 sm:flex">
+              <button
+                type="button"
+                onClick={() => scrollCarousel(-1)}
+                aria-label="Previous event posters"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-foreground transition-colors hover:border-amber-700 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(1)}
+                aria-label="Next event posters"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-foreground transition-colors hover:border-amber-700 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+          <div
+            ref={carouselRef}
+            className="dc-carousel-track flex gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x pb-2"
+            aria-roledescription="carousel"
+            aria-label="Four supplied event posters"
           >
-            View all
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+            {eventPosters.map((poster) => (
+              <article
+                key={poster.id}
+                data-poster-card
+                data-poster-id={poster.id}
+                className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-[#111] transition-transform duration-300 hover:-translate-y-1 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] 2xl:w-[calc((100%-3.75rem)/4)]"
+              >
+                <img
+                  src={poster.src}
+                  alt={`${poster.title} event poster`}
+                  className="absolute inset-0 h-full w-full object-contain"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 text-white md:p-5">
+                  <h3 className="font-display text-xl font-bold leading-tight md:text-2xl">
+                    {poster.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-white/85">{poster.location}</p>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
-        {isError ? (
-          <div className="border border-border bg-secondary/40 py-10 text-center">
-            <p className="text-muted-foreground">Featured events are temporarily unavailable.</p>
-            <button type="button" onClick={() => void refetch()} className="mt-3 text-sm font-semibold text-amber-700 hover:underline">
-              Try again
-            </button>
-          </div>
-        ) : isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(3)].map((_, i) => (
-              <EventCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredEvents.map((event) => (
-              <EventCard key={event.id} event={event} imageUrl={getHomepageArtwork(event)} />
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );
 }
 
-function UpcomingEventsSection() {
-  const { data: events, isLoading, isError, refetch } = useQuery({
+function DiscoverySection() {
+  const {
+    data: events,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["homepage-upcoming-events"],
     queryFn: () => getUpcomingEvents(),
   });
-  const { data: categoriesData } = useQuery({
-    queryKey: ["homepage-categories"],
-    queryFn: () => getCategories(),
-  });
-
+  const [priceFilter, setPriceFilter] = useState<EventPriceFilter>("any");
+  const [dateFilter, setDateFilter] = useState<EventDateFilter>("any");
   const upcomingEvents = orderHomepageEvents(events ?? []);
-  const categories = categoriesData ?? [];
+  const filteredEvents = upcomingEvents.filter(
+    (event) =>
+      matchesEventPriceFilter(event.ticket_types, priceFilter) &&
+      matchesEventDateFilter(event.starts_at, dateFilter),
+  );
 
   return (
-    <section className="py-16 md:py-20 bg-white" aria-label="Upcoming events">
+    <section
+      id="popular-events"
+      className="scroll-mt-24 bg-white py-14 md:py-20"
+      aria-label="Popular events"
+    >
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10 md:mb-12">
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-black">Upcoming events</h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="border border-gray-300 text-gray-700 hover:border-black hover:bg-gray-50"
-            >
-              <Link to="/discover">All</Link>
-            </Button>
-            {categories.map((category) => (
-              <Button
-                key={category}
-                asChild
-                variant="outline"
-                size="sm"
-                className="border border-gray-300 text-gray-700 hover:border-black hover:bg-gray-50"
-              >
-                <Link to="/discover" search={{ category }}>
-                  {category}
-                </Link>
-              </Button>
-            ))}
+        <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+              Find your next night out
+            </p>
+            <h2 className="font-display text-3xl font-bold text-black md:text-4xl">
+              Popular Events
+            </h2>
           </div>
+          <Link
+            to="/discover"
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-foreground transition-colors hover:text-amber-800"
+          >
+            See All
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="mb-8 flex flex-wrap items-center gap-3" aria-label="Filter events">
+          <button
+            type="button"
+            onClick={() => {
+              setPriceFilter("any");
+              setDateFilter("any");
+            }}
+            aria-pressed={priceFilter === "any" && dateFilter === "any"}
+            className={`min-h-11 border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              priceFilter === "any" && dateFilter === "any"
+                ? "border-black bg-black text-white"
+                : "border-border bg-white text-foreground hover:border-amber-700"
+            }`}
+          >
+            All Events
+          </button>
+          <label className="sr-only" htmlFor="homepage-price-filter">
+            Filter by price
+          </label>
+          <select
+            id="homepage-price-filter"
+            value={priceFilter}
+            onChange={(event) => setPriceFilter(event.target.value as EventPriceFilter)}
+            className="min-h-11 min-w-32 border border-border bg-white px-4 text-sm font-medium text-foreground hover:border-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="any">Price: Any</option>
+            <option value="free">Free</option>
+            <option value="paid">Paid</option>
+          </select>
+          <label className="sr-only" htmlFor="homepage-date-filter">
+            Filter by date
+          </label>
+          <select
+            id="homepage-date-filter"
+            value={dateFilter}
+            onChange={(event) => setDateFilter(event.target.value as EventDateFilter)}
+            className="min-h-11 min-w-36 border border-border bg-white px-4 text-sm font-medium text-foreground hover:border-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="any">Date: Any</option>
+            <option value="today">Today</option>
+            <option value="tomorrow">Tomorrow</option>
+            <option value="weekend">This weekend</option>
+            <option value="month">This month</option>
+          </select>
         </div>
         {isError ? (
           <div className="border border-border bg-secondary/40 py-10 text-center">
-            <p className="text-muted-foreground">Upcoming events are temporarily unavailable.</p>
-            <button type="button" onClick={() => void refetch()} className="mt-3 text-sm font-semibold text-amber-700 hover:underline">
+            <p className="text-muted-foreground">Popular events are temporarily unavailable.</p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="mt-3 text-sm font-semibold text-amber-700 hover:underline"
+            >
               Try again
             </button>
           </div>
@@ -430,35 +499,37 @@ function UpcomingEventsSection() {
               <EventCardSkeleton key={i} />
             ))}
           </div>
-        ) : upcomingEvents.length > 0 ? (
+        ) : filteredEvents.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {upcomingEvents.map((event) => (
-              <EventCard key={event.id} event={event} imageUrl={getHomepageArtwork(event)} />
-            ))}
+            {filteredEvents.map((event) => {
+              const imageUrl = getHomepageArtwork(event);
+              return <EventCard key={event.id} event={event} {...(imageUrl ? { imageUrl } : {})} />;
+            })}
+          </div>
+        ) : upcomingEvents.length > 0 ? (
+          <div className="border border-border bg-secondary/40 py-10 text-center">
+            <p className="text-muted-foreground">No events match these filters.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setPriceFilter("any");
+                setDateFilter("any");
+              }}
+              className="mt-3 text-sm font-semibold text-amber-800 hover:underline"
+            >
+              Clear filters
+            </button>
           </div>
         ) : (
-          <div className="text-center py-12 border border-border rounded-sm bg-secondary/40">
+          <div className="border border-border bg-secondary/40 py-12 text-center">
             <p className="text-muted-foreground mb-4">
-              Events will appear here once they are published.
+              No published events yet. Check back soon to discover what’s on.
             </p>
             <Button asChild variant="outline">
               <Link to="/discover">Browse Discover</Link>
             </Button>
           </div>
         )}
-        <div className="text-center mt-10 md:mt-12">
-          <Button
-            asChild
-            variant="outline"
-            size="lg"
-            className="gap-2 border-gray-300 text-gray-700 hover:border-black hover:bg-gray-50"
-          >
-            <Link to="/discover">
-              View All Events
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
       </div>
     </section>
   );
@@ -468,7 +539,7 @@ function CategoriesSection() {
   const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     Music: Music,
     "Food & Drink": Users,
-    Technology: Sparkles,
+    Technology: Star,
     Arts: Star,
     Sports: Users,
     Business: Users,
@@ -497,7 +568,7 @@ function CategoriesSection() {
         ) : liveCategories.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-4 border-l border-t border-border">
             {liveCategories.map((category) => {
-              const Icon = categoryIcons[category] || Sparkles;
+              const Icon = categoryIcons[category] || Star;
               return (
                 <Link
                   key={category}
@@ -559,10 +630,9 @@ function Index() {
   return (
     <div className="flex flex-col bg-white">
       <HeroSection />
+      <EventPosterCarousel />
       <AdvertisementSection />
-      <CrowdShowcaseSection />
-      <FeaturedEventsSection />
-      <UpcomingEventsSection />
+      <DiscoverySection />
       <CategoriesSection />
       <CTASection />
     </div>

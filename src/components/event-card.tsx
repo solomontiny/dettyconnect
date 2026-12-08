@@ -14,6 +14,7 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
   const priceLabel = formatEventPrice(event.ticket_types);
   const dateLabel = formatEventDateLine(event.starts_at, event.ends_at);
   const bannerUrl = imageUrl ?? event.banner_url;
+  const locationLabel = [event.venue, event.city].filter(Boolean).join(", ");
 
   return (
     <Link
@@ -35,12 +36,12 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
         ) : (
           <div className="flex h-full w-full flex-col justify-between bg-foreground p-5 text-background transition-colors duration-300 group-hover:bg-foreground/95">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-background/60">
-              {event.category} · {event.city}
+              {[event.category, event.city].filter(Boolean).join(" · ")}
             </span>
             <p className="font-display text-2xl leading-[1.02] tracking-tight text-background line-clamp-3">
               {event.name}
             </p>
-            <span className="text-xs text-background/70">{event.venue}</span>
+            {event.venue && <span className="text-xs text-background/70">{event.venue}</span>}
           </div>
         )}
 
@@ -63,9 +64,9 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
           {event.name}
         </h3>
 
-        <p className="mt-1 text-sm text-muted-foreground truncate">
-          {event.venue}, {event.city}
-        </p>
+        {locationLabel && (
+          <p className="mt-1 truncate text-sm text-muted-foreground">{locationLabel}</p>
+        )}
 
         <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-2.5 text-sm">
           <span className="font-semibold text-foreground">{priceLabel}</span>

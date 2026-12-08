@@ -12,6 +12,9 @@ export interface EventTicketType {
   sales_end_at?: string | null;
 }
 
+export type EventPriceFilter = "any" | "free" | "paid";
+export type EventDateFilter = "any" | "today" | "tomorrow" | "weekend" | "month";
+
 export interface EventOrganizerSummary {
   business_name: string;
   contact_email: string;
@@ -130,6 +133,49 @@ export function getMinTicketPrice(ticketTypes: EventTicketType[]): number {
 
 export function hasPaidTickets(ticketTypes: EventTicketType[]): boolean {
   return ticketTypes.some((t) => t.price_ngn > 0);
+}
+
+export function matchesEventPriceFilter(
+  ticketTypes: EventTicketType[],
+  filter: EventPriceFilter,
+): boolean {
+  if (filter === "any") return true;
+  return ticketTypes.some((ticket) =>
+    filter === "free" ? ticket.price_ngn === 0 : ticket.price_ngn > 0,
+  );
+}
+
+export function matchesEventDateFilter(
+  startsAt: string,
+  filter: EventDateFilter,
+  now = new Date(),
+): boolean {
+  if (filter === "any") return true;
+
+  const eventDate = new Date(startsAt);
+  if (Number.isNaN(eventDate.getTime())) return false;
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  if (filter === "today") return eventDate >= today && eventDate < tomorrow;
+  if (filter === "tomorrow") {
+    const dayAfterTomorrow = new Date(tomorrow);
+    dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+    return eventDate >= tomorrow && eventDate < dayAfterTomorrow;
+  }
+  if (filter === "month") {
+    return eventDate.getMonth() === now.getMonth() && eventDate.getFullYear() === now.getFullYear();
+  }
+
+  const dayOfWeek = today.getDay();
+  const daysUntilSaturday = (6 - dayOfWeek + 7) % 7;
+  const weekendStart = new Date(today);
+  weekendStart.setDate(weekendStart.getDate() + (dayOfWeek === 0 ? -1 : daysUntilSaturday));
+  const nextMonday = new Date(weekendStart);
+  nextMonday.setDate(nextMonday.getDate() + 2);
+  return eventDate >= weekendStart && eventDate < nextMonday;
 }
 
 export function formatEventPrice(ticketTypes: EventTicketType[]): string {

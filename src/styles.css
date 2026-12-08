@@ -170,34 +170,12 @@ img {
   }
 }
 
-@keyframes wordmark-reveal {
-  0% {
-    opacity: 0;
-    transform: translateY(20px) scale(0.95);
-    filter: blur(8px);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(0) scale(1.02);
-    filter: blur(0);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
 .dc-animate-in {
   animation: dc-fade-up 340ms var(--ease-editorial) both;
 }
 
 .dc-fade-in {
   animation: dc-fade-in 240ms var(--ease-editorial) both;
-}
-
-.animate-wordmark-reveal {
-  animation: wordmark-reveal 1.2s var(--ease-editorial) both;
 }
 
 /* Restrained card and button micro-interactions */
@@ -212,6 +190,14 @@ img {
 
 .dc-interactive:active {
   transform: scale(0.985);
+}
+
+.dc-carousel-track {
+  scrollbar-width: none;
+}
+
+.dc-carousel-track::-webkit-scrollbar {
+  display: none;
 }
 
 @media (hover: hover) {
@@ -234,10 +220,6 @@ img {
 
   .dc-animate-in,
   .dc-fade-in,
-  .animate-wordmark-reveal {
-    animation: none;
-  }
-
   *,
   *::before,
   *::after {
