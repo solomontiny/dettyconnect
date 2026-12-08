@@ -19,6 +19,7 @@ import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 import { EventCard, EventCardSkeleton } from "@/components/event-card";
 import type { EventItem } from "@/lib/events";
+import { getTicketmasterLagosEvents, type ExternalEventListing } from "@/lib/event-providers";
 
 type Event = EventItem;
 
@@ -195,6 +196,27 @@ export const getCities = createServerFn({ method: "GET" })
       throw error;
     }
     return [];
+  });
+
+export const getExternalEvents = createServerFn({ method: "GET" })
+  .validator((filters: Pick<DiscoverFilters, "q" | "category" | "date_from" | "date_to" | "city">) => filters)
+  .handler(async ({ data }): Promise<ExternalEventListing[]> => {
+    const apiKey =
+      globalThis.__env__?.["TICKETMASTER_API_KEY"] ??
+      process.env["TICKETMASTER_API_KEY"];
+    if (!apiKey) return [];
+
+    try {
+      return await getTicketmasterLagosEvents(apiKey, {
+        city: data.city,
+        category: data.category,
+        dateFrom: data.date_from,
+        dateTo: data.date_to,
+      });
+    } catch (error) {
+      console.error("[Ticketmaster discovery] External listings unavailable:", error);
+      return [];
+    }
   });
 
 function DiscoverFiltersPanel({
@@ -458,6 +480,19 @@ function DiscoverPage() {
     queryKey: ["events", search],
     queryFn: () => getEvents({ data: search }),
   });
+  const { data: externalEvents } = useQuery({
+    queryKey: ["external-events", search],
+    queryFn: () =>
+      getExternalEvents({
+        data: {
+          q: search.q,
+          category: search.category,
+          date_from: search.date_from,
+          date_to: search.date_to,
+          city: search.city,
+        },
+      }),
+  });
 
   const hasActiveFilters = Object.keys(search).some(
     (key) => key !== "page" && key !== "limit" && search[key as keyof DiscoverFilters],
@@ -507,6 +542,46 @@ function DiscoverPage() {
         </aside>
 
         <div className="flex-1 min-w-0">
+          {externalEvents && externalEvents.length > 0 && (
+            <section className="mb-8" aria-labelledby="external-events-heading">
+              <div className="mb-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">
+                  External listings
+                </p>
+                <h2 id="external-events-heading" className="mt-1 text-xl font-bold">
+                  More events near Lagos
+                </h2>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {externalEvents.map((event) => (
+                  <a
+                    key={event.id}
+                    href={event.bookingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group grid min-h-36 grid-cols-[minmax(0,1fr)_8.5rem] overflow-hidden border border-border bg-white transition-colors hover:border-amber-700/50"
+                  >
+                    <div className="flex min-w-0 flex-col p-4">
+                      <p className="line-clamp-3 font-bold text-foreground group-hover:text-amber-800">
+                        {event.name}
+                      </p>
+                      <p className="mt-auto pt-3 text-xs text-muted-foreground">
+                        {[event.venue, event.city].filter(Boolean).join(", ")}
+                      </p>
+                      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-700">
+                        Ticketmaster · External ticket link
+                      </p>
+                    </div>
+                    {event.imageUrl ? (
+                      <img src={event.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="h-full w-full bg-secondary" />
+                    )}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
           <DiscoverResults
             events={eventsData?.events ?? []}
             totalCount={eventsData?.totalCount ?? 0}

@@ -39,15 +39,26 @@ export const db = new Proxy({} as NeonHttpDatabase<typeof schema>, {
   },
 });
 
-export const sql = new Proxy({} as ReturnType<typeof neon>, {
-  get(_target, prop) {
-    if (!sqlClientInstance) {
-      const databaseUrl = getDatabaseUrl();
-      if (!databaseUrl) {
-        throw new Error("DATABASE_URL not configured. Set it in your environment variables.");
-      }
-      sqlClientInstance = neon(databaseUrl);
+function getSqlClient(): ReturnType<typeof neon> {
+  if (!sqlClientInstance) {
+    const databaseUrl = getDatabaseUrl();
+    if (!databaseUrl) {
+      throw new Error("DATABASE_URL not configured. Set it in your environment variables.");
     }
-    return (sqlClientInstance as any)[prop];
+    sqlClientInstance = neon(databaseUrl);
+  }
+  return sqlClientInstance;
+}
+
+const callableSql = function (_strings: TemplateStringsArray, ..._values: unknown[]) {
+  return getSqlClient().apply(null, arguments as unknown as Parameters<ReturnType<typeof neon>>);
+} as unknown as ReturnType<typeof neon>;
+
+export const sql = new Proxy(callableSql, {
+  apply(_target, _thisArg, argArray) {
+    return Reflect.apply(getSqlClient(), undefined, argArray);
+  },
+  get(_target, prop) {
+    return Reflect.get(getSqlClient(), prop, getSqlClient());
   },
 });

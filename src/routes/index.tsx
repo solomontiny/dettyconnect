@@ -9,6 +9,8 @@ import {
   Star,
   Users,
   Search,
+  CalendarDays,
+  MapPin,
 } from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -16,8 +18,9 @@ import { useEffect, useRef, useState } from "react";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 import { motion } from "framer-motion";
-import { EventCard, EventCardSkeleton } from "@/components/event-card";
 import {
+  formatEventDateLine,
+  formatEventPrice,
   matchesEventDateFilter,
   matchesEventPriceFilter,
   type EventDateFilter,
@@ -494,16 +497,19 @@ function DiscoverySection() {
             </button>
           </div>
         ) : isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {[...Array(4)].map((_, i) => (
-              <EventCardSkeleton key={i} />
+              <div key={i} className="grid min-h-64 grid-cols-[1fr_32%] border border-border/70">
+                <div className="animate-pulse bg-secondary/40" />
+                <div className="animate-pulse bg-secondary" />
+              </div>
             ))}
           </div>
         ) : filteredEvents.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {filteredEvents.map((event) => {
               const imageUrl = getHomepageArtwork(event);
-              return <EventCard key={event.id} event={event} {...(imageUrl ? { imageUrl } : {})} />;
+              return <PopularEventCard key={event.id} event={event} {...(imageUrl ? { imageUrl } : {})} />;
             })}
           </div>
         ) : upcomingEvents.length > 0 ? (
@@ -619,6 +625,59 @@ function CTASection() {
         </div>
       </div>
     </section>
+  );
+}
+
+function PopularEventCard({ event, imageUrl }: { event: Event; imageUrl?: string }) {
+  const location = [event.venue, event.city].filter(Boolean).join(", ");
+  const bannerUrl = imageUrl ?? event.banner_url;
+
+  return (
+    <Link
+      to="/events/$slug"
+      params={{ slug: event.slug }}
+      className="group grid min-w-0 grid-cols-[minmax(0,1fr)_clamp(7rem,32%,10.5rem)] overflow-hidden border border-border/80 bg-white shadow-[0_8px_28px_rgba(0,0,0,0.07)] transition-[border-color,box-shadow,transform] duration-300 hover:border-amber-700/40 hover:shadow-[0_14px_34px_rgba(0,0,0,0.11)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <div className="flex min-h-52 min-w-0 flex-col p-4 sm:min-h-56 sm:p-5 md:min-h-64 md:p-6">
+        {event.category && (
+          <span className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800">
+            {event.category}
+          </span>
+        )}
+        <h3 className="line-clamp-3 font-display text-xl font-bold leading-tight text-foreground transition-colors group-hover:text-amber-800 md:text-2xl">
+          {event.name}
+        </h3>
+        <div className="mt-auto space-y-2 pt-4 text-xs text-muted-foreground sm:text-sm">
+          <p className="flex items-start gap-2">
+            <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <span>{formatEventDateLine(event.starts_at, event.ends_at)}</span>
+          </p>
+          {location && (
+            <p className="flex items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+              <span className="line-clamp-2">{location}</span>
+            </p>
+          )}
+        </div>
+        <p className="mt-4 text-sm font-bold text-amber-700 md:text-base">
+          {formatEventPrice(event.ticket_types)}
+        </p>
+      </div>
+      <div className="h-full min-h-52 overflow-hidden bg-secondary sm:min-h-56 md:min-h-64">
+        {bannerUrl ? (
+          <img
+            src={bannerUrl}
+            alt={event.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-end bg-foreground p-3 text-background">
+            <span className="line-clamp-3 text-sm font-bold">{event.name}</span>
+          </div>
+        )}
+      </div>
+    </Link>
   );
 }
 

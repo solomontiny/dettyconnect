@@ -38,6 +38,7 @@ function getEnv(key: string): string | undefined {
 
 function getBaseURL(request?: Request): string {
   const envUrl = getEnv("BETTER_AUTH_URL");
+  const productionUrl = "https://dettyconnect.scotttinys.workers.dev";
   if (request) {
     const origin = request.headers.get("origin");
     if (origin) {
@@ -46,7 +47,9 @@ function getBaseURL(request?: Request): string {
         if (originUrl.hostname === "localhost" || originUrl.hostname === "127.0.0.1") {
           return origin;
         }
-        return origin;
+        if (originUrl.hostname.endsWith(".workers.dev") || originUrl.hostname === "dettyconnect.scotttinys.workers.dev") {
+          return originUrl.origin;
+        }
       } catch {}
     }
     const referer = request.headers.get("referer");
@@ -57,11 +60,11 @@ function getBaseURL(request?: Request): string {
         if (refererUrl.hostname === "localhost" || refererUrl.hostname === "127.0.0.1") {
           return refererOrigin;
         }
-        return refererOrigin;
+        if (refererUrl.hostname.endsWith(".workers.dev")) return refererOrigin;
       } catch {}
     }
   }
-  return envUrl ?? "http://localhost:5173";
+  return envUrl ?? productionUrl;
 }
 
 export const getAuth = async (request?: Request) => {
@@ -79,7 +82,7 @@ export const getAuth = async (request?: Request) => {
   if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
 
   const isDevelopment = getEnv("NODE_ENV") !== "production";
-  const envUrl = getEnv("BETTER_AUTH_URL") ?? "http://localhost:5173";
+  const envUrl = getEnv("BETTER_AUTH_URL") ?? "https://dettyconnect.scotttinys.workers.dev";
 
   try {
     authInstance = betterAuth({
@@ -102,6 +105,14 @@ export const getAuth = async (request?: Request) => {
       session: {
         expiresIn: 60 * 60 * 24 * 30,
         updateAge: 60 * 60 * 24,
+      },
+      advanced: {
+        useSecureCookies: !isDevelopment,
+        defaultCookieAttributes: {
+          sameSite: "lax",
+          secure: !isDevelopment,
+          httpOnly: true,
+        },
       },
       trustedOrigins: isDevelopment
         ? [
@@ -128,7 +139,10 @@ export const getAuth = async (request?: Request) => {
             "http://localhost:8089",
             "http://127.0.0.1:8089",
           ]
-        : [envUrl],
+        : [
+            envUrl,
+            "https://dettyconnect.scotttinys.workers.dev",
+          ],
       secret: betterAuthSecret,
       baseURL: getBaseURL as any,
       plugins,
