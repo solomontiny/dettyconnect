@@ -6,11 +6,14 @@ compatibility_flags = ["nodejs_compat"]
 directory = ".output.build/public"
 
 [vars]
-# Build-time only (injected into client bundle via Vite at build time)
+# Public auth URL fallback; do not put secrets in VITE_* variables.
 VITE_BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
 
-# Runtime secrets (BETTER_AUTH_SECRET, BETTER_AUTH_URL, DATABASE_URL, PAYSTACK_SECRET_KEY, RESEND_API_KEY)
-# MUST be configured in Cloudflare Dashboard → Settings → Variables → "Add Secret"
-# DO NOT put secrets in this file.
+# Runtime non-secret settings.
+BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
+NODE_ENV = "production"
+
+# Configure these as encrypted Cloudflare secrets, not [vars]:
+# DATABASE_URL, BETTER_AUTH_SECRET, PAYSTACK_SECRET_KEY, RESEND_API_KEY
 
 main = ".output.build/server/index.mjs"
