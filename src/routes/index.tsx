@@ -79,7 +79,8 @@ function getHomepageArtwork(event: Event) {
   const details = `${event.slug} ${event.name} ${event.venue} ${event.city}`.toLowerCase();
   if (/dj[\s-]*thinez|\btinez\b/.test(details)) return "/images/event-dj-thinez.jpg";
   if (/hypekid|\bhype\b/.test(details)) return "/images/event-hypekid.jpg";
-  if (/circus\s*december|trademark[\s-]*cebu/.test(details)) return "/images/event-circus-december.jpg";
+  if (/circus\s*december|trademark[\s-]*cebu/.test(details))
+    return "/images/event-circus-december.jpg";
   if (/detty\s*dec(?:ember)?\s*fest|dettydecfest/.test(details)) {
     return "/images/event-detty-dec-fest.jpg";
   }
@@ -138,7 +139,7 @@ export const getCategories = createServerFn({ method: "GET" })
         AND category <> ''
       `);
 
-      const categories = result.rows.map((e: Record<string, unknown>) => e['category'] as string);
+      const categories = result.rows.map((e: Record<string, unknown>) => e["category"] as string);
       if (categories.length > 0) return categories;
     } catch (error) {
       console.error("[getCategories] Error:", error);
@@ -192,8 +193,8 @@ function HeroSection() {
               transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="max-w-xl text-base md:text-lg text-gray-700 mb-8 leading-8"
             >
-              Discover the parties, live experiences and culture shaping the city. Find your people and
-              book your next night out.
+              Discover the parties, live experiences and culture shaping the city. Find your people
+              and book your next night out.
             </motion.p>
 
             <motion.div
@@ -509,7 +510,13 @@ function DiscoverySection() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {filteredEvents.map((event) => {
               const imageUrl = getHomepageArtwork(event);
-              return <PopularEventCard key={event.id} event={event} {...(imageUrl ? { imageUrl } : {})} />;
+              return (
+                <PopularEventCard
+                  key={event.id}
+                  event={event}
+                  {...(imageUrl ? { imageUrl } : {})}
+                />
+              );
             })}
           </div>
         ) : upcomingEvents.length > 0 ? (
@@ -564,7 +571,9 @@ function CategoriesSection() {
     <section className="py-16 md:py-20 bg-gray-50" aria-label="Event categories">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="text-center mb-12 md:mb-16">
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-black">Browse by category</h2>
+          <h2 className="font-display text-3xl md:text-4xl font-bold text-black">
+            Browse by category
+          </h2>
           <p className="text-gray-600 mt-2">Find events that match your vibe</p>
         </div>
         {isError ? (
@@ -601,7 +610,10 @@ function CategoriesSection() {
 
 function CTASection() {
   return (
-    <section className="py-16 md:py-20 bg-white border-t border-gray-100" aria-label="Call to action">
+    <section
+      className="py-16 md:py-20 bg-white border-t border-gray-100"
+      aria-label="Call to action"
+    >
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-black mb-4 md:mb-6">
@@ -611,12 +623,7 @@ function CTASection() {
             Join thousands of organizers using DETTYCONNECT to sell tickets, manage attendees, and
             grow their events.
           </p>
-          <Button
-            asChild
-            size="lg"
-            variant="secondary"
-            className="gap-2 text-lg px-8 py-4"
-          >
+          <Button asChild size="lg" variant="secondary" className="gap-2 text-lg px-8 py-4">
             <Link to="/organizer/apply">
               <Users className="h-5 w-5" />
               Become an Organizer

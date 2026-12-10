@@ -27,7 +27,12 @@ export async function getTicketmasterLagosEvents(
   options: { city?: string; dateFrom?: string; dateTo?: string; category?: string } = {},
 ): Promise<ExternalEventListing[]> {
   const city = options.city?.trim() || "Lagos";
-  const cacheKey = JSON.stringify({ city, dateFrom: options.dateFrom, dateTo: options.dateTo, category: options.category });
+  const cacheKey = JSON.stringify({
+    city,
+    dateFrom: options.dateFrom,
+    dateTo: options.dateTo,
+    category: options.category,
+  });
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.listings;
 
@@ -44,22 +49,24 @@ export async function getTicketmasterLagosEvents(
   if (!response.ok) {
     throw new Error(`Ticketmaster event discovery returned ${response.status}`);
   }
-  const payload = await response.json() as { _embedded?: { events?: TicketmasterEvent[] } };
-  const listings = (payload._embedded?.events ?? []).map((event): ExternalEventListing | null => {
-    if (!event.id || !event.name || !event.url) return null;
-    const image = [...(event.images ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
-    const venue = event._embedded?.venues?.[0];
-    return {
-      id: event.id,
-      name: event.name,
-      startsAt: event.dates?.start?.dateTime ?? event.dates?.start?.localDate ?? "",
-      venue: venue?.name ?? null,
-      city: venue?.city?.name ?? city,
-      imageUrl: image?.url ?? null,
-      bookingUrl: event.url,
-      source: "ticketmaster",
-    };
-  }).filter((event): event is ExternalEventListing => event !== null);
+  const payload = (await response.json()) as { _embedded?: { events?: TicketmasterEvent[] } };
+  const listings = (payload._embedded?.events ?? [])
+    .map((event): ExternalEventListing | null => {
+      if (!event.id || !event.name || !event.url) return null;
+      const image = [...(event.images ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+      const venue = event._embedded?.venues?.[0];
+      return {
+        id: event.id,
+        name: event.name,
+        startsAt: event.dates?.start?.dateTime ?? event.dates?.start?.localDate ?? "",
+        venue: venue?.name ?? null,
+        city: venue?.city?.name ?? city,
+        imageUrl: image?.url ?? null,
+        bookingUrl: event.url,
+        source: "ticketmaster",
+      };
+    })
+    .filter((event): event is ExternalEventListing => event !== null);
 
   cache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, listings });
   return listings;

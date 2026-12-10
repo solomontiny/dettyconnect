@@ -46,7 +46,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import { getAdminStatsFn, getAdminUsersFn, getAdminEventsFn, getAdminOrdersFn, getAdminTicketsFn, getAdminTicketStatsFn, updateUserRoleFn, updateEventStatusFn } from "./admin.server";
+import {
+  getAdminStatsFn,
+  getAdminUsersFn,
+  getAdminEventsFn,
+  getAdminOrdersFn,
+  getAdminTicketsFn,
+  getAdminTicketStatsFn,
+  updateUserRoleFn,
+  updateEventStatusFn,
+} from "./admin.server";
 
 interface AdminUser {
   id: string;
@@ -160,27 +169,38 @@ function AdminDashboard() {
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-users", userSearch, userRoleFilter, userPage],
-    queryFn: () => getAdminUsersFn({ data: { q: userSearch, role: userRoleFilter, page: String(userPage) } }),
-    select: (data) => data as { users: AdminUser[]; totalCount: number; page: number; totalPages: number },
+    queryFn: () =>
+      getAdminUsersFn({ data: { q: userSearch, role: userRoleFilter, page: String(userPage) } }),
+    select: (data) =>
+      data as { users: AdminUser[]; totalCount: number; page: number; totalPages: number },
     enabled: activeTab === "users",
   });
 
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
     queryKey: ["admin-events", eventSearch, eventStatusFilter, eventPage],
     queryFn: () =>
-      getAdminEventsFn({ data: { q: eventSearch, status: eventStatusFilter, page: String(eventPage) } }),
-    select: (data) => data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
+      getAdminEventsFn({
+        data: { q: eventSearch, status: eventStatusFilter, page: String(eventPage) },
+      }),
+    select: (data) =>
+      data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
     enabled: activeTab === "events",
   });
 
   const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ["admin-orders", orderStatusFilter, orderPage],
-    queryFn: () => getAdminOrdersFn({ data: { status: orderStatusFilter, page: String(orderPage) } }),
-    select: (data) => data as { orders: AdminOrder[]; totalCount: number; page: number; totalPages: number },
+    queryFn: () =>
+      getAdminOrdersFn({ data: { status: orderStatusFilter, page: String(orderPage) } }),
+    select: (data) =>
+      data as { orders: AdminOrder[]; totalCount: number; page: number; totalPages: number },
     enabled: activeTab === "orders",
   });
 
-  const { data: ticketsData, isLoading: ticketsLoading, isError: ticketsError } = useQuery({
+  const {
+    data: ticketsData,
+    isLoading: ticketsLoading,
+    isError: ticketsError,
+  } = useQuery({
     queryKey: ["admin-tickets", ticketSearch, ticketStatusFilter, ticketEventFilter, ticketPage],
     queryFn: () =>
       getAdminTicketsFn({
@@ -191,11 +211,16 @@ function AdminDashboard() {
           page: String(ticketPage),
         },
       }),
-    select: (data) => data as { tickets: AdminTicket[]; totalCount: number; page: number; totalPages: number },
+    select: (data) =>
+      data as { tickets: AdminTicket[]; totalCount: number; page: number; totalPages: number },
     enabled: activeTab === "tickets",
   });
 
-  const { data: ticketStats, isLoading: ticketStatsLoading, isError: ticketStatsError } = useQuery({
+  const {
+    data: ticketStats,
+    isLoading: ticketStatsLoading,
+    isError: ticketStatsError,
+  } = useQuery({
     queryKey: ["admin-ticket-stats"],
     queryFn: () => getAdminTicketStatsFn(),
     enabled: activeTab === "tickets",
@@ -204,7 +229,8 @@ function AdminDashboard() {
   const { data: ticketEventsData } = useQuery({
     queryKey: ["admin-ticket-events"],
     queryFn: () => getAdminEventsFn({ data: { page: "1", limit: "100" } }),
-    select: (data) => data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
+    select: (data) =>
+      data as { events: AdminEvent[]; totalCount: number; page: number; totalPages: number },
     enabled: activeTab === "tickets",
   });
 
@@ -285,7 +311,9 @@ function AdminDashboard() {
       <div className="container mx-auto px-4 py-12">
         <Card className="mx-auto max-w-lg">
           <CardHeader>
-            <CardTitle>{adminAccessRequired ? "Admin access required" : "Dashboard unavailable"}</CardTitle>
+            <CardTitle>
+              {adminAccessRequired ? "Admin access required" : "Dashboard unavailable"}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
@@ -539,9 +567,15 @@ function AdminDashboard() {
                                           },
                                         });
                                         toast.success("User role updated");
-                                        await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+                                        await queryClient.invalidateQueries({
+                                          queryKey: ["admin-users"],
+                                        });
                                       } catch (err) {
-                                        toast.error(err instanceof Error ? err.message : "Failed to update role");
+                                        toast.error(
+                                          err instanceof Error
+                                            ? err.message
+                                            : "Failed to update role",
+                                        );
                                       }
                                     }}
                                   >
@@ -677,11 +711,19 @@ function AdminDashboard() {
                                         size="sm"
                                         onClick={async () => {
                                           try {
-                                            await updateEventStatusFn({ data: { eventId: event.id, status } });
+                                            await updateEventStatusFn({
+                                              data: { eventId: event.id, status },
+                                            });
                                             toast.success(`Event marked ${status}`);
-                                            await queryClient.invalidateQueries({ queryKey: ["admin-events"] });
+                                            await queryClient.invalidateQueries({
+                                              queryKey: ["admin-events"],
+                                            });
                                           } catch (err) {
-                                            toast.error(err instanceof Error ? err.message : "Failed to update status");
+                                            toast.error(
+                                              err instanceof Error
+                                                ? err.message
+                                                : "Failed to update status",
+                                            );
                                           }
                                         }}
                                       >
@@ -854,10 +896,10 @@ function AdminDashboard() {
                     {ticketStatsError
                       ? "Unavailable"
                       : ticketStatsLoading
-                      ? "..."
-                      : stat.currency
-                        ? `₦${(stat.value ?? 0).toLocaleString()}`
-                        : (stat.value ?? 0).toLocaleString()}
+                        ? "..."
+                        : stat.currency
+                          ? `₦${(stat.value ?? 0).toLocaleString()}`
+                          : (stat.value ?? 0).toLocaleString()}
                   </p>
                 </CardContent>
               </Card>
@@ -950,8 +992,12 @@ function AdminDashboard() {
                             <TableRow key={ticket.id}>
                               <TableCell className="font-medium">{ticket.ticket_number}</TableCell>
                               <TableCell>
-                                <p className="font-medium">{ticket.profiles?.full_name || "Unknown"}</p>
-                                <p className="text-sm text-muted-foreground">{ticket.profiles?.email || ""}</p>
+                                <p className="font-medium">
+                                  {ticket.profiles?.full_name || "Unknown"}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                  {ticket.profiles?.email || ""}
+                                </p>
                               </TableCell>
                               <TableCell>
                                 <p>{ticket.events?.name || "Unknown event"}</p>
@@ -962,7 +1008,9 @@ function AdminDashboard() {
                               <TableCell>
                                 <Badge variant={config.variant}>{config.label}</Badge>
                               </TableCell>
-                              <TableCell>{format(new Date(ticket.created_at), "MMM d, yyyy")}</TableCell>
+                              <TableCell>
+                                {format(new Date(ticket.created_at), "MMM d, yyyy")}
+                              </TableCell>
                               <TableCell>
                                 {ticket.checked_in_at
                                   ? format(new Date(ticket.checked_in_at), "MMM d, yyyy h:mm a")
@@ -973,7 +1021,10 @@ function AdminDashboard() {
                         })}
                         {ticketsData?.tickets.length === 0 && (
                           <TableRow>
-                            <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                            <TableCell
+                              colSpan={6}
+                              className="py-10 text-center text-muted-foreground"
+                            >
                               No tickets match these filters.
                             </TableCell>
                           </TableRow>

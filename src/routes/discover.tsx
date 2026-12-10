@@ -85,10 +85,15 @@ export const getEvents = createServerFn({ method: "GET" })
       const offset = (pageNum - 1) * limitNum;
 
       // Build WHERE conditions as SQL fragments
-      const conditions: any[] = [sql`e.status = 'published'`, sql`e.starts_at >= NOW()`];
+      const conditions: Array<ReturnType<typeof sql>> = [
+        sql`e.status = 'published'`,
+        sql`e.starts_at >= NOW()`,
+      ];
 
       if (q) {
-        conditions.push(sql`(e.name ILIKE ${`%${q}%`} OR e.description ILIKE ${`%${q}%`} OR e.venue ILIKE ${`%${q}%`})`);
+        conditions.push(
+          sql`(e.name ILIKE ${`%${q}%`} OR e.description ILIKE ${`%${q}%`} OR e.venue ILIKE ${`%${q}%`})`,
+        );
       }
       if (category) {
         conditions.push(sql`e.category = ${category}`);
@@ -109,13 +114,13 @@ export const getEvents = createServerFn({ method: "GET" })
       const whereClause = sql.join(conditions, sql` AND `);
 
       // Count total
-      let countSql = sql`SELECT COUNT(DISTINCT e.id) as count FROM events e WHERE ${whereClause}`;
+      const countSql = sql`SELECT COUNT(DISTINCT e.id) as count FROM events e WHERE ${whereClause}`;
       const countResult = await db.execute(countSql);
 
-      const totalCount = parseInt((countResult.rows[0]?.['count'] as string) || "0", 10);
+      const totalCount = parseInt((countResult.rows[0]?.["count"] as string) || "0", 10);
 
       // Get events with ticket types
-      let eventsSql = sql`
+      const eventsSql = sql`
         SELECT
           e.*,
           json_agg(
@@ -135,7 +140,7 @@ export const getEvents = createServerFn({ method: "GET" })
       `;
       const result = await db.execute(eventsSql);
 
-      const events = (result.rows as Array<Record<string, unknown>>).map(normalizeDiscoverRow);
+      const events = result.rows.map(normalizeDiscoverRow);
 
       return {
         events,
@@ -165,7 +170,7 @@ export const getCategories = createServerFn({ method: "GET" })
         AND category <> ''
       `);
 
-      const categories = result.rows.map((e: Record<string, unknown>) => e['category'] as string);
+      const categories = result.rows.map((e) => e["category"] as string);
       if (categories.length > 0) return categories;
     } catch (error) {
       console.error("[getCategories] Error:", error);
@@ -189,7 +194,7 @@ export const getCities = createServerFn({ method: "GET" })
         AND city <> ''
       `);
 
-      const cities = result.rows.map((e: Record<string, unknown>) => e['city'] as string);
+      const cities = result.rows.map((e) => e["city"] as string);
       if (cities.length > 0) return cities;
     } catch (error) {
       console.error("[getCities] Error:", error);
@@ -199,11 +204,13 @@ export const getCities = createServerFn({ method: "GET" })
   });
 
 export const getExternalEvents = createServerFn({ method: "GET" })
-  .validator((filters: Pick<DiscoverFilters, "q" | "category" | "date_from" | "date_to" | "city">) => filters)
+  .validator(
+    (filters: Pick<DiscoverFilters, "q" | "category" | "date_from" | "date_to" | "city">) =>
+      filters,
+  )
   .handler(async ({ data }): Promise<ExternalEventListing[]> => {
     const apiKey =
-      globalThis.__env__?.["TICKETMASTER_API_KEY"] ??
-      process.env["TICKETMASTER_API_KEY"];
+      globalThis.__env__?.["TICKETMASTER_API_KEY"] ?? process.env["TICKETMASTER_API_KEY"];
     if (!apiKey) return [];
 
     try {
@@ -234,14 +241,15 @@ function DiscoverFiltersPanel({
   const navigate = useNavigate();
 
   const updateSearch = (key: keyof DiscoverFilters, value: string | undefined) => {
-    const newSearch = { ...search } as DiscoverFilters;
+    const newSearch: DiscoverFilters = { ...search } as DiscoverFilters;
     if (value) {
       newSearch[key] = value;
     } else {
       delete newSearch[key];
     }
     delete newSearch.page;
-    navigate({ search: newSearch } as any);
+    // @ts-expect-error - navigate search type complexity
+    navigate({ search: newSearch });
   };
 
   return (
@@ -266,9 +274,9 @@ function DiscoverFiltersPanel({
             <Input
               id="search"
               placeholder="Search events..."
-              value={search['q'] ?? ""}
+              value={search["q"] ?? ""}
               onChange={(e) => updateSearch("q", e.target.value || undefined)}
-              className={`pl-10 ${search['q'] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}`}
+              className={`pl-10 ${search["q"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}`}
             />
           </div>
         </div>
@@ -278,12 +286,12 @@ function DiscoverFiltersPanel({
             Category
           </label>
           <Select
-            value={search['category'] || "__all__"}
+            value={search["category"] || "__all__"}
             onValueChange={(v) => updateSearch("category", v === "__all__" ? undefined : v)}
           >
             <SelectTrigger
               id="category"
-              className={search['category'] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
+              className={search["category"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
             >
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
@@ -303,12 +311,12 @@ function DiscoverFiltersPanel({
             City
           </label>
           <Select
-            value={search['city'] || "__all__"}
+            value={search["city"] || "__all__"}
             onValueChange={(v) => updateSearch("city", v === "__all__" ? undefined : v)}
           >
             <SelectTrigger
               id="city"
-              className={search['city'] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
+              className={search["city"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
             >
               <SelectValue placeholder="All cities" />
             </SelectTrigger>
@@ -331,7 +339,7 @@ function DiscoverFiltersPanel({
             <Input
               id="date_from"
               type="date"
-              value={search['date_from'] ?? ""}
+              value={search["date_from"] ?? ""}
               onChange={(e) => updateSearch("date_from", e.target.value || undefined)}
               className="text-sm"
             />
@@ -343,7 +351,7 @@ function DiscoverFiltersPanel({
             <Input
               id="date_to"
               type="date"
-              value={search['date_to'] ?? ""}
+              value={search["date_to"] ?? ""}
               onChange={(e) => updateSearch("date_to", e.target.value || undefined)}
               className="text-sm"
             />
@@ -351,10 +359,12 @@ function DiscoverFiltersPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <label className={`flex items-center gap-2 cursor-pointer ${search['featured'] === "true" ? "text-amber-800" : ""}`}>
+          <label
+            className={`flex items-center gap-2 cursor-pointer ${search["featured"] === "true" ? "text-amber-800" : ""}`}
+          >
             <input
               type="checkbox"
-              checked={search['featured'] === "true"}
+              checked={search["featured"] === "true"}
               onChange={(e) => updateSearch("featured", e.target.checked ? "true" : undefined)}
               className="rounded border-input accent-amber-700"
             />
@@ -403,7 +413,9 @@ function DiscoverResults({
       <div className="border border-border bg-secondary/40 py-16 text-center">
         <h3 className="text-xl font-semibold mb-2">Events are temporarily unavailable</h3>
         <p className="text-muted-foreground mb-5">Please try again in a moment.</p>
-        <Button variant="outline" onClick={onRetry}>Try again</Button>
+        <Button variant="outline" onClick={onRetry}>
+          Try again
+        </Button>
       </div>
     );
   }
@@ -414,9 +426,18 @@ function DiscoverResults({
         <Ticket className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
         <h3 className="text-xl font-semibold mb-2">No published events found</h3>
         <p className="text-muted-foreground mb-6">
-          {hasActiveFilters ? "Try adjusting your filters or search terms." : "Check back soon for upcoming events."}
+          {hasActiveFilters
+            ? "Try adjusting your filters or search terms."
+            : "Check back soon for upcoming events."}
         </p>
-        <Button variant="outline" onClick={() => navigate({ search: {} as DiscoverFilters } as any)} className="gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            // @ts-expect-error - navigate search type complexity
+            navigate({ search: {} as DiscoverFilters });
+          }}
+          className="gap-2"
+        >
           <X className="h-4 w-4" />
           Clear all filters
         </Button>
@@ -438,7 +459,10 @@ function DiscoverResults({
             variant="outline"
             size="sm"
             disabled={page === 1}
-            onClick={() => navigate({ search: { ...search, page: String(page - 1) } as DiscoverFilters } as any)}
+            onClick={() => {
+              // @ts-expect-error - navigate search type complexity
+              navigate({ search: { ...search, page: String(page - 1) } as DiscoverFilters });
+            }}
           >
             <ChevronLeft className="h-4 w-4" />
             Previous
@@ -450,7 +474,10 @@ function DiscoverResults({
             variant="outline"
             size="sm"
             disabled={page === totalPages}
-            onClick={() => navigate({ search: { ...search, page: String(page + 1) } as DiscoverFilters } as any)}
+            onClick={() => {
+              // @ts-expect-error - navigate search type complexity
+              navigate({ search: { ...search, page: String(page + 1) } as DiscoverFilters });
+            }}
           >
             Next
             <ChevronRight className="h-4 w-4" />
@@ -476,7 +503,12 @@ function DiscoverPage() {
     queryFn: () => getCities(),
   });
 
-  const { data: eventsData, isLoading: eventsLoading, isError: eventsError, refetch } = useQuery({
+  const {
+    data: eventsData,
+    isLoading: eventsLoading,
+    isError: eventsError,
+    refetch,
+  } = useQuery({
     queryKey: ["events", search],
     queryFn: () => getEvents({ data: search }),
   });
@@ -502,9 +534,15 @@ function DiscoverPage() {
     <div className="dc-container py-8 md:py-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 border-b border-border pb-6">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">DETTYCONNECT / THE CITY</p>
-          <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">Discover events</h1>
-          <p className="text-muted-foreground mt-2">Find your next experience in Lagos and beyond.</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
+            DETTYCONNECT / THE CITY
+          </p>
+          <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
+            Discover events
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            Find your next experience in Lagos and beyond.
+          </p>
         </div>
 
         <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
@@ -522,7 +560,8 @@ function DiscoverPage() {
               categories={categories ?? []}
               cities={cities ?? []}
               onClearFilters={() => {
-                navigate({ search: {} as DiscoverFilters } as any);
+                // @ts-expect-error - navigate search type complexity
+                navigate({ search: {} as DiscoverFilters });
                 setMobileFiltersOpen(false);
               }}
               hasActiveFilters={hasActiveFilters}
@@ -536,7 +575,10 @@ function DiscoverPage() {
           <DiscoverFiltersPanel
             categories={categories ?? []}
             cities={cities ?? []}
-            onClearFilters={() => navigate({ search: {} as DiscoverFilters } as any)}
+            onClearFilters={() => {
+              // @ts-expect-error - navigate search type complexity
+              navigate({ search: {} as DiscoverFilters });
+            }}
             hasActiveFilters={hasActiveFilters}
           />
         </aside>
@@ -573,7 +615,12 @@ function DiscoverPage() {
                       </p>
                     </div>
                     {event.imageUrl ? (
-                      <img src={event.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img
+                        src={event.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       <div className="h-full w-full bg-secondary" />
                     )}

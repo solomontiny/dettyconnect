@@ -80,9 +80,10 @@ export const signOut = createServerFn({ method: "POST" })
 
 export const getSession = createServerFn({ method: "GET" })
   .validator(z.void())
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const auth = await getAuthWithRequest();
-    const headers = (context as any)?.request?.headers ?? new Headers();
+    const request = getRequest();
+    const headers = request?.headers ?? new Headers();
     const session = await auth.api.getSession({
       headers,
     });
@@ -114,5 +115,5 @@ export const verifyEmail = createServerFn({ method: "POST" })
     // verifyEmail might not accept body, try calling with token as query param
     await auth.api.verifyEmail({
       query: { token: data.token },
-    } as any);
+    });
   });

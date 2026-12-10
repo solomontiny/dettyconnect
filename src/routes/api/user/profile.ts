@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/user/profile")({
             {
               status: 200,
               headers: { "Content-Type": "application/json" },
-            }
+            },
           );
         } catch (error) {
           console.error("[User Profile API] Error:", error);

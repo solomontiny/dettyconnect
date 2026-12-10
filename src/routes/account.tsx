@@ -91,7 +91,8 @@ export const getUserOrdersFn = createServerFn({ method: "GET" })
 export const getUserProfileFn = createServerFn({ method: "GET" })
   .validator((_: void) => {})
   .handler(async ({ context }) => {
-    const ctxUser = (context as { user?: { id: string; email?: string | null } | null })?.user;
+    const ctx = context as unknown as { user?: { id: string; email?: string | null } | null };
+    const ctxUser = ctx?.user;
     if (!ctxUser?.id) return { profile: null, roles: [], email: undefined };
 
     const profileId = await getAuthenticatedProfileId(context);

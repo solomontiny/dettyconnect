@@ -165,7 +165,9 @@ function SignupPage() {
                 variant="outline"
                 className="h-11 w-full gap-2 rounded-sm font-medium"
                 onClick={() => {
-                  toast.info("Google sign-up is not enabled yet. Please create an account with email and password.");
+                  toast.info(
+                    "Google sign-up is not enabled yet. Please create an account with email and password.",
+                  );
                 }}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">

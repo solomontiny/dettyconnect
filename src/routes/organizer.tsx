@@ -46,7 +46,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { getOrganizerEvents, getOrganizerStats, createEvent, updateEvent, deleteEvent, getTicketTypesForEvent, createTicketType, updateTicketType, deleteTicketType } from "@/lib/neon-queries";
+import {
+  getOrganizerEvents,
+  getOrganizerStats,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+  getTicketTypesForEvent,
+  createTicketType,
+  updateTicketType,
+  deleteTicketType,
+} from "@/lib/neon-queries";
 import { motion, AnimatePresence } from "framer-motion";
 import { getRequest } from "@tanstack/react-start/server";
 import { getAuth } from "@/lib/auth";
@@ -121,9 +131,7 @@ const ticketTypeUpdateSchema = ticketTypeFieldsSchema
   .extend({ ticketTypeId: z.string().uuid() })
   .refine(
     ({ sales_start_at, sales_end_at }) =>
-      !sales_start_at ||
-      !sales_end_at ||
-      Date.parse(sales_start_at) <= Date.parse(sales_end_at),
+      !sales_start_at || !sales_end_at || Date.parse(sales_start_at) <= Date.parse(sales_end_at),
     "Sales start must be before sales end",
   );
 
@@ -245,15 +253,17 @@ export const getTicketTypesFn = createServerFn({ method: "POST" })
   });
 
 export const createTicketTypeFn = createServerFn({ method: "POST" })
-  .validator((data: {
-    eventId: string;
-    name: string;
-    price_ngn: number;
-    total_quantity: number;
-    max_per_customer: number;
-    sales_start_at: string | null;
-    sales_end_at: string | null;
-  }) => ticketTypeCreateSchema.parse(data))
+  .validator(
+    (data: {
+      eventId: string;
+      name: string;
+      price_ngn: number;
+      total_quantity: number;
+      max_per_customer: number;
+      sales_start_at: string | null;
+      sales_end_at: string | null;
+    }) => ticketTypeCreateSchema.parse(data),
+  )
   .handler(async ({ data }) => {
     const userId = await getOrganizerUserId();
     if (!userId) throw new Error("Organizer access required");
@@ -269,15 +279,17 @@ export const createTicketTypeFn = createServerFn({ method: "POST" })
   });
 
 export const updateTicketTypeFn = createServerFn({ method: "POST" })
-  .validator((data: {
-    ticketTypeId: string;
-    name?: string;
-    price_ngn?: number;
-    total_quantity?: number;
-    max_per_customer?: number;
-    sales_start_at?: string | null;
-    sales_end_at?: string | null;
-  }) => ticketTypeUpdateSchema.parse(data))
+  .validator(
+    (data: {
+      ticketTypeId: string;
+      name?: string;
+      price_ngn?: number;
+      total_quantity?: number;
+      max_per_customer?: number;
+      sales_start_at?: string | null;
+      sales_end_at?: string | null;
+    }) => ticketTypeUpdateSchema.parse(data),
+  )
   .handler(async ({ data }) => {
     const userId = await getOrganizerUserId();
     if (!userId) throw new Error("Organizer access required");
@@ -506,8 +518,12 @@ function OrganizerDashboard() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl md:text-3xl font-bold truncate">Organizer Dashboard</h1>
-            <p className="text-muted-foreground mt-1 truncate">Manage your events and track performance</p>
+            <h1 className="font-display text-2xl md:text-3xl font-bold truncate">
+              Organizer Dashboard
+            </h1>
+            <p className="text-muted-foreground mt-1 truncate">
+              Manage your events and track performance
+            </p>
           </div>
           <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
             <DialogTrigger asChild>
@@ -644,7 +660,9 @@ function OrganizerDashboard() {
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground truncate">Total Events</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">{stats?.totalEvents ?? 0}</p>
+                  <p className="text-2xl md:text-3xl font-bold truncate">
+                    {stats?.totalEvents ?? 0}
+                  </p>
                 </div>
                 <FileText className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
               </div>
@@ -655,7 +673,9 @@ function OrganizerDashboard() {
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground truncate">Published</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">{stats?.publishedEvents ?? 0}</p>
+                  <p className="text-2xl md:text-3xl font-bold truncate">
+                    {stats?.publishedEvents ?? 0}
+                  </p>
                 </div>
                 <Eye className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
               </div>
@@ -666,7 +686,9 @@ function OrganizerDashboard() {
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground truncate">Tickets Sold</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">{stats?.totalTickets ?? 0}</p>
+                  <p className="text-2xl md:text-3xl font-bold truncate">
+                    {stats?.totalTickets ?? 0}
+                  </p>
                 </div>
                 <Ticket className="h-8 w-8 md:h-10 md:w-10 text-primary/50 flex-shrink-0" />
               </div>
@@ -677,7 +699,9 @@ function OrganizerDashboard() {
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground truncate">Revenue</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">₦{(stats?.totalRevenue ?? 0).toLocaleString()}</p>
+                  <p className="text-2xl md:text-3xl font-bold truncate">
+                    ₦{(stats?.totalRevenue ?? 0).toLocaleString()}
+                  </p>
                 </div>
                 <DollarSign className="h-8 w-8 md:h-10 md:w-10 text-primary/50 flex-shrink-0" />
               </div>
@@ -693,13 +717,22 @@ function OrganizerDashboard() {
         >
           <Tabs defaultValue="events" onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-3" aria-label="Dashboard sections">
-              <TabsTrigger value="events" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger
+                value="events"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
                 My Events
               </TabsTrigger>
-              <TabsTrigger value="tickets" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger
+                value="tickets"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
                 Tickets
               </TabsTrigger>
-              <TabsTrigger value="analytics" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger
+                value="analytics"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
                 Analytics
               </TabsTrigger>
             </TabsList>
@@ -714,11 +747,20 @@ function OrganizerDashboard() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -20 }}
-                        transition={{ duration: 0.3, delay: index * 0.05, ease: [0.25, 0.46, 0.45, 0.94] }}
+                        transition={{
+                          duration: 0.3,
+                          delay: index * 0.05,
+                          ease: [0.25, 0.46, 0.45, 0.94],
+                        }}
                       >
                         <EventCard
                           event={event}
-                          config={statusConfig[event.status] ?? { variant: "outline", label: event.status }}
+                          config={
+                            statusConfig[event.status] ?? {
+                              variant: "outline",
+                              label: event.status,
+                            }
+                          }
                           onEdit={handleEdit}
                           onDelete={handleDelete}
                         />
@@ -741,7 +783,9 @@ function OrganizerDashboard() {
                   <TicketManagement
                     eventId={selectedTicketEventId}
                     eventName={events?.find((e) => e.id === selectedTicketEventId)?.name || ""}
-                    eventStatus={events?.find((e) => e.id === selectedTicketEventId)?.status ?? "draft"}
+                    eventStatus={
+                      events?.find((e) => e.id === selectedTicketEventId)?.status ?? "draft"
+                    }
                     onClose={() => setSelectedTicketEventId(null)}
                   />
                 ) : (
@@ -763,12 +807,17 @@ function OrganizerDashboard() {
                                 <div className="min-w-0">
                                   <p className="font-medium truncate">{event.name}</p>
                                   <p className="text-sm text-muted-foreground">
-                                    {format(new Date(event.starts_at), "EEE, MMM d, yyyy")} • {event.venue}, {event.city}
+                                    {format(new Date(event.starts_at), "EEE, MMM d, yyyy")} •{" "}
+                                    {event.venue}, {event.city}
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-4 text-sm text-muted-foreground shrink-0">
-                                  <span className="whitespace-nowrap">{event._count.tickets} tickets sold</span>
-                                  <span className="whitespace-nowrap">₦{event.revenue.toLocaleString()} revenue</span>
+                                  <span className="whitespace-nowrap">
+                                    {event._count.tickets} tickets sold
+                                  </span>
+                                  <span className="whitespace-nowrap">
+                                    ₦{event.revenue.toLocaleString()} revenue
+                                  </span>
                                   <span className="text-primary font-medium">Manage tickets →</span>
                                 </div>
                               </button>
@@ -887,9 +936,7 @@ function TicketManagement({
     const salesStartAt = formData.sales_start_at
       ? new Date(formData.sales_start_at).toISOString()
       : null;
-    const salesEndAt = formData.sales_end_at
-      ? new Date(formData.sales_end_at).toISOString()
-      : null;
+    const salesEndAt = formData.sales_end_at ? new Date(formData.sales_end_at).toISOString() : null;
 
     try {
       if (editingTicketType) {
@@ -921,7 +968,8 @@ function TicketManagement({
   };
 
   const handleDelete = async (ticketTypeId: string) => {
-    if (!confirm("Delete this ticket type? Ticket types with existing sales cannot be deleted.")) return;
+    if (!confirm("Delete this ticket type? Ticket types with existing sales cannot be deleted."))
+      return;
     try {
       await deleteTicketTypeFn({ data: { ticketTypeId } });
       await queryClient.invalidateQueries({ queryKey: ["ticket-types", eventId] });
@@ -958,7 +1006,9 @@ function TicketManagement({
           </Button>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{editingTicketType ? "Edit ticket type" : "Add ticket type"}</DialogTitle>
+              <DialogTitle>
+                {editingTicketType ? "Edit ticket type" : "Add ticket type"}
+              </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -1020,7 +1070,9 @@ function TicketManagement({
                     id="ticket-sales-start"
                     type="datetime-local"
                     value={formData.sales_start_at}
-                    onChange={(event) => setFormData({ ...formData, sales_start_at: event.target.value })}
+                    onChange={(event) =>
+                      setFormData({ ...formData, sales_start_at: event.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
@@ -1029,7 +1081,9 @@ function TicketManagement({
                     id="ticket-sales-end"
                     type="datetime-local"
                     value={formData.sales_end_at}
-                    onChange={(event) => setFormData({ ...formData, sales_end_at: event.target.value })}
+                    onChange={(event) =>
+                      setFormData({ ...formData, sales_end_at: event.target.value })
+                    }
                   />
                 </div>
               </div>
@@ -1037,7 +1091,9 @@ function TicketManagement({
                 <Button type="button" variant="outline" onClick={resetForm}>
                   Cancel
                 </Button>
-                <Button type="submit">{editingTicketType ? "Save changes" : "Create ticket type"}</Button>
+                <Button type="submit">
+                  {editingTicketType ? "Save changes" : "Create ticket type"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -1137,7 +1193,9 @@ function EventCard({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold truncate sm:truncate sm:max-w-[280px]">{event.name}</h3>
+                <h3 className="font-semibold truncate sm:truncate sm:max-w-[280px]">
+                  {event.name}
+                </h3>
                 <Badge variant={config.variant} className="whitespace-nowrap shrink-0">
                   {config.label}
                 </Badge>

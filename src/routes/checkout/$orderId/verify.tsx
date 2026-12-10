@@ -49,7 +49,7 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
 
     const order = orderResult.rows[0] as Record<string, unknown>;
 
-    if (order['payment_status'] === "paid") {
+    if (order["payment_status"] === "paid") {
       return { success: true, orderId, message: "Payment already verified", ticketsIssued: 0 };
     }
 
@@ -82,7 +82,7 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
     }
 
     const paidAmount = result.data.amount / 100;
-    if (paidAmount !== order['amount_ngn']) {
+    if (paidAmount !== order["amount_ngn"]) {
       await db.execute(sql`
         UPDATE orders SET payment_status = 'failed', updated_at = NOW() WHERE id = ${orderId}
       `);
@@ -100,7 +100,11 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
       return { success: false, orderId, message: "Payment processing failed" };
     }
 
-    const rpcData = rpcResult.rows[0] as { success: boolean; message: string; tickets_issued: number };
+    const rpcData = rpcResult.rows[0] as {
+      success: boolean;
+      message: string;
+      tickets_issued: number;
+    };
 
     if (!rpcData.success) {
       // Check if it's an "already processed" case
@@ -134,7 +138,11 @@ function VerifyPage() {
     const orderId = params.get("orderId") || pathOrderId;
 
     if (!reference || !orderId) {
-      setResult({ success: false, orderId: pathOrderId || "", message: "Invalid verification request" });
+      setResult({
+        success: false,
+        orderId: pathOrderId || "",
+        message: "Invalid verification request",
+      });
       setIsVerifying(false);
       return;
     }

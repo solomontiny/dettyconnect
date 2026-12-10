@@ -142,7 +142,10 @@ export interface OrderWithDetails {
   }>;
 }
 
-export async function getOrderForCheckout(orderId: string, userId: string): Promise<OrderWithDetails | null> {
+export async function getOrderForCheckout(
+  orderId: string,
+  userId: string,
+): Promise<OrderWithDetails | null> {
   if (!db) throw new Error("Database not configured");
 
   const result = await db.execute(sql`
@@ -214,7 +217,14 @@ export async function getOrderForCheckout(orderId: string, userId: string): Prom
   };
 }
 
-export async function getOrderById(orderId: string): Promise<{ id: string; amount_ngn: number; transaction_reference: string; payment_status: string; user_id: string; event_id: string } | null> {
+export async function getOrderById(orderId: string): Promise<{
+  id: string;
+  amount_ngn: number;
+  transaction_reference: string;
+  payment_status: string;
+  user_id: string;
+  event_id: string;
+} | null> {
   if (!db) throw new Error("Database not configured");
 
   const result = await db.execute(sql`
@@ -240,7 +250,7 @@ export async function initializePaystackPayment(
   orderId: string,
   email: string,
   origin: string,
-  paystackSecret: string
+  paystackSecret: string,
 ): Promise<{ authorizationUrl: string }> {
   const order = await getOrderById(orderId);
   if (!order) throw new Error("Order not found");
@@ -440,10 +450,9 @@ export async function getOrganizerStats(userId: string): Promise<{
   const totalRevenue = events.reduce(
     (sum, e) =>
       sum +
-      (e.orders
-        ?.filter((o) => o.payment_status === "paid")
-        .reduce((s, o) => s + o.amount_ngn, 0) ?? 0),
-    0
+      (e.orders?.filter((o) => o.payment_status === "paid").reduce((s, o) => s + o.amount_ngn, 0) ??
+        0),
+    0,
   );
 
   return { totalEvents, publishedEvents, totalTickets, totalRevenue };
@@ -460,7 +469,7 @@ export async function createEvent(
     venue: string;
     address: string;
     city: string;
-  }
+  },
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
 
@@ -495,7 +504,7 @@ export async function createEvent(
 export async function updateEvent(
   userId: string,
   eventId: string,
-  updates: Record<string, unknown>
+  updates: Record<string, unknown>,
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
 
@@ -512,17 +521,23 @@ export async function updateEvent(
   const setFragments: ReturnType<typeof sql>[] = [];
 
   if (typeof updates["name"] === "string") setFragments.push(sql`name = ${updates["name"]}`);
-  if (typeof updates["description"] === "string") setFragments.push(sql`description = ${updates["description"]}`);
-  if (typeof updates["category"] === "string") setFragments.push(sql`category = ${updates["category"]}`);
+  if (typeof updates["description"] === "string")
+    setFragments.push(sql`description = ${updates["description"]}`);
+  if (typeof updates["category"] === "string")
+    setFragments.push(sql`category = ${updates["category"]}`);
   if (typeof updates["starts_at"] === "string" && updates["starts_at"].length > 0) {
     setFragments.push(sql`starts_at = ${updates["starts_at"]}`);
   }
   if ("ends_at" in updates) {
-    const endsAt = typeof updates["ends_at"] === "string" && updates["ends_at"].trim() !== "" ? updates["ends_at"] : null;
+    const endsAt =
+      typeof updates["ends_at"] === "string" && updates["ends_at"].trim() !== ""
+        ? updates["ends_at"]
+        : null;
     setFragments.push(sql`ends_at = ${endsAt}`);
   }
   if (typeof updates["venue"] === "string") setFragments.push(sql`venue = ${updates["venue"]}`);
-  if (typeof updates["address"] === "string") setFragments.push(sql`address = ${updates["address"]}`);
+  if (typeof updates["address"] === "string")
+    setFragments.push(sql`address = ${updates["address"]}`);
   if (typeof updates["city"] === "string") setFragments.push(sql`city = ${updates["city"]}`);
 
   if (setFragments.length === 0) {
@@ -588,10 +603,13 @@ export async function getAdminUsers(search: {
   }
 
   if (role) {
-    conditions.push(sql`EXISTS (SELECT 1 FROM user_roles ur2 WHERE ur2.user_id = p.id AND ur2.role = ${role}::app_role)`);
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM user_roles ur2 WHERE ur2.user_id = p.id AND ur2.role = ${role}::app_role)`,
+    );
   }
 
-  const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
+  const whereClause =
+    conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
 
   const countResult = await db.execute(sql`
     SELECT COUNT(*)
@@ -686,7 +704,8 @@ export async function getAdminEvents(search: {
     conditions.push(sql`e.status = ${status}::event_status`);
   }
 
-  const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
+  const whereClause =
+    conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
 
   const countResult = await db.execute(sql`
     SELECT COUNT(*) FROM events e ${whereClause}
@@ -812,7 +831,11 @@ export async function getAdminOrders(search: {
   };
 }
 
-export async function updateUserRole(userId: string, role: string, action: "add" | "remove"): Promise<boolean> {
+export async function updateUserRole(
+  userId: string,
+  role: string,
+  action: "add" | "remove",
+): Promise<boolean> {
   if (!db) throw new Error("Database not configured");
 
   if (action === "add") {
@@ -1033,7 +1056,9 @@ export async function getUserProfile(userId: string): Promise<{
   };
 }
 
-export async function getOrganizerEventsForCheckin(userId: string): Promise<Array<{ id: string; name: string; status: string }>> {
+export async function getOrganizerEventsForCheckin(
+  userId: string,
+): Promise<Array<{ id: string; name: string; status: string }>> {
   if (!db) throw new Error("Database not configured");
 
   const organizerResult = await db.execute(sql`
@@ -1083,7 +1108,10 @@ export interface TicketWithDetails {
   };
 }
 
-export async function getTicketDetails(ticketId: string, userId: string): Promise<TicketWithDetails | null> {
+export async function getTicketDetails(
+  ticketId: string,
+  userId: string,
+): Promise<TicketWithDetails | null> {
   if (!db) throw new Error("Database not configured");
 
   const ownershipResult = await db.execute(sql`
@@ -1144,7 +1172,6 @@ export async function getTicketDetails(ticketId: string, userId: string): Promis
   };
 }
 
-
 export interface TicketTypeData {
   id: string;
   name: string;
@@ -1157,7 +1184,10 @@ export interface TicketTypeData {
   sold_quantity: number;
 }
 
-export async function getTicketTypesForEvent(eventId: string, userId: string): Promise<TicketTypeData[]> {
+export async function getTicketTypesForEvent(
+  eventId: string,
+  userId: string,
+): Promise<TicketTypeData[]> {
   if (!db) throw new Error("Database not configured");
 
   const ownershipResult = await db.execute(sql`
@@ -1200,7 +1230,7 @@ export async function createTicketType(
     max_per_customer: number;
     sales_start_at: string | null;
     sales_end_at: string | null;
-  }
+  },
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
 
@@ -1215,12 +1245,17 @@ export async function createTicketType(
   }
 
   const eventStatus = await db.execute(sql`SELECT status FROM events WHERE id = ${eventId}`);
-  if (!eventStatus.rows[0] || !['draft', 'pending', 'cancelled'].includes(eventStatus.rows[0]["status"] as string)) {
+  if (
+    !eventStatus.rows[0] ||
+    !["draft", "pending", "cancelled"].includes(eventStatus.rows[0]["status"] as string)
+  ) {
     throw new Error("Cannot add ticket types to published events");
   }
 
-  const endsAtValue = data.sales_end_at && data.sales_end_at.trim() !== "" ? data.sales_end_at : null;
-  const startsAtValue = data.sales_start_at && data.sales_start_at.trim() !== "" ? data.sales_start_at : null;
+  const endsAtValue =
+    data.sales_end_at && data.sales_end_at.trim() !== "" ? data.sales_end_at : null;
+  const startsAtValue =
+    data.sales_start_at && data.sales_start_at.trim() !== "" ? data.sales_start_at : null;
 
   const result = await db.execute(sql`
     INSERT INTO ticket_types (event_id, name, price_ngn, total_quantity, max_per_customer, sales_start_at, sales_end_at)
@@ -1242,7 +1277,7 @@ export async function updateTicketType(
     max_per_customer?: number;
     sales_start_at?: string | null;
     sales_end_at?: string | null;
-  }
+  },
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
 
@@ -1263,7 +1298,10 @@ export async function updateTicketType(
     JOIN events e ON e.id = tt.event_id
     WHERE tt.id = ${ticketTypeId}
   `);
-  if (!eventStatus.rows[0] || !['draft', 'pending', 'cancelled'].includes(eventStatus.rows[0]["status"] as string)) {
+  if (
+    !eventStatus.rows[0] ||
+    !["draft", "pending", "cancelled"].includes(eventStatus.rows[0]["status"] as string)
+  ) {
     throw new Error("Cannot update ticket types for published events");
   }
 
@@ -1278,15 +1316,24 @@ export async function updateTicketType(
   const setFragments: ReturnType<typeof sql>[] = [];
 
   if (typeof updates["name"] === "string") setFragments.push(sql`name = ${updates["name"]}`);
-  if (typeof updates["price_ngn"] === "number") setFragments.push(sql`price_ngn = ${updates["price_ngn"]}`);
-  if (typeof updates["total_quantity"] === "number") setFragments.push(sql`total_quantity = ${updates["total_quantity"]}`);
-  if (typeof updates["max_per_customer"] === "number") setFragments.push(sql`max_per_customer = ${updates["max_per_customer"]}`);
+  if (typeof updates["price_ngn"] === "number")
+    setFragments.push(sql`price_ngn = ${updates["price_ngn"]}`);
+  if (typeof updates["total_quantity"] === "number")
+    setFragments.push(sql`total_quantity = ${updates["total_quantity"]}`);
+  if (typeof updates["max_per_customer"] === "number")
+    setFragments.push(sql`max_per_customer = ${updates["max_per_customer"]}`);
   if ("sales_start_at" in updates) {
-    const val = typeof updates["sales_start_at"] === "string" && updates["sales_start_at"].trim() !== "" ? updates["sales_start_at"] : null;
+    const val =
+      typeof updates["sales_start_at"] === "string" && updates["sales_start_at"].trim() !== ""
+        ? updates["sales_start_at"]
+        : null;
     setFragments.push(sql`sales_start_at = ${val}`);
   }
   if ("sales_end_at" in updates) {
-    const val = typeof updates["sales_end_at"] === "string" && updates["sales_end_at"].trim() !== "" ? updates["sales_end_at"] : null;
+    const val =
+      typeof updates["sales_end_at"] === "string" && updates["sales_end_at"].trim() !== ""
+        ? updates["sales_end_at"]
+        : null;
     setFragments.push(sql`sales_end_at = ${val}`);
   }
 
@@ -1335,11 +1382,17 @@ export async function deleteTicketType(userId: string, ticketTypeId: string): Pr
     JOIN events e ON e.id = tt.event_id
     WHERE tt.id = ${ticketTypeId}
   `);
-  if (!eventStatus.rows[0] || !['draft', 'pending', 'cancelled'].includes(eventStatus.rows[0]["status"] as string)) {
+  if (
+    !eventStatus.rows[0] ||
+    !["draft", "pending", "cancelled"].includes(eventStatus.rows[0]["status"] as string)
+  ) {
     throw new Error("Cannot delete ticket types for published events");
   }
 
-  if (Number(ticketType["sold_quantity"] ?? 0) > 0 || Number(ticketType["reserved_quantity"] ?? 0) > 0) {
+  if (
+    Number(ticketType["sold_quantity"] ?? 0) > 0 ||
+    Number(ticketType["reserved_quantity"] ?? 0) > 0
+  ) {
     throw new Error("Cannot delete ticket type with sold or reserved tickets");
   }
 
@@ -1364,7 +1417,10 @@ export interface ApplyOrganizerData {
   description: string;
 }
 
-export async function applyOrganizer(userId: string, data: ApplyOrganizerData): Promise<{ id: string }> {
+export async function applyOrganizer(
+  userId: string,
+  data: ApplyOrganizerData,
+): Promise<{ id: string }> {
   if (!db) throw new Error("Database not configured");
 
   const existing = await db.execute(sql`
@@ -1420,7 +1476,7 @@ export async function createOrderWithInventory(
   eventId: string,
   ticketTypeId: string,
   quantity: number,
-  transactionReference: string
+  transactionReference: string,
 ): Promise<{
   success: boolean;
   order_id: string | undefined;
@@ -1435,7 +1491,12 @@ export async function createOrderWithInventory(
   `);
 
   if (!profileResult.rows[0]) {
-    return { success: false, order_id: undefined, message: "User profile not found", amount_ngn: undefined };
+    return {
+      success: false,
+      order_id: undefined,
+      message: "User profile not found",
+      amount_ngn: undefined,
+    };
   }
 
   const profileId = profileResult.rows[0]["profile_id"] as string;
@@ -1445,7 +1506,12 @@ export async function createOrderWithInventory(
   `);
 
   if (!result.rows[0]) {
-    return { success: false, order_id: undefined, message: "Failed to create order", amount_ngn: undefined };
+    return {
+      success: false,
+      order_id: undefined,
+      message: "Failed to create order",
+      amount_ngn: undefined,
+    };
   }
 
   const row = result.rows[0] as Record<string, unknown>;
@@ -1460,7 +1526,7 @@ export async function createOrderWithInventory(
 export async function processPaymentAtomic(
   orderId: string,
   providerReference: string,
-  provider: string = "paystack"
+  provider: string = "paystack",
 ): Promise<{
   success: boolean;
   message: string;
@@ -1484,7 +1550,10 @@ export async function processPaymentAtomic(
   };
 }
 
-export async function verifyTransactionWithPaystack(reference: string, secretKey: string): Promise<{
+export async function verifyTransactionWithPaystack(
+  reference: string,
+  secretKey: string,
+): Promise<{
   success: boolean;
   data?: {
     id: number;
@@ -1516,7 +1585,11 @@ export async function verifyTransactionWithPaystack(reference: string, secretKey
   return { success: true, data: result.data };
 }
 
-export async function verifyPaystackSignature(payload: string, signature: string | null, secret: string): Promise<boolean> {
+export async function verifyPaystackSignature(
+  payload: string,
+  signature: string | null,
+  secret: string,
+): Promise<boolean> {
   if (!signature) return false;
 
   const encoder = new TextEncoder();
@@ -1555,7 +1628,10 @@ export async function getProfileByUserId(betterAuthUserId: string): Promise<{ id
   return { id: result.rows[0]["profile_id"] as string };
 }
 
-export async function linkUserToProfile(betterAuthUserId: string, profileId: string): Promise<boolean> {
+export async function linkUserToProfile(
+  betterAuthUserId: string,
+  profileId: string,
+): Promise<boolean> {
   if (!db) throw new Error("Database not configured");
 
   // Try to insert the mapping
@@ -1644,7 +1720,9 @@ export async function getAdminTickets(search: {
 
   if (q) {
     const pattern = `%${q}%`;
-    conditions.push(sql`(t.qr_code ILIKE ${pattern} OR p.full_name ILIKE ${pattern} OR COALESCE(u.email, '') ILIKE ${pattern} OR e.name ILIKE ${pattern})`);
+    conditions.push(
+      sql`(t.qr_code ILIKE ${pattern} OR p.full_name ILIKE ${pattern} OR COALESCE(u.email, '') ILIKE ${pattern} OR e.name ILIKE ${pattern})`,
+    );
   }
 
   if (status) {
@@ -1655,7 +1733,8 @@ export async function getAdminTickets(search: {
     conditions.push(sql`t.event_id = ${event_id}::uuid`);
   }
 
-  const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
+  const whereClause =
+    conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
 
   const countResult = await db.execute(sql`
     SELECT COUNT(*)
@@ -1782,7 +1861,9 @@ export async function getAdminTicketStats(): Promise<AdminTicketStats> {
     db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'used'`),
     db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'cancelled'`),
     db.execute(sql`SELECT COUNT(*) FROM tickets WHERE status = 'pending_payment'`),
-    db.execute(sql`SELECT COUNT(*) FROM tickets WHERE checked_in_at >= CURRENT_DATE AND status = 'used'`),
+    db.execute(
+      sql`SELECT COUNT(*) FROM tickets WHERE checked_in_at >= CURRENT_DATE AND status = 'used'`,
+    ),
     db.execute(sql`
       SELECT SUM(tt.price_ngn) as total
       FROM tickets t

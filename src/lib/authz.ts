@@ -36,7 +36,9 @@ export function extractAuthUserId(context: unknown): string | null {
 /**
  * Resolves a Better Auth user ID (text) or profile UUID into the corresponding `profiles.id` (UUID).
  */
-export async function resolveProfileId(authUserId: string | null | undefined): Promise<string | null> {
+export async function resolveProfileId(
+  authUserId: string | null | undefined,
+): Promise<string | null> {
   if (!authUserId) return null;
   const database = assertDb();
 
@@ -84,8 +86,9 @@ export async function requireOrganizer(context: AuthContext | undefined, eventId
     SELECT role FROM user_roles WHERE user_id = ${profileId}::uuid
   `);
   const hasOrganizerRole =
-    roles.rows?.some((r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin") ??
-    false;
+    roles.rows?.some(
+      (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
+    ) ?? false;
   if (!hasOrganizerRole) {
     return { authorized: false, error: "Organizer access required" };
   }

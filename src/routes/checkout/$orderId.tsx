@@ -355,7 +355,9 @@ function CheckoutPage() {
                     <span className="text-muted-foreground truncate pr-2">
                       {item.ticket_types.name} × {item.quantity}
                     </span>
-                    <span className="font-medium whitespace-nowrap">₦{(item.unit_price_ngn * item.quantity).toLocaleString()}</span>
+                    <span className="font-medium whitespace-nowrap">
+                      ₦{(item.unit_price_ngn * item.quantity).toLocaleString()}
+                    </span>
                   </div>
                 ))}
               </div>

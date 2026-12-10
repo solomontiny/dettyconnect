@@ -22,7 +22,12 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { validateTicket } from "@/lib/validate-ticket";
-import { requireOrganizer, assertAuthorized, getAuthenticatedProfileId, type AuthContext } from "@/lib/authz";
+import {
+  requireOrganizer,
+  assertAuthorized,
+  getAuthenticatedProfileId,
+  type AuthContext,
+} from "@/lib/authz";
 import { getOrganizerEventsForCheckin } from "@/lib/neon-queries";
 
 interface OrganizerEvent {
@@ -68,7 +73,6 @@ interface CheckinResult {
     user_name: string;
   } | null;
 }
-
 
 function CheckinPage() {
   const { data: events, isLoading: eventsLoading } = useQuery({

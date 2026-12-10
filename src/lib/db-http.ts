@@ -21,7 +21,10 @@ function ensureDbInitialized(): NeonHttpDatabase<typeof schema> | null {
   if (dbInstance) return dbInstance;
   const databaseUrl = getDatabaseUrl();
   if (!databaseUrl) {
-    console.error("[DB] DATABASE_URL not configured. Available env keys:", globalThis.__env__ ? Object.keys(globalThis.__env__) : "none");
+    console.error(
+      "[DB] DATABASE_URL not configured. Available env keys:",
+      globalThis.__env__ ? Object.keys(globalThis.__env__) : "none",
+    );
     return null;
   }
   sqlClientInstance = neon(databaseUrl);
@@ -35,7 +38,7 @@ export const db = new Proxy({} as NeonHttpDatabase<typeof schema>, {
     if (!initialized) {
       throw new Error("DATABASE_URL not configured. Set it in your environment variables.");
     }
-    return (initialized as any)[prop];
+    return initialized[prop as keyof typeof initialized];
   },
 });
 
@@ -51,8 +54,8 @@ function getSqlClient(): ReturnType<typeof neon> {
 }
 
 const callableSql = function (_strings: TemplateStringsArray, ..._values: unknown[]) {
-  return getSqlClient().apply(null, arguments as unknown as Parameters<ReturnType<typeof neon>>);
-} as unknown as ReturnType<typeof neon>;
+  return getSqlClient()(_strings, ..._values);
+} as ReturnType<typeof neon>;
 
 export const sql = new Proxy(callableSql, {
   apply(_target, _thisArg, argArray) {

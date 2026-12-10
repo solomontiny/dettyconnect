@@ -18,7 +18,12 @@ function getDb() {
     const env = globalThis.__env__;
     const databaseUrl = env?.["DATABASE_URL"] ?? process.env["DATABASE_URL"];
     if (!databaseUrl) {
-      console.error("[Auth] DATABASE_URL not configured. Available env keys:", env ? Object.keys(env) : "none", "process.env.DATABASE_URL:", process.env["DATABASE_URL"] ? "set" : "not set");
+      console.error(
+        "[Auth] DATABASE_URL not configured. Available env keys:",
+        env ? Object.keys(env) : "none",
+        "process.env.DATABASE_URL:",
+        process.env["DATABASE_URL"] ? "set" : "not set",
+      );
       throw new Error("DATABASE_URL not configured");
     }
     const sqlClient = neon(databaseUrl);
@@ -47,10 +52,15 @@ function getBaseURL(request?: Request): string {
         if (originUrl.hostname === "localhost" || originUrl.hostname === "127.0.0.1") {
           return origin;
         }
-        if (originUrl.hostname.endsWith(".workers.dev") || originUrl.hostname === "dettyconnect.scotttinys.workers.dev") {
+        if (
+          originUrl.hostname.endsWith(".workers.dev") ||
+          originUrl.hostname === "dettyconnect.scotttinys.workers.dev"
+        ) {
           return originUrl.origin;
         }
-      } catch {}
+      } catch {
+        // Ignore origin parsing errors
+      }
     }
     const referer = request.headers.get("referer");
     if (referer) {
@@ -61,7 +71,9 @@ function getBaseURL(request?: Request): string {
           return refererOrigin;
         }
         if (refererUrl.hostname.endsWith(".workers.dev")) return refererOrigin;
-      } catch {}
+      } catch {
+        // Ignore referer parsing errors
+      }
     }
   }
   return envUrl ?? productionUrl;
@@ -139,12 +151,9 @@ export const getAuth = async (request?: Request) => {
             "http://localhost:8089",
             "http://127.0.0.1:8089",
           ]
-        : [
-            envUrl,
-            "https://dettyconnect.scotttinys.workers.dev",
-          ],
+        : [envUrl, "https://dettyconnect.scotttinys.workers.dev"],
       secret: betterAuthSecret,
-      baseURL: getBaseURL as any,
+      baseURL: getBaseURL as unknown as string,
       plugins,
     } as BetterAuthOptions);
   } catch (error) {

@@ -65,7 +65,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
 export async function sendPasswordResetEmail(
   email: string,
   resetUrl: string,
-  userName: string
+  userName: string,
 ): Promise<boolean> {
   const subject = "Reset your DETTYCONNECT password";
   const html = `
@@ -134,7 +134,7 @@ export async function sendPasswordResetEmail(
 export async function sendVerificationEmail(
   email: string,
   verificationUrl: string,
-  userName: string
+  userName: string,
 ): Promise<boolean> {
   const subject = "Verify your DETTYCONNECT account";
   const html = `

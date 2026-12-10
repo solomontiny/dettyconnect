@@ -4,7 +4,16 @@ import { getAuth } from "@/lib/auth";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { getAdminStats, getAdminUsers, getAdminEvents, getAdminOrders, updateUserRole, updateEventStatus, getAdminTickets, getAdminTicketStats } from "@/lib/neon-queries";
+import {
+  getAdminStats,
+  getAdminUsers,
+  getAdminEvents,
+  getAdminOrders,
+  updateUserRole,
+  updateEventStatus,
+  getAdminTickets,
+  getAdminTicketStats,
+} from "@/lib/neon-queries";
 
 // Helper to get authenticated admin user ID
 async function getAdminUserId(): Promise<string | null> {
@@ -26,7 +35,8 @@ async function getAdminUserId(): Promise<string | null> {
     JOIN user_profile_map upm ON upm.profile_id = ur.user_id
     WHERE upm.user_id = ${session.user.id}
   `);
-  const isAdmin = rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
+  const isAdmin =
+    rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
   if (!isAdmin) return null;
 
   return session.user.id;
@@ -87,7 +97,10 @@ export const updateEventStatusFn = createServerFn({ method: "POST" })
   });
 
 export const getAdminTicketsFn = createServerFn({ method: "GET" })
-  .validator((search: { q?: string; status?: string; event_id?: string; page?: string; limit?: string }) => search)
+  .validator(
+    (search: { q?: string; status?: string; event_id?: string; page?: string; limit?: string }) =>
+      search,
+  )
   .handler(async ({ data: search }) => {
     const userId = await getAdminUserId();
     if (!userId) throw new Error("Admin access required");

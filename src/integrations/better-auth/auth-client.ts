@@ -10,7 +10,8 @@ function getBaseURL(): string {
     return window.location.origin;
   }
   // In SSR/build, fall back to env var or default
-  return (import.meta as any).env?.VITE_BETTER_AUTH_URL ?? "http://localhost:5173";
+  const metaEnv = import.meta.env as Record<string, string | undefined>;
+  return metaEnv["VITE_BETTER_AUTH_URL"] ?? "http://localhost:5173";
 }
 
 async function createAuthClientInstance(): Promise<ReturnType<typeof createAuthClient>> {
@@ -30,44 +31,61 @@ function getAuthClient(): Promise<ReturnType<typeof createAuthClient>> {
   return initPromise;
 }
 
-function createMethodProxy(prop: string) {
-  return async (...args: any[]) => {
-    const client = await getAuthClient();
-    const method = (client as any)[prop];
-    if (typeof method !== "function") {
-      throw new Error(`authClient.${prop} is not a function`);
-    }
-    return method.apply(client, args);
-  };
-}
-
+// Create a proxy that lazily initializes the auth client and forwards method calls
 const methodNames = [
+  "getSession",
   "signUp",
   "signIn",
   "signOut",
-  "getSession",
-  "forgetPassword",
+  "requestPasswordReset",
   "resetPassword",
   "verifyEmail",
   "changeEmail",
   "changePassword",
   "deleteUser",
   "linkSocial",
-  "unlinkSocial",
   "listSessions",
   "revokeSession",
-  "revokeAllSessions",
   "updateUser",
 ] as const;
 
-export const authClient = new Proxy({} as Record<string, any>, {
-  get(_, prop, receiver) {
-    if (typeof prop === "symbol") {
-      return getAuthClient().then((client) => Reflect.get(client, prop, receiver));
-    }
-    if (methodNames.includes(prop as any)) {
-      return createMethodProxy(prop);
-    }
-    return getAuthClient().then((client) => Reflect.get(client, prop, receiver));
+async function callMethod(methodName: string, ...args: unknown[]) {
+  const client = await getAuthClient();
+  const method = client[methodName as keyof typeof client] as (
+    ...args: unknown[]
+  ) => Promise<unknown>;
+  if (typeof method !== "function") {
+    throw new Error(`authClient.${methodName} is not a function`);
+  }
+  return method(...args);
+}
+
+export const authClient = new Proxy(
+  {} as Record<string, (...args: unknown[]) => Promise<unknown>>,
+  {
+    get(_target, prop) {
+      if (typeof prop === "symbol") {
+        return getAuthClient().then((client) => Reflect.get(client, prop, client));
+      }
+      if (methodNames.includes(prop as (typeof methodNames)[number])) {
+        return (...args: unknown[]) => callMethod(prop, ...args);
+      }
+      return getAuthClient().then((client) => Reflect.get(client, prop, client));
+    },
   },
-});
+) as {
+  getSession: (...args: unknown[]) => Promise<unknown>;
+  signUp: (...args: unknown[]) => Promise<unknown>;
+  signIn: (...args: unknown[]) => Promise<unknown>;
+  signOut: (...args: unknown[]) => Promise<unknown>;
+  requestPasswordReset: (...args: unknown[]) => Promise<unknown>;
+  resetPassword: (...args: unknown[]) => Promise<unknown>;
+  verifyEmail: (...args: unknown[]) => Promise<unknown>;
+  changeEmail: (...args: unknown[]) => Promise<unknown>;
+  changePassword: (...args: unknown[]) => Promise<unknown>;
+  deleteUser: (...args: unknown[]) => Promise<unknown>;
+  linkSocial: (...args: unknown[]) => Promise<unknown>;
+  listSessions: (...args: unknown[]) => Promise<unknown>;
+  revokeSession: (...args: unknown[]) => Promise<unknown>;
+  updateUser: (...args: unknown[]) => Promise<unknown>;
+};

@@ -19,7 +19,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { requireAuth, assertAuthorized, getAuthenticatedProfileId, type AuthContext } from "@/lib/authz";
+import {
+  requireAuth,
+  assertAuthorized,
+  getAuthenticatedProfileId,
+  type AuthContext,
+} from "@/lib/authz";
 import { applyOrganizer } from "@/lib/neon-queries";
 
 export const applyOrganizerFn = createServerFn({ method: "POST" })

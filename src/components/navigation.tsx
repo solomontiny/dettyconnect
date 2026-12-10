@@ -94,7 +94,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     authCheckPromise = (async () => {
       lastAuthCheck = now;
       try {
-        const baseUrl = typeof window !== "undefined" ? `${window.location.origin}/api/auth/get-session` : "/api/auth/get-session";
+        const baseUrl =
+          typeof window !== "undefined"
+            ? `${window.location.origin}/api/auth/get-session`
+            : "/api/auth/get-session";
         const response = await fetch(baseUrl, {
           credentials: "include",
           headers: { Accept: "application/json" },
@@ -145,9 +148,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, refreshAuth }}>
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, refreshAuth }}>{children}</AuthContext.Provider>
   );
 }
 
@@ -166,7 +167,10 @@ export function Navigation() {
   }, [location.pathname, location.search]);
 
   async function signOut() {
-    const baseUrl = typeof window !== "undefined" ? `${window.location.origin}/api/auth/sign-out` : "/api/auth/sign-out";
+    const baseUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/api/auth/sign-out`
+        : "/api/auth/sign-out";
     await fetch(baseUrl, {
       method: "POST",
       credentials: "include",
@@ -175,7 +179,6 @@ export function Navigation() {
     await refreshAuth();
     setMobileMenuOpen(false);
   }
-
 
   const navLinks = [
     { href: "/", label: "Events" },
@@ -410,12 +413,16 @@ export function RootLayout() {
           <div className="dc-container">
             <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-14 lg:gap-12">
               <div className="lg:col-span-4">
-                <Link to="/" className="inline-flex items-center mb-5" aria-label="DETTYCONNECT Home">
+                <Link
+                  to="/"
+                  className="inline-flex items-center mb-5"
+                  aria-label="DETTYCONNECT Home"
+                >
                   <BrandLogo className="h-9" />
                 </Link>
                 <p className="text-sm leading-relaxed text-muted-foreground max-w-xs">
-                  Lagos&apos; curated event discovery and ticketing platform. From Afrobeats concerts
-                  to rooftop sundowners and founder mixers.
+                  Lagos&apos; curated event discovery and ticketing platform. From Afrobeats
+                  concerts to rooftop sundowners and founder mixers.
                 </p>
               </div>
 

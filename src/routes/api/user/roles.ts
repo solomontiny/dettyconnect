@@ -49,13 +49,10 @@ export const Route = createFileRoute("/api/user/roles")({
 
           const roles = rolesResult.rows.map((r) => r["role"] as string);
 
-          return new Response(
-            JSON.stringify({ roles }),
-            {
-              status: 200,
-              headers: { "Content-Type": "application/json" },
-            }
-          );
+          return new Response(JSON.stringify({ roles }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
         } catch (error) {
           console.error("[User Roles API] Error:", error);
           return new Response(JSON.stringify({ error: "Internal server error" }), {

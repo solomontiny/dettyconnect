@@ -19,7 +19,10 @@ function VerifyEmailPage() {
 
   useEffect(() => {
     if (!token) {
-      setResult({ success: false, message: "Invalid verification link. Please request a new one." });
+      setResult({
+        success: false,
+        message: "Invalid verification link. Please request a new one.",
+      });
       setIsVerifying(false);
       return;
     }
@@ -102,9 +105,7 @@ function VerifyEmailPage() {
 
             {!isSuccess && (
               <div className="mt-8 p-4 bg-muted/50 rounded-lg">
-                <p className="text-sm text-muted-foreground mb-4">
-                  Need a new verification link?
-                </p>
+                <p className="text-sm text-muted-foreground mb-4">Need a new verification link?</p>
                 <Button
                   variant="outline"
                   className="w-full gap-2"

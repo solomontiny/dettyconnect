@@ -197,7 +197,7 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
 
         const order = orderResult.rows[0] as Record<string, unknown>;
 
-        if (paidAmount !== order['amount_ngn']) {
+        if (paidAmount !== order["amount_ngn"]) {
           await db.execute(sql`
             UPDATE orders SET payment_status = 'failed', updated_at = NOW() WHERE id = ${orderId}
           `);
@@ -220,7 +220,11 @@ export const Route = createFileRoute("/api/webhooks/paystack")({
           });
         }
 
-        const result = rpcResult.rows[0] as { success: boolean; message: string; tickets_issued: number };
+        const result = rpcResult.rows[0] as {
+          success: boolean;
+          message: string;
+          tickets_issued: number;
+        };
 
         if (!result.success) {
           // Check if it's an "already processed" case

@@ -91,9 +91,39 @@ const DEMO_EVENT: Event = {
   is_featured: true,
   organizer_id: "org-1",
   ticket_types: [
-    { id: "t1", name: "Early Bird", price_ngn: 25000, total_quantity: 100, reserved_quantity: 0, sold_quantity: 10, max_per_customer: 4, sales_start_at: null, sales_end_at: null },
-    { id: "t2", name: "Regular", price_ngn: 35000, total_quantity: 200, reserved_quantity: 0, sold_quantity: 25, max_per_customer: 4, sales_start_at: null, sales_end_at: null },
-    { id: "t3", name: "VIP", price_ngn: 75000, total_quantity: 50, reserved_quantity: 0, sold_quantity: 5, max_per_customer: 2, sales_start_at: null, sales_end_at: null },
+    {
+      id: "t1",
+      name: "Early Bird",
+      price_ngn: 25000,
+      total_quantity: 100,
+      reserved_quantity: 0,
+      sold_quantity: 10,
+      max_per_customer: 4,
+      sales_start_at: null,
+      sales_end_at: null,
+    },
+    {
+      id: "t2",
+      name: "Regular",
+      price_ngn: 35000,
+      total_quantity: 200,
+      reserved_quantity: 0,
+      sold_quantity: 25,
+      max_per_customer: 4,
+      sales_start_at: null,
+      sales_end_at: null,
+    },
+    {
+      id: "t3",
+      name: "VIP",
+      price_ngn: 75000,
+      total_quantity: 50,
+      reserved_quantity: 0,
+      sold_quantity: 5,
+      max_per_customer: 2,
+      sales_start_at: null,
+      sales_end_at: null,
+    },
   ],
   organizers: {
     business_name: "DettyConnect Productions",
@@ -287,7 +317,9 @@ function TicketSelector({
               type="button"
               className={cn(
                 "w-full text-left border rounded-sm p-4 transition-all cursor-pointer",
-                isSelected ? "border-foreground bg-secondary/40" : "border-border hover:border-foreground/40",
+                isSelected
+                  ? "border-foreground bg-secondary/40"
+                  : "border-border hover:border-foreground/40",
               )}
               onClick={() => setSelectedTicket(ticket.id)}
             >
@@ -305,9 +337,7 @@ function TicketSelector({
                   </div>
                   <div>
                     <p className="font-medium text-foreground">{ticket.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {remaining} left
-                    </p>
+                    <p className="text-xs text-muted-foreground">{remaining} left</p>
                   </div>
                 </div>
                 <span className="font-semibold text-sm text-foreground">
@@ -473,11 +503,7 @@ function EventDetailPage() {
   const isOngoing = startsAt <= now && (!endsAt || endsAt > now);
   const isPast = endsAt && endsAt <= now;
 
-  const statusLabel = isUpcoming
-    ? "Upcoming"
-    : isOngoing
-      ? "Live Now"
-      : "Ended";
+  const statusLabel = isUpcoming ? "Upcoming" : isOngoing ? "Live Now" : "Ended";
 
   const statusColor = isUpcoming
     ? "bg-primary/20 text-primary"
@@ -525,12 +551,17 @@ function EventDetailPage() {
                     </Badge>
                   )}
                 </div>
-                <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">{event.name}</h1>
+                <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+                  {event.name}
+                </h1>
               </div>
 
               <div className="grid grid-cols-1 gap-4 border-y border-border py-6 sm:grid-cols-2">
                 <div className="flex items-start gap-3">
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
+                  <Calendar
+                    className="mt-0.5 h-4 w-4 shrink-0 text-foreground"
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                       Date & Time
