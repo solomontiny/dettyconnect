@@ -308,7 +308,7 @@ function AdminDashboard() {
 
   if (statsError) {
     return (
-      <div className="container mx-auto px-4 py-12">
+      <div className="dc-container py-12">
         <Card className="mx-auto max-w-lg">
           <CardHeader>
             <CardTitle>
@@ -334,7 +334,7 @@ function AdminDashboard() {
 
   if (statsLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 md:py-12">
+      <div className="dc-container py-8 md:py-12">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -353,7 +353,7 @@ function AdminDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12">
+    <div className="dc-container py-8 md:py-12">
       <div className="mb-8">
         <h1 className="font-display text-3xl font-bold">Admin Dashboard</h1>
         <p className="text-muted-foreground mt-1">Platform administration and moderation</p>
@@ -424,7 +424,7 @@ function AdminDashboard() {
               <CardContent className="pt-0">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <Button variant="outline" asChild>
-                    <Link to="/organizer">Create Test Event</Link>
+                    <Link to="/organizer">Manage Events</Link>
                   </Button>
                   <Button variant="outline" asChild>
                     <Link to="/discover">Browse Events</Link>
@@ -432,27 +432,6 @@ function AdminDashboard() {
                   <Button variant="outline" asChild>
                     <Link to="/account">View Account</Link>
                   </Button>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Platform Health</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                  <div className="p-4 bg-secondary rounded-lg border border-border">
-                    <p className="text-2xl font-bold">Operational</p>
-                    <p className="text-sm text-muted-foreground">Database</p>
-                  </div>
-                  <div className="p-4 bg-secondary rounded-lg border border-border">
-                    <p className="text-2xl font-bold">Operational</p>
-                    <p className="text-sm text-muted-foreground">Payments</p>
-                  </div>
-                  <div className="p-4 bg-secondary rounded-lg border border-border">
-                    <p className="text-2xl font-bold">Operational</p>
-                    <p className="text-sm text-muted-foreground">Auth</p>
-                  </div>
                 </div>
               </CardContent>
             </Card>

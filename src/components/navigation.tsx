@@ -4,19 +4,16 @@ import {
   Menu,
   Ticket,
   Users,
-  LayoutDashboard,
   LogIn,
   User,
   LogOut,
   Search,
   ArrowUpRight,
-  Twitter,
-  Instagram,
-  Linkedin,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import communityLogo from "@/assets/dettyconnect-community-logo.png.asset.json";
 
 type UserRole = "customer" | "organizer" | "admin" | "staff" | null;
 type AuthNavHref = "/account" | "/organizer" | "/admin" | "/login" | "/signup";
@@ -57,25 +54,13 @@ let lastAuthCheck = 0;
 const AUTH_CHECK_TTL = 30000; // 30 seconds
 
 export function BrandLogo({ className }: { className?: string }) {
-  const [useAnimatedLogo, setUseAnimatedLogo] = useState(false);
-
-  // Preload the animated GIF on client only
-  useEffect(() => {
-    const img = new Image();
-    img.src = "/dettyconnect-logo-reveal.gif";
-    img.onload = () => setUseAnimatedLogo(true);
-  }, []);
-
-  // Always render the static logo first to avoid hydration mismatch
-  // The GIF will swap in on the client once loaded
   return (
     <img
-      src={useAnimatedLogo ? "/dettyconnect-logo-reveal.gif" : "/DETTYCONNECT-logo-transparent.png"}
+      src={communityLogo.url}
       alt="DETTYCONNECT"
-      className={cn("h-10 w-auto md:h-12 lg:h-14 object-contain", className)}
-      width={240}
-      height={120}
-      suppressHydrationWarning
+      className={cn("h-9 w-auto object-contain md:h-10", className)}
+      width={180}
+      height={108}
     />
   );
 }
@@ -409,32 +394,32 @@ export function RootLayout() {
         <main className="flex-1">
           <Outlet />
         </main>
-        <footer className="border-t border-border bg-secondary/45 py-16 md:py-20">
-          <div className="dc-container">
-            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-14 lg:gap-12">
-              <div className="lg:col-span-4">
+        <footer className="bg-foreground text-background">
+          <div className="dc-container py-12 md:py-14">
+            <div className="grid grid-cols-1 gap-9 border-b border-background/15 pb-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-12">
+              <div className="max-w-sm">
                 <Link
                   to="/"
-                  className="inline-flex items-center mb-5"
+                  className="mb-4 inline-flex items-center"
                   aria-label="DETTYCONNECT Home"
                 >
-                  <BrandLogo className="h-9" />
+                  <BrandLogo className="h-10 md:h-11" />
                 </Link>
-                <p className="text-sm leading-relaxed text-muted-foreground max-w-xs">
-                  Lagos&apos; curated event discovery and ticketing platform. From Afrobeats
-                  concerts to rooftop sundowners and founder mixers.
+                <p className="font-display text-xl font-semibold">Lagos, what&apos;s the move?</p>
+                <p className="mt-2 max-w-xs text-sm leading-relaxed text-background/65">
+                  Find your next event, bring your people, and make the night count.
                 </p>
               </div>
 
-              <nav aria-label="Quick links" className="lg:col-span-3">
-                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+              <nav aria-label="Explore links">
+                <h3 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-background/90">
                   Explore
                 </h3>
                 <ul className="space-y-3">
                   <li>
                     <Link
                       to="/discover"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       All Events
                     </Link>
@@ -443,7 +428,7 @@ export function RootLayout() {
                     <Link
                       to="/discover"
                       search={{ featured: "true" }}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Featured Events
                     </Link>
@@ -452,7 +437,7 @@ export function RootLayout() {
                     <Link
                       to="/discover"
                       search={{ city: "Lagos" }}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Lagos Moves
                     </Link>
@@ -461,7 +446,7 @@ export function RootLayout() {
                     <Link
                       to="/discover"
                       search={{ category: "Music" }}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Concerts & Music
                     </Link>
@@ -469,15 +454,15 @@ export function RootLayout() {
                 </ul>
               </nav>
 
-              <nav aria-label="Organizer links" className="lg:col-span-3">
-                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+              <nav aria-label="Organizer links">
+                <h3 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-background/90">
                   For Organizers
                 </h3>
                 <ul className="space-y-3">
                   <li>
                     <Link
                       to="/organizer/apply"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Host an Event
                     </Link>
@@ -485,7 +470,7 @@ export function RootLayout() {
                   <li>
                     <Link
                       to="/organizer"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Organizer Dashboard
                     </Link>
@@ -493,7 +478,7 @@ export function RootLayout() {
                   <li>
                     <Link
                       to="/organizer/checkin"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Check-in App
                     </Link>
@@ -501,15 +486,15 @@ export function RootLayout() {
                 </ul>
               </nav>
 
-              <nav aria-label="Support links" className="lg:col-span-2">
-                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
+              <nav aria-label="Account links">
+                <h3 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-background/90">
                   Account
                 </h3>
                 <ul className="space-y-3">
                   <li>
                     <Link
                       to="/login"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Sign In
                     </Link>
@@ -517,7 +502,7 @@ export function RootLayout() {
                   <li>
                     <Link
                       to="/signup"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       Create Account
                     </Link>
@@ -525,73 +510,20 @@ export function RootLayout() {
                   <li>
                     <Link
                       to="/account"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-sm text-background/65 transition-colors hover:text-background"
                     >
                       My Tickets
-                    </Link>
-                  </li>
-                  <li>
-                    <a
-                      href="mailto:support@dettyconnect.com"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      Support
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-
-              <nav aria-label="Admin links" className="lg:col-span-2">
-                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground mb-4">
-                  Platform
-                </h3>
-                <ul className="space-y-3">
-                  <li>
-                    <Link
-                      to="/admin"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
-                    >
-                      <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-                      Admin Portal
                     </Link>
                   </li>
                 </ul>
               </nav>
             </div>
 
-            <div className="mt-14 pt-8 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <p className="text-xs text-muted-foreground">
-                © {new Date().getFullYear()} DETTYCONNECT. Lagos, What&apos;s the Move?
+            <div className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-background/60">
+                © {new Date().getFullYear()} DETTYCONNECT. All rights reserved.
               </p>
-              <div className="flex items-center gap-6">
-                <a
-                  href="https://twitter.com/DettyConnect"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Twitter"
-                >
-                  <Twitter className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <a
-                  href="https://instagram.com/dettyconnect"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Instagram"
-                >
-                  <Instagram className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <a
-                  href="https://linkedin.com/company/dettyconnect"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="LinkedIn"
-                >
-                  <Linkedin className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
+              <p className="text-xs text-background/60">Lagos, Nigeria</p>
             </div>
           </div>
         </footer>

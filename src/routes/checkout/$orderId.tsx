@@ -166,7 +166,7 @@ function CheckoutPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
+      <div className="dc-container py-16 text-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
         <p className="text-muted-foreground">Loading order details...</p>
       </div>
@@ -175,7 +175,7 @@ function CheckoutPage() {
 
   if (error || !order) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
+      <div className="dc-container py-16 text-center">
         <AlertCircle className="h-16 w-16 text-destructive/50 mx-auto mb-4" />
         <h1 className="text-2xl font-bold mb-2">Order Not Found</h1>
         <p className="text-muted-foreground mb-6">
@@ -196,7 +196,7 @@ function CheckoutPage() {
   const isPaid = order.payment_status === "paid";
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12">
+    <div className="dc-container py-8 md:py-12">
       <div className="mb-8">
         <Link
           to="/account"
@@ -211,7 +211,7 @@ function CheckoutPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         <div className="lg:col-span-2 space-y-6">
-          <Card className="transition-shadow hover:shadow-lg">
+          <Card>
             <CardHeader>
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                 <div>
@@ -275,7 +275,7 @@ function CheckoutPage() {
             </CardContent>
           </Card>
 
-          <Card className="transition-shadow hover:shadow-lg">
+          <Card>
             <CardHeader>
               <CardTitle className="text-lg">Payment Method</CardTitle>
             </CardHeader>
@@ -344,7 +344,7 @@ function CheckoutPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <Card className="sticky top-20 lg:top-24 transition-shadow hover:shadow-lg">
+          <Card className="self-start lg:sticky lg:top-24">
             <CardHeader>
               <CardTitle className="text-lg">Order Summary</CardTitle>
             </CardHeader>

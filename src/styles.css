@@ -20,6 +20,8 @@
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-gold: var(--gold);
+  --color-success: var(--success);
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -31,54 +33,55 @@
   --radius: 0.25rem;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Editorial DICE-inspired light palette: crisp white canvas, warm stone surfaces, deep ink */
-  --background: #ffffff;
-  --foreground: #0b0b0c;
-  --card: #ffffff;
-  --card-foreground: #0b0b0c;
-  --popover: #ffffff;
-  --popover-foreground: #0b0b0c;
-  --primary: #0b0b0c;
-  --primary-foreground: #ffffff;
-  --secondary: #f6f5f2;
-  --secondary-foreground: #141416;
-  --muted: #f4f3ef;
-  --muted-foreground: #5c5b57;
-  --accent: #efede8;
-  --accent-foreground: #0b0b0c;
-  --border: #e6e4de;
-  --input: #dcd9d0;
-  --ring: #0b0b0c;
-  --destructive: #d92d20;
-  --destructive-foreground: #ffffff;
-  --success: #15803d;
-  --gold: #8a5a12;
-  --gold-soft: #f5efe4;
+  /* Editorial light palette: white canvas, ink typography, and a restrained gold accent. */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.13 0.01 270);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0.01 270);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0.01 270);
+  --primary: oklch(0.13 0.01 270);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.97 0.004 270);
+  --secondary-foreground: oklch(0.16 0.01 270);
+  --muted: oklch(0.97 0.004 270);
+  --muted-foreground: oklch(0.48 0.012 270);
+  --accent: oklch(0.95 0.025 82);
+  --accent-foreground: oklch(0.18 0.02 76);
+  --border: oklch(0.91 0.008 270);
+  --input: oklch(0.87 0.012 270);
+  --ring: oklch(0.55 0.12 76);
+  --destructive: oklch(0.56 0.2 27);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.48 0.13 148);
+  --gold: oklch(0.53 0.12 76);
+  --gold-soft: oklch(0.96 0.03 84);
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0b0b0c;
-  --foreground: #f7f6f3;
-  --card: #131315;
-  --card-foreground: #f7f6f3;
-  --popover: #131315;
-  --popover-foreground: #f7f6f3;
-  --primary: #f7f6f3;
-  --primary-foreground: #0b0b0c;
-  --secondary: #1b1b1e;
-  --secondary-foreground: #f7f6f3;
-  --muted: #1b1b1e;
-  --muted-foreground: #a2a09a;
-  --accent: #242428;
-  --accent-foreground: #f7f6f3;
-  --border: #2a2a2f;
-  --input: #2e2e34;
-  --ring: #d6d4cd;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --gold: #e7bd72;
-  --gold-soft: #2b2419;
+  --background: oklch(0.13 0.01 270);
+  --foreground: oklch(0.97 0.004 270);
+  --card: oklch(0.18 0.008 270);
+  --card-foreground: oklch(0.97 0.004 270);
+  --popover: oklch(0.18 0.008 270);
+  --popover-foreground: oklch(0.97 0.004 270);
+  --primary: oklch(0.97 0.004 270);
+  --primary-foreground: oklch(0.13 0.01 270);
+  --secondary: oklch(0.22 0.008 270);
+  --secondary-foreground: oklch(0.97 0.004 270);
+  --muted: oklch(0.22 0.008 270);
+  --muted-foreground: oklch(0.72 0.01 270);
+  --accent: oklch(0.28 0.025 82);
+  --accent-foreground: oklch(0.97 0.004 270);
+  --border: oklch(0.3 0.008 270);
+  --input: oklch(0.34 0.01 270);
+  --ring: oklch(0.74 0.12 76);
+  --destructive: oklch(0.65 0.18 25);
+  --destructive-foreground: oklch(0.97 0.004 270);
+  --success: oklch(0.69 0.13 148);
+  --gold: oklch(0.78 0.12 76);
+  --gold-soft: oklch(0.28 0.025 82);
 }
 
 html {
@@ -104,7 +107,7 @@ h3,
 .font-display {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 ::selection {

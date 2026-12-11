@@ -60,7 +60,7 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
           </span>
         </div>
 
-        <h3 className="mt-1.5 font-display text-[1.35rem] leading-[1.12] tracking-tight text-foreground line-clamp-2 transition-colors duration-200 group-hover:text-amber-700">
+        <h3 className="mt-1.5 line-clamp-2 font-display text-[1.35rem] leading-[1.12] text-foreground transition-colors duration-200 group-hover:text-gold">
           {event.name}
         </h3>
 
