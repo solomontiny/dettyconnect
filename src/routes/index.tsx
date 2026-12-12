@@ -74,26 +74,13 @@ function orderHomepageEvents(events: Event[]) {
   });
 }
 
-function getHomepageArtworkOrder(event: Event) {
-  const details = `${event.slug} ${event.name} ${event.venue} ${event.city}`.toLowerCase();
-  if (/dj[\s-]*thinez|\btinez\b/.test(details)) return 0;
-  if (/hypekid|\bhype\b/.test(details)) return 1;
-  if (/circus\s*december|trademark[\s-]*cebu/.test(details)) return 2;
-  if (/detty\s*dec(?:ember)?\s*fest|dettydecfest/.test(details)) {
-    return 3;
-  }
-  return 4;
-}
-
 function getHomepageArtwork(event: Event) {
   const details = `${event.slug} ${event.name} ${event.venue} ${event.city}`.toLowerCase();
-  if (/dj[\s-]*thinez|\btinez\b/.test(details)) return "/images/event-dj-thinez.jpg";
-  if (/hypekid|\bhype\b/.test(details)) return "/images/event-hypekid.jpg";
-  if (/circus\s*december|trademark[\s-]*cebu/.test(details))
-    return "/images/event-circus-december.jpg";
-  if (/detty\s*dec(?:ember)?\s*fest|dettydecfest/.test(details)) {
-    return "/images/event-detty-dec-fest.jpg";
-  }
+  if (/tongba/.test(details)) return "/images/event-03-tongba-christmas-25-dec-2026.jpg";
+  if (/trademark|cebu/.test(details)) return "/images/event-04-trademark-cebu-28-dec.jpg";
+  if (/dj[\s-]*thinez|\btinez\b/.test(details))
+    return "/images/event-02-dj-thinez-24-dec-2026.jpg";
+  if (/hypekid|\bhype\b/.test(details)) return "/images/event-01-hype-18-dec-2026.jpg";
   return undefined;
 }
 
@@ -284,7 +271,7 @@ function HeroSection() {
                     loop
                     playsInline
                     preload="auto"
-                    poster="/images/hero-dettyconnect.png"
+                    poster="/images/detty-december-stage.png"
                     className="h-full w-full object-contain"
                     width="1365"
                     height="768"
@@ -293,7 +280,7 @@ function HeroSection() {
                   </video>
                 ) : (
                   <img
-                    src="/images/hero-dettyconnect.png"
+                    src="/images/detty-december-stage.png"
                     alt=""
                     className="h-full w-full object-contain"
                     width="1365"
@@ -418,7 +405,12 @@ function EventPosterCarousel() {
           >
             {eventsToShow.length > 0 ? (
               eventsToShow.map((event) => (
-                <EventCardFeatured key={event.id} event={event} priority />
+                <EventCardFeatured
+                  key={event.id}
+                  event={event}
+                  priority
+                  imageUrl={getHomepageArtwork(event)}
+                />
               ))
             ) : (
               <div
@@ -555,7 +547,12 @@ function DiscoverySection() {
         ) : filteredEvents.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {filteredEvents.map((event) => (
-              <EventCard key={event.id} event={event} variant="compact" />
+              <EventCard
+                key={event.id}
+                event={event}
+                variant="compact"
+                imageUrl={getHomepageArtwork(event)}
+              />
             ))}
           </div>
         ) : upcomingEvents.length > 0 ? (

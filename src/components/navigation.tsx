@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import communityLogo from "@/assets/dettyconnect-community-logo.png.asset.json";
 
 type UserRole = "customer" | "organizer" | "admin" | "staff" | null;
 type AuthNavHref = "/account" | "/organizer" | "/admin" | "/login" | "/signup";
@@ -56,9 +55,9 @@ const AUTH_CHECK_TTL = 30000; // 30 seconds
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <img
-      src={communityLogo.url}
+      src="/DETTYCONNECT-logo-transparent.png"
       alt="DETTYCONNECT"
-      className={cn("h-9 w-auto object-contain md:h-10", className)}
+      className={cn("h-12 w-auto object-contain md:h-14", className)}
       width={180}
       height={108}
     />
