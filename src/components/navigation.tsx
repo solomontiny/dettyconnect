@@ -540,6 +540,14 @@ export function RootLayout() {
                       My Tickets
                     </Link>
                   </li>
+                  <li>
+                    <Link
+                      to="/admin"
+                      className="text-sm text-background/65 transition-colors hover:text-amber-300"
+                    >
+                      Admin Portal
+                    </Link>
+                  </li>
                 </ul>
               </nav>
             </div>
