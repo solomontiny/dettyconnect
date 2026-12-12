@@ -325,6 +325,40 @@ export const deleteTicketTypeFn = createServerFn({ method: "POST" })
     return deleteTicketType(userId, data.ticketTypeId);
   });
 
+interface StatCardProps {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  currency?: boolean;
+  accent?: "primary" | "success" | "amber";
+}
+
+function StatCard({ label, value, icon, currency = false, accent = "primary" }: StatCardProps) {
+  const accentColors = {
+    primary: "bg-primary/10 text-primary",
+    success: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+    amber: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  };
+
+  return (
+    <Card className="transition-all duration-300 hover:shadow-xl border-border/80 bg-white group">
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground truncate">{label}</p>
+            <p className="text-2xl md:text-3xl font-bold truncate font-display">
+              {currency ? `₦${value.toLocaleString()}` : value.toLocaleString()}
+            </p>
+          </div>
+          <div className={`flex-shrink-0 p-3 rounded-xl ${accentColors[accent]}`}>
+            {icon}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function OrganizerDashboard() {
   const queryClient = useQueryClient();
   const { data: events, isLoading: eventsLoading } = useQuery({
@@ -655,58 +689,31 @@ function OrganizerDashboard() {
           transition={{ duration: 0.4, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8"
         >
-          <Card className="transition-shadow hover:shadow-lg">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground truncate">Total Events</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">
-                    {stats?.totalEvents ?? 0}
-                  </p>
-                </div>
-                <FileText className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="transition-shadow hover:shadow-lg">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground truncate">Published</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">
-                    {stats?.publishedEvents ?? 0}
-                  </p>
-                </div>
-                <Eye className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="transition-shadow hover:shadow-lg">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground truncate">Tickets Sold</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">
-                    {stats?.totalTickets ?? 0}
-                  </p>
-                </div>
-                <Ticket className="h-8 w-8 md:h-10 md:w-10 text-primary/50 flex-shrink-0" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="transition-shadow hover:shadow-lg">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground truncate">Revenue</p>
-                  <p className="text-2xl md:text-3xl font-bold truncate">
-                    ₦{(stats?.totalRevenue ?? 0).toLocaleString()}
-                  </p>
-                </div>
-                <DollarSign className="h-8 w-8 md:h-10 md:w-10 text-primary/50 flex-shrink-0" />
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard
+            label="Total Events"
+            value={stats?.totalEvents ?? 0}
+            icon={<FileText className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />}
+            accent="primary"
+          />
+          <StatCard
+            label="Published"
+            value={stats?.publishedEvents ?? 0}
+            icon={<Eye className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />}
+            accent="success"
+          />
+          <StatCard
+            label="Tickets Sold"
+            value={stats?.totalTickets ?? 0}
+            icon={<Ticket className="h-8 w-8 md:h-10 md:w-10 text-primary/50 flex-shrink-0" />}
+            accent="primary"
+          />
+          <StatCard
+            label="Revenue"
+            value={stats?.totalRevenue ?? 0}
+            icon={<DollarSign className="h-8 w-8 md:h-10 md:w-10 text-primary/50 flex-shrink-0" />}
+            currency
+            accent="amber"
+          />
         </motion.div>
 
         {/* Tabs with improved mobile UX */}
@@ -839,11 +846,62 @@ function OrganizerDashboard() {
               </TabsContent>
 
               <TabsContent value="analytics" className="mt-6">
-                <EmptyState
-                  icon={TrendingUp}
-                  title="Analytics"
-                  description="Detailed analytics coming soon"
-                />
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                    {[
+                      { label: "Total Events", value: stats?.totalEvents ?? 0, icon: FileText, color: "text-primary" },
+                      { label: "Published", value: stats?.publishedEvents ?? 0, icon: Eye, color: "text-green-600" },
+                      { label: "Tickets Sold", value: stats?.totalTickets ?? 0, icon: Ticket, color: "text-amber-600" },
+                      { label: "Revenue", value: `₦${(stats?.totalRevenue ?? 0).toLocaleString()}`, icon: DollarSign, color: "text-primary" },
+                    ].map((stat) => (
+                      <Card key={stat.label} className="transition-shadow hover:shadow-lg">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">{stat.label}</p>
+                              <p className="text-2xl md:text-3xl font-bold truncate {stat.color}">
+                                {stat.value}
+                              </p>
+                            </div>
+                            <stat.icon className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Quick Actions</CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <Button variant="outline" asChild>
+                          <Link to="/organizer">Manage Tickets</Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                          <Link to="/discover">Browse Events</Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                          <Link to="/account">View Account</Link>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Analytics</CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <div className="text-center py-8">
+                        <TrendingUp className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+                        <p className="font-medium mb-2">Detailed analytics coming soon</p>
+                        <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                          Track ticket sales over time, revenue trends, attendee demographics, and more.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </TabsContent>
             </AnimatePresence>
           </Tabs>
@@ -1100,7 +1158,7 @@ function TicketManagement({
         </Dialog>
       </div>
 
-      <Card>
+      <Card className="shadow-sm border-border/80">
         <CardContent className="pt-6">
           {isLoading ? (
             <div className="flex items-center justify-center py-10" role="status">
@@ -1114,16 +1172,21 @@ function TicketManagement({
               {ticketTypes.map((ticketType) => (
                 <div
                   key={ticketType.id}
-                  className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between bg-muted/30 hover:bg-muted/50 transition-colors"
                 >
-                  <div>
-                    <p className="font-medium">{ticketType.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      ₦{ticketType.price_ngn.toLocaleString()} · {ticketType.sold_quantity} sold ·{" "}
-                      {ticketType.reserved_quantity} reserved · {ticketType.total_quantity} total
-                    </p>
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Ticket className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{ticketType.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        ₦{ticketType.price_ngn.toLocaleString()} · {ticketType.sold_quantity} sold ·{" "}
+                        {ticketType.reserved_quantity} reserved · {ticketType.total_quantity} total
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
@@ -1131,6 +1194,7 @@ function TicketManagement({
                       onClick={() => handleEdit(ticketType)}
                       disabled={!canEdit}
                     >
+                      <Edit className="mr-1.5 h-3.5 w-3.5" />
                       Edit
                     </Button>
                     <Button
@@ -1140,6 +1204,7 @@ function TicketManagement({
                       onClick={() => handleDelete(ticketType.id)}
                       disabled={!canEdit || ticketType.sold_quantity > 0}
                     >
+                      <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                       Delete
                     </Button>
                   </div>
@@ -1148,6 +1213,11 @@ function TicketManagement({
             </div>
           ) : (
             <div className="py-8 text-center">
+              <div className="mb-4 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full bg-secondary/50 flex items-center justify-center">
+                  <Ticket className="h-6 w-6 text-muted-foreground/50" />
+                </div>
+              </div>
               <p className="font-medium">No ticket types yet</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Add a ticket type to make this event available for booking.
@@ -1160,89 +1230,94 @@ function TicketManagement({
   );
 }
 
-// Event Card Component
-function EventCard({
-  event,
-  config,
-  onEdit,
-  onDelete,
-}: {
-  event: OrganizerEvent;
-  config: { variant: "default" | "secondary" | "destructive" | "outline"; label: string };
-  onEdit: (event: OrganizerEvent) => void;
-  onDelete: (id: string) => void;
-}) {
-  return (
-    <Card className="transition-shadow hover:shadow-lg">
-      <CardContent className="pt-4 pb-4 pr-4 pl-4 sm:pt-6 sm:pb-6 sm:pr-6 sm:pl-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-muted rounded-lg overflow-hidden flex-shrink-0">
-              {event.banner_url ? (
-                <img
-                  src={event.banner_url}
-                  alt={event.name}
-                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                  loading="lazy"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <FileText className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground" />
-                </div>
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold truncate sm:truncate sm:max-w-[280px]">
-                  {event.name}
-                </h3>
-                <Badge variant={config.variant} className="whitespace-nowrap shrink-0">
-                  {config.label}
-                </Badge>
+  // Event Card Component
+  function EventCard({
+    event,
+    config,
+    onEdit,
+    onDelete,
+  }: {
+    event: OrganizerEvent;
+    config: { variant: "default" | "secondary" | "destructive" | "outline"; label: string };
+    onEdit: (event: OrganizerEvent) => void;
+    onDelete: (id: string) => void;
+  }) {
+    return (
+      <Card className="transition-all duration-300 hover:shadow-xl border-border/80 bg-white group">
+        <CardContent className="pt-4 pb-4 pr-4 pl-4 sm:pt-6 sm:pb-6 sm:pr-6 sm:pl-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className="relative w-14 h-14 sm:w-16 sm:h-16 bg-muted rounded-xl overflow-hidden flex-shrink-0 group-hover:scale-[1.02] transition-transform duration-300">
+                {event.banner_url ? (
+                  <img
+                    src={event.banner_url}
+                    alt={event.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                    <FileText className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground/50" />
+                  </div>
+                )}
               </div>
-              <p className="text-sm text-muted-foreground truncate">
-                {format(new Date(event.starts_at), "EEE, MMM d, yyyy h:mm a")}
-              </p>
-              <p className="text-sm text-muted-foreground truncate">
-                {event.venue}, {event.city}
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-lg sm:text-xl font-bold truncate sm:truncate sm:max-w-[320px] text-foreground">
+                    {event.name}
+                  </h3>
+                  <Badge
+                    variant={config.variant}
+                    className="whitespace-nowrap shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] px-2 py-0.5"
+                  >
+                    {config.label}
+                  </Badge>
+                </div>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground truncate">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                  <span>{format(new Date(event.starts_at), "EEE, MMM d, yyyy h:mm a")}</span>
+                </p>
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground truncate">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                  <span>{event.venue}, {event.city}</span>
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-sm text-muted-foreground w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 bg-muted/50 rounded-lg">
+                <Ticket className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
+                <span className="whitespace-nowrap font-medium text-foreground">{event._count.tickets} tickets</span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 bg-muted/50 rounded-lg">
+                <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
+                <span className="whitespace-nowrap font-medium text-foreground">₦{event.revenue.toLocaleString()}</span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap sm:justify-end w-full sm:w-auto">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 whitespace-nowrap hover:bg-primary/10 hover:text-primary transition-colors"
+                  onClick={() => onEdit(event)}
+                >
+                  <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Edit</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 whitespace-nowrap text-destructive hover:bg-destructive/10 transition-colors"
+                  onClick={() => onDelete(event.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Delete</span>
+                </Button>
+              </div>
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-sm text-muted-foreground w-full sm:w-auto">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Ticket className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-              <span className="whitespace-nowrap">{event._count.tickets} tickets</span>
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <DollarSign className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-              <span className="whitespace-nowrap">₦{event.revenue.toLocaleString()}</span>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap sm:justify-end w-full sm:w-auto">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 whitespace-nowrap"
-                onClick={() => onEdit(event)}
-              >
-                <Edit className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Edit</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 whitespace-nowrap text-destructive"
-                onClick={() => onDelete(event.id)}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Delete</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+        </CardContent>
+      </Card>
+    );
+  }
 
 // Empty State Component
 function EmptyState({

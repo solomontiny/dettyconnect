@@ -11,13 +11,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Ticket, Search, SlidersHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Ticket, Search, SlidersHorizontal, X, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
-import { EventCard, EventCardSkeleton } from "@/components/event-card";
+import { EventCard, EventCardSkeleton, EventCardFeatured } from "@/components/event-card";
 import type { EventItem } from "@/lib/events";
 import { getTicketmasterLagosEvents, type ExternalEventListing } from "@/lib/event-providers";
 
@@ -252,28 +252,32 @@ function DiscoverFiltersPanel({
     navigate({ search: newSearch });
   };
 
+  const activeFilterCount = Object.entries(search).filter(
+    ([k, v]) => k !== "page" && k !== "limit" && v,
+  ).length;
+
   return (
     <div className="bg-card border border-border p-4 md:p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold">Filters</h3>
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="font-semibold text-lg">Filters</h3>
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={onClearFilters} className="gap-1">
+          <Button variant="ghost" size="sm" onClick={onClearFilters} className="gap-1.5 text-sm">
             <X className="h-3.5 w-3.5" />
-            Clear all
+            Clear all ({activeFilterCount})
           </Button>
         )}
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-6">
         <div>
-          <label htmlFor="search" className="block text-sm font-medium mb-2">
+          <label htmlFor="search" className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
             Search
           </label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               id="search"
-              placeholder="Search events..."
+              placeholder="Search events, venues, artists..."
               value={search["q"] ?? ""}
               onChange={(e) => updateSearch("q", e.target.value || undefined)}
               className={`pl-10 ${search["q"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}`}
@@ -281,8 +285,8 @@ function DiscoverFiltersPanel({
           </div>
         </div>
 
-        <div>
-          <label htmlFor="category" className="block text-sm font-medium mb-2">
+        <div className="pt-4 border-t border-border/50">
+          <label htmlFor="category" className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
             Category
           </label>
           <Select
@@ -306,8 +310,8 @@ function DiscoverFiltersPanel({
           </Select>
         </div>
 
-        <div>
-          <label htmlFor="city" className="block text-sm font-medium mb-2">
+        <div className="pt-4 border-t border-border/50">
+          <label htmlFor="city" className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
             City
           </label>
           <Select
@@ -331,44 +335,47 @@ function DiscoverFiltersPanel({
           </Select>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="date_from" className="block text-sm font-medium mb-2">
-              From Date
-            </label>
-            <Input
-              id="date_from"
-              type="date"
-              value={search["date_from"] ?? ""}
-              onChange={(e) => updateSearch("date_from", e.target.value || undefined)}
-              className="text-sm"
-            />
-          </div>
-          <div>
-            <label htmlFor="date_to" className="block text-sm font-medium mb-2">
-              To Date
-            </label>
-            <Input
-              id="date_to"
-              type="date"
-              value={search["date_to"] ?? ""}
-              onChange={(e) => updateSearch("date_to", e.target.value || undefined)}
-              className="text-sm"
-            />
+        <div className="pt-4 border-t border-border/50">
+          <label className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
+            Date Range
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="date_from" className="sr-only">From Date</label>
+              <Input
+                id="date_from"
+                type="date"
+                value={search["date_from"] ?? ""}
+                onChange={(e) => updateSearch("date_from", e.target.value || undefined)}
+                className="text-sm"
+                placeholder="Start date"
+              />
+            </div>
+            <div>
+              <label htmlFor="date_to" className="sr-only">To Date</label>
+              <Input
+                id="date_to"
+                type="date"
+                value={search["date_to"] ?? ""}
+                onChange={(e) => updateSearch("date_to", e.target.value || undefined)}
+                className="text-sm"
+                placeholder="End date"
+              />
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label
-            className={`flex items-center gap-2 cursor-pointer ${search["featured"] === "true" ? "text-amber-800" : ""}`}
-          >
+        <div className="pt-4 border-t border-border/50">
+          <label className="flex items-center gap-2 cursor-pointer text-sm">
             <input
               type="checkbox"
               checked={search["featured"] === "true"}
               onChange={(e) => updateSearch("featured", e.target.checked ? "true" : undefined)}
-              className="rounded border-input accent-amber-700"
+              className="rounded border-input accent-amber-700 h-4 w-4"
             />
-            <span className="text-sm">Featured only</span>
+            <span className={search["featured"] === "true" ? "font-medium text-amber-800" : ""}>
+              Featured only
+            </span>
           </label>
         </div>
       </div>
@@ -422,25 +429,46 @@ function DiscoverResults({
 
   if (events.length === 0) {
     return (
-      <div className="text-center py-16">
-        <Ticket className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-        <h3 className="text-xl font-semibold mb-2">No published events found</h3>
-        <p className="text-muted-foreground mb-6">
-          {hasActiveFilters
-            ? "Try adjusting your filters or search terms."
-            : "Check back soon for upcoming events."}
-        </p>
-        <Button
-          variant="outline"
-          onClick={() => {
-            // @ts-expect-error - navigate search type complexity
-            navigate({ search: {} as DiscoverFilters });
-          }}
-          className="gap-2"
-        >
-          <X className="h-4 w-4" />
-          Clear all filters
-        </Button>
+      <div className="text-center py-16 md:py-20">
+        <div className="mx-auto max-w-sm">
+          <div className="mb-6 flex items-center justify-center">
+            <div className="relative">
+              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-secondary/50 flex items-center justify-center">
+                <Ticket className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50" />
+              </div>
+              <div className="absolute -inset-1 rounded-full border border-border/50 animate-pulse" aria-hidden="true" />
+            </div>
+          </div>
+          <h3 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
+            No events found
+          </h3>
+          <p className="text-muted-foreground mb-8 max-w-sm mx-auto leading-relaxed">
+            {hasActiveFilters
+              ? "No events match your current filters. Try broadening your search or adjusting the filters."
+              : "No published events available right now. Check back soon for new experiences in Lagos."}
+          </p>
+          {hasActiveFilters && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                // @ts-expect-error - navigate search type complexity
+                navigate({ search: {} as DiscoverFilters });
+              }}
+              className="gap-2"
+            >
+              <X className="h-4 w-4" />
+              Clear all filters
+            </Button>
+          )}
+          {!hasActiveFilters && (
+            <Button asChild variant="secondary" className="mt-4 gap-2">
+              <Link to="/discover" search={{ featured: "true" }}>
+                <Star className="h-4 w-4" />
+                View Featured Events
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
     );
   }

@@ -38,6 +38,7 @@ import {
   Database,
   CreditCard,
   UserCheck,
+  TicketCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -360,47 +361,55 @@ function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card>
+        <Card className="transition-shadow hover:shadow-lg dc-interactive">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Users</p>
-                <p className="text-3xl font-bold">{stats?.totalUsers ?? 0}</p>
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground truncate">Total Users</p>
+                <p className="text-2xl md:text-3xl font-bold truncate">{stats?.totalUsers ?? 0}</p>
               </div>
-              <Users className="h-10 w-10 text-muted-foreground/50" />
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="transition-shadow hover:shadow-lg dc-interactive">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Events</p>
-                <p className="text-3xl font-bold">{stats?.totalEvents ?? 0}</p>
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground truncate">Total Events</p>
+                <p className="text-2xl md:text-3xl font-bold truncate">{stats?.totalEvents ?? 0}</p>
               </div>
-              <Ticket className="h-10 w-10 text-primary/50" />
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Ticket className="h-6 w-6 text-primary" />
+              </div>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="transition-shadow hover:shadow-lg dc-interactive">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Orders</p>
-                <p className="text-3xl font-bold">{stats?.totalOrders ?? 0}</p>
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground truncate">Total Orders</p>
+                <p className="text-2xl md:text-3xl font-bold truncate">{stats?.totalOrders ?? 0}</p>
               </div>
-              <DollarSign className="h-10 w-10 text-muted-foreground/50" />
+              <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <DollarSign className="h-6 w-6 text-amber-600" />
+              </div>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="transition-shadow hover:shadow-lg dc-interactive">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Revenue</p>
-                <p className="text-3xl font-bold">₦{(stats?.totalRevenue ?? 0).toLocaleString()}</p>
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground truncate">Total Revenue</p>
+                <p className="text-2xl md:text-3xl font-bold truncate">₦{(stats?.totalRevenue ?? 0).toLocaleString()}</p>
               </div>
-              <Shield className="h-10 w-10 text-primary/50" />
+              <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
+                <Shield className="h-6 w-6 text-green-600" />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -863,23 +872,30 @@ function AdminDashboard() {
         <TabsContent value="tickets" className="mt-6">
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Total tickets", value: ticketStats?.totalTickets },
-              { label: "Valid", value: ticketStats?.validTickets },
-              { label: "Checked in", value: ticketStats?.usedTickets },
-              { label: "Revenue", value: ticketStats?.revenueFromTickets, currency: true },
+              { label: "Total tickets", value: ticketStats?.totalTickets, icon: Ticket, color: "text-primary", bg: "bg-primary/10" },
+              { label: "Valid", value: ticketStats?.validTickets, icon: CheckCircle, color: "text-green-600", bg: "bg-green-100" },
+              { label: "Checked in", value: ticketStats?.usedTickets, icon: TicketCheck, color: "text-amber-600", bg: "bg-amber-100" },
+              { label: "Revenue", value: ticketStats?.revenueFromTickets, currency: true, icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
             ].map((stat) => (
-              <Card key={stat.label}>
+              <Card key={stat.label} className="transition-shadow hover:shadow-lg dc-interactive">
                 <CardContent className="pt-6">
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-2xl font-bold">
-                    {ticketStatsError
-                      ? "Unavailable"
-                      : ticketStatsLoading
-                        ? "..."
-                        : stat.currency
-                          ? `₦${(stat.value ?? 0).toLocaleString()}`
-                          : (stat.value ?? 0).toLocaleString()}
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm text-muted-foreground truncate">{stat.label}</p>
+                      <p className="text-2xl font-bold {stat.color}">
+                        {ticketStatsError
+                          ? "Unavailable"
+                          : ticketStatsLoading
+                            ? "..."
+                            : stat.currency
+                              ? `₦${(stat.value ?? 0).toLocaleString()}`
+                              : (stat.value ?? 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center flex-shrink-0`}>
+                      <stat.icon className="h-5 w-5 {stat.color}" />
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             ))}

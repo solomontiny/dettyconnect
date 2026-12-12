@@ -1,20 +1,23 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Ticket, MapPin, Calendar, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatEventDateLine, formatEventPrice, type EventItem } from "@/lib/events";
 
 interface EventCardProps {
   event: EventItem;
-  className?: string;
+  className?: string | undefined;
   priority?: boolean;
-  imageUrl?: string;
+  imageUrl?: string | undefined;
+  variant?: "default" | "featured" | "compact";
 }
 
-export function EventCard({ event, className, priority = false, imageUrl }: EventCardProps) {
+export function EventCard({ event, className, priority = false, imageUrl, variant = "default" }: EventCardProps) {
   const priceLabel = formatEventPrice(event.ticket_types);
   const dateLabel = formatEventDateLine(event.starts_at, event.ends_at);
   const bannerUrl = imageUrl ?? event.banner_url;
   const locationLabel = [event.venue, event.city].filter(Boolean).join(", ");
+
+  const isFeatured = variant === "featured" || event.is_featured;
 
   return (
     <Link
@@ -22,10 +25,16 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
       params={{ slug: event.slug }}
       className={cn(
         "group flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
+        variant === "compact" ? "grid grid-cols-[minmax(0,1fr)_clamp(7rem,32%,10.5rem)] min-h-56" : "flex flex-col",
         className,
       )}
+      aria-label={`View ${event.name}`}
     >
-      <div className="relative aspect-[3/2] w-full overflow-hidden bg-secondary border border-border/70">
+      <div className={cn(
+        "relative overflow-hidden bg-secondary border border-border/70 transition-colors duration-300 group-hover:border-amber-700/40",
+        variant === "featured" ? "aspect-[3/4] w-full rounded-2xl" : "aspect-[3/2] w-full rounded-xl",
+        variant === "compact" ? "h-full min-h-56 aspect-auto rounded-xl" : "",
+      )}>
         {bannerUrl ? (
           <img
             src={bannerUrl}
@@ -45,37 +54,63 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
           </div>
         )}
 
-        {event.is_featured && (
-          <span className="absolute left-3 top-3 inline-flex items-center bg-background/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-xs">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" aria-hidden="true" />
+
+        {isFeatured && (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 bg-amber-700/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-xs rounded shadow-sm">
+            <Star className="h-3 w-3" aria-hidden="true" />
             Featured
           </span>
         )}
-      </div>
 
-      <div className="flex flex-1 flex-col pt-3.5">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="truncate font-medium text-foreground/80">{dateLabel}</span>
-          <span className="shrink-0 uppercase tracking-[0.1em] text-[10px] font-semibold text-muted-foreground">
+        {event.category && variant !== "compact" && (
+          <span className="absolute left-3 bottom-3 inline-flex items-center bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-xs rounded shadow-sm">
             {event.category}
           </span>
-        </div>
-
-        <h3 className="mt-1.5 line-clamp-2 font-display text-[1.35rem] leading-[1.12] text-foreground transition-colors duration-200 group-hover:text-gold">
-          {event.name}
-        </h3>
-
-        {locationLabel && (
-          <p className="mt-1 truncate text-sm text-muted-foreground">{locationLabel}</p>
         )}
 
-        <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-2.5 text-sm">
-          <span className="font-semibold text-foreground">{priceLabel}</span>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
-            Tickets
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </span>
-        </div>
+        {variant === "compact" && (
+          <div className="absolute inset-0 flex items-end p-4 text-white">
+            <div className="w-full">
+              <h3 className="font-display text-lg font-bold leading-tight md:text-xl">{event.name}</h3>
+              <p className="mt-1 text-sm text-white/85">{locationLabel}</p>
+            </div>
+          </div>
+        )}
       </div>
+
+      {variant !== "compact" && (
+        <div className="flex flex-1 flex-col pt-3.5 pb-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground mb-2">
+            <span className="flex items-center gap-1 truncate font-medium text-foreground/80">
+              <Calendar className="h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
+              {dateLabel}
+            </span>
+            <span className="shrink-0 uppercase tracking-[0.1em] text-[10px] font-semibold text-muted-foreground">
+              {event.category}
+            </span>
+          </div>
+
+          <h3 className="mt-1.5 line-clamp-2 font-display text-[1.35rem] leading-[1.12] text-foreground transition-colors duration-200 group-hover:text-amber-800">
+            {event.name}
+          </h3>
+
+          {locationLabel && (
+            <p className="mt-1 flex items-center gap-1 truncate text-sm text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+              <span className="line-clamp-1">{locationLabel}</span>
+            </p>
+          )}
+
+          <div className="mt-auto flex items-center justify-between border-t border-border/70 pt-2.5 text-sm">
+            <span className="font-semibold text-foreground">{priceLabel}</span>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
+              Tickets
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </span>
+          </div>
+        </div>
+      )}
     </Link>
   );
 }
@@ -83,7 +118,7 @@ export function EventCard({ event, className, priority = false, imageUrl }: Even
 export function EventCardSkeleton() {
   return (
     <div className="flex flex-col" aria-hidden="true">
-      <div className="aspect-[3/2] w-full animate-pulse bg-secondary" />
+      <div className="aspect-[3/2] w-full animate-pulse bg-secondary rounded-xl" />
       <div className="space-y-2.5 pt-3.5">
         <div className="flex items-center justify-between">
           <div className="h-3 w-28 animate-pulse rounded-xs bg-secondary" />
@@ -98,4 +133,12 @@ export function EventCardSkeleton() {
       </div>
     </div>
   );
+}
+
+export function EventCardFeatured({ event, className, priority = false, imageUrl }: EventCardProps) {
+  return <EventCard event={event} className={className} priority={priority} {...(imageUrl ? { imageUrl } : {})} variant="featured" />;
+}
+
+export function EventCardCompact({ event, className, priority = false, imageUrl }: EventCardProps) {
+  return <EventCard event={event} className={className} priority={priority} {...(imageUrl ? { imageUrl } : {})} variant="compact" />;
 }

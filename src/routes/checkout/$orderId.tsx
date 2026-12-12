@@ -167,7 +167,11 @@ function CheckoutPage() {
   if (isLoading) {
     return (
       <div className="dc-container py-16 text-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+        <div className="mb-4 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center animate-pulse">
+            <Loader2 className="h-6 w-6 text-primary" />
+          </div>
+        </div>
         <p className="text-muted-foreground">Loading order details...</p>
       </div>
     );
@@ -176,9 +180,13 @@ function CheckoutPage() {
   if (error || !order) {
     return (
       <div className="dc-container py-16 text-center">
-        <AlertCircle className="h-16 w-16 text-destructive/50 mx-auto mb-4" />
-        <h1 className="text-2xl font-bold mb-2">Order Not Found</h1>
-        <p className="text-muted-foreground mb-6">
+        <div className="mb-4 flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertCircle className="h-8 w-8 text-destructive/50" />
+          </div>
+        </div>
+        <h1 className="font-display text-2xl font-bold mb-2">Order Not Found</h1>
+        <p className="text-muted-foreground mb-6 max-w-md mx-auto">
           The order you're looking for doesn't exist or you don't have access to it.
         </p>
         <Link to="/account">
@@ -200,7 +208,7 @@ function CheckoutPage() {
       <div className="mb-8">
         <Link
           to="/account"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4 dc-interactive"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Account
@@ -211,14 +219,14 @@ function CheckoutPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
+          <Card className="shadow-sm border-border/80">
+            <CardHeader className="pb-4">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                <div>
-                  <Badge variant="secondary" className="mb-2 w-fit">
+                <div className="min-w-0">
+                  <Badge variant="secondary" className="mb-2 w-fit text-xs">
                     {event.category || "Event"}
                   </Badge>
-                  <CardTitle className="text-lg md:text-xl">{event.name}</CardTitle>
+                  <CardTitle className="font-display text-lg md:text-xl truncate">{event.name}</CardTitle>
                 </div>
                 {event.banner_url && (
                   <img
@@ -230,8 +238,10 @@ function CheckoutPage() {
               </div>
             </CardHeader>
             <CardContent className="pt-0 space-y-4">
-              <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg">
-                <Calendar className="h-5 w-5 text-primary flex-shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg dc-interactive">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Calendar className="h-5 w-5 text-primary" />
+                </div>
                 <div>
                   <p className="font-medium">
                     {format(new Date(event.starts_at), "EEEE, MMMM d, yyyy")}
@@ -242,31 +252,35 @@ function CheckoutPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg">
-                <MapPin className="h-5 w-5 text-primary flex-shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg dc-interactive">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <MapPin className="h-5 w-5 text-primary" />
+                </div>
                 <div>
                   <p className="font-medium">{event.venue}</p>
                   <p className="text-sm text-muted-foreground">{event.city}</p>
                 </div>
               </div>
 
-              <Separator />
+              <Separator className="my-2" />
 
-              <h3 className="font-semibold">Tickets</h3>
-              <div className="space-y-3">
+              <h3 className="font-semibold text-sm uppercase tracking-[0.1em] text-muted-foreground">Tickets</h3>
+              <div className="space-y-2">
                 {items.map((item, index) => (
                   <div
                     key={index}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 bg-muted/30 rounded-lg"
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-muted/30 rounded-lg"
                   >
                     <div className="flex items-center gap-3">
-                      <Ticket className="h-5 w-5 text-primary flex-shrink-0" />
+                      <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Ticket className="h-5 w-5 text-primary" />
+                      </div>
                       <div>
                         <p className="font-medium">{item.ticket_types.name}</p>
                         <p className="text-sm text-muted-foreground">× {item.quantity}</p>
                       </div>
                     </div>
-                    <span className="font-medium text-sm sm:text-base">
+                    <span className="font-medium text-base">
                       ₦{(item.unit_price_ngn * item.quantity).toLocaleString()}
                     </span>
                   </div>
@@ -275,36 +289,45 @@ function CheckoutPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Payment Method</CardTitle>
+          <Card className="shadow-sm border-border/80">
+            <CardHeader className="pb-4">
+              <CardTitle className="font-semibold text-lg flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <CreditCard className="h-4 w-4 text-primary" />
+                </div>
+                Payment Method
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               <Button
                 onClick={initializePaystack}
                 disabled={isProcessing || isPaid || paymentInitialized}
-                className="w-full gap-2"
+                className="w-full gap-3"
                 size="lg"
               >
-                <CreditCard className="h-5 w-5" />
-                {isProcessing ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    Initializing Paystack...
-                  </>
-                ) : isPaid ? (
-                  <>
-                    <CheckCircle className="h-5 w-5" />
-                    Already Paid
-                  </>
-                ) : paymentInitialized ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    Redirecting to Paystack...
-                  </>
-                ) : (
-                  `Pay ₦${order.amount_ngn.toLocaleString()} with Paystack`
-                )}
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <CreditCard className="h-5 w-5 text-primary" />
+                </div>
+                <span className="text-base font-medium flex-1 text-left">
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                      Initializing Paystack...
+                    </>
+                  ) : isPaid ? (
+                    <>
+                      <CheckCircle className="h-5 w-5 mr-2" />
+                      Already Paid
+                    </>
+                  ) : paymentInitialized ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                      Redirecting to Paystack...
+                    </>
+                  ) : (
+                    `Pay ₦${order.amount_ngn.toLocaleString()} with Paystack`
+                  )}
+                </span>
               </Button>
 
               {isPaid && (
@@ -326,16 +349,22 @@ function CheckoutPage() {
               )}
 
               <div className="mt-6 space-y-3 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 flex-shrink-0" />
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Shield className="h-4 w-4 text-primary" />
+                  </div>
                   <span>Secure payment powered by Paystack</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 flex-shrink-0" />
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Clock className="h-4 w-4 text-primary" />
+                  </div>
                   <span>Payment session expires in 30 minutes</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Ticket className="h-4 w-4 flex-shrink-0" />
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Ticket className="h-4 w-4 text-primary" />
+                  </div>
                   <span>Tickets delivered instantly after payment</span>
                 </div>
               </div>
@@ -344,12 +373,17 @@ function CheckoutPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <Card className="self-start lg:sticky lg:top-24">
-            <CardHeader>
-              <CardTitle className="text-lg">Order Summary</CardTitle>
+          <Card className="self-start lg:sticky lg:top-24 shadow-xl border-border/80 bg-white/95 backdrop-blur-sm">
+            <CardHeader className="pb-4 border-b border-border/80">
+              <CardTitle className="font-semibold text-lg flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Ticket className="h-4 w-4 text-primary" />
+                </div>
+                Order Summary
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-0 space-y-4">
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {items.map((item, index) => (
                   <div key={index} className="flex justify-between text-sm">
                     <span className="text-muted-foreground truncate pr-2">
@@ -361,7 +395,7 @@ function CheckoutPage() {
                   </div>
                 ))}
               </div>
-              <Separator />
+              <Separator className="my-2" />
               <div className="flex justify-between font-semibold text-lg">
                 <span>Total</span>
                 <span className="text-primary">₦{order.amount_ngn.toLocaleString()}</span>

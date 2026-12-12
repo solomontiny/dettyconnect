@@ -27,6 +27,7 @@ import {
   type EventItem,
   type EventPriceFilter,
 } from "@/lib/events";
+import { EventCard, EventCardFeatured } from "@/components/event-card";
 
 type Event = EventItem;
 
@@ -64,6 +65,15 @@ function normalizeHomepageRow(row: Record<string, unknown>): Event {
   };
 }
 
+function orderHomepageEvents(events: Event[]) {
+  return [...events].sort((a, b) => {
+    const aFeatured = a.is_featured ? 0 : 1;
+    const bFeatured = b.is_featured ? 0 : 1;
+    if (aFeatured !== bFeatured) return aFeatured - bFeatured;
+    return new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime();
+  });
+}
+
 function getHomepageArtworkOrder(event: Event) {
   const details = `${event.slug} ${event.name} ${event.venue} ${event.city}`.toLowerCase();
   if (/dj[\s-]*thinez|\btinez\b/.test(details)) return 0;
@@ -85,10 +95,6 @@ function getHomepageArtwork(event: Event) {
     return "/images/event-detty-dec-fest.jpg";
   }
   return undefined;
-}
-
-function orderHomepageEvents(events: Event[]) {
-  return [...events].sort((a, b) => getHomepageArtworkOrder(a) - getHomepageArtworkOrder(b));
 }
 
 export const getUpcomingEvents = createServerFn({ method: "GET" })
@@ -113,13 +119,47 @@ export const getUpcomingEvents = createServerFn({ method: "GET" })
         WHERE e.status = 'published'
         AND e.starts_at >= NOW()
         GROUP BY e.id
-        ORDER BY e.starts_at ASC
+        ORDER BY e.is_featured DESC, e.starts_at ASC
         LIMIT 8
       `);
 
       return (result.rows as Array<Record<string, unknown>>).map(normalizeHomepageRow);
     } catch (error) {
       console.error("[getUpcomingEvents] Error:", error);
+      throw error;
+    }
+  });
+
+export const getFeaturedEvents = createServerFn({ method: "GET" })
+  .validator((_: void) => {})
+  .handler(async () => {
+    if (!db) return [];
+
+    try {
+      const result = await db.execute(sql`
+        SELECT
+          e.*,
+          json_agg(
+            json_build_object(
+              'id', tt.id,
+              'name', tt.name,
+              'price_ngn', tt.price_ngn,
+              'total_quantity', tt.total_quantity
+            )
+          ) FILTER (WHERE tt.id IS NOT NULL) AS ticket_types
+        FROM events e
+        LEFT JOIN ticket_types tt ON tt.event_id = e.id
+        WHERE e.status = 'published'
+        AND e.starts_at >= NOW()
+        AND e.is_featured = true
+        GROUP BY e.id
+        ORDER BY e.starts_at ASC
+        LIMIT 6
+      `);
+
+      return (result.rows as Array<Record<string, unknown>>).map(normalizeHomepageRow);
+    } catch (error) {
+      console.error("[getFeaturedEvents] Error:", error);
       throw error;
     }
   });
@@ -289,34 +329,12 @@ function AdvertisementSection() {
   );
 }
 
-const eventPosters = [
-  {
-    id: "hypekid",
-    title: "Hypekid",
-    location: "Lagos, Nigeria",
-    src: "/images/event-hypekid.jpg",
-  },
-  {
-    id: "trademark-cebu",
-    title: "Trademark Cebu",
-    location: "Cebu",
-    src: "/images/event-circus-december.jpg",
-  },
-  {
-    id: "dj-thinez",
-    title: "DJ Thinez",
-    location: "Lagos, Nigeria",
-    src: "/images/event-dj-thinez.jpg",
-  },
-  {
-    id: "detty-dec-fest",
-    title: "Detty Dec Fest",
-    location: "Lagos, Nigeria",
-    src: "/images/event-detty-dec-fest.jpg",
-  },
-];
-
 function EventPosterCarousel() {
+  const { data: featuredEvents, isLoading } = useQuery({
+    queryKey: ["homepage-featured-events"],
+    queryFn: () => getFeaturedEvents(),
+  });
+
   const carouselRef = useRef<HTMLDivElement>(null);
 
   const scrollCarousel = (direction: -1 | 1) => {
@@ -331,8 +349,37 @@ function EventPosterCarousel() {
     });
   };
 
+  if (isLoading) {
+    return (
+      <section className="bg-white py-12 md:py-16" aria-label="Event posters">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8">
+          <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+                On the calendar
+              </p>
+              <h2 className="font-display text-3xl font-bold text-black md:text-4xl">
+                Events to explore
+              </h2>
+            </div>
+          </div>
+          <div className="dc-carousel-track flex gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x pb-2" aria-hidden="true">
+            {[...Array(4)].map((_, i) => (
+              <div
+                key={i}
+                className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-secondary animate-pulse sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] 2xl:w-[calc((100%-3.75rem)/4)]"
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const eventsToShow = featuredEvents?.length ? featuredEvents : [];
+
   return (
-    <section className="bg-white py-12 md:py-16" aria-label="Event posters">
+    <section className="bg-white py-12 md:py-16" aria-label="Featured events">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
@@ -367,30 +414,29 @@ function EventPosterCarousel() {
             ref={carouselRef}
             className="dc-carousel-track flex gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x pb-2"
             aria-roledescription="carousel"
-            aria-label="Four supplied event posters"
+            aria-label="Featured event posters"
           >
-            {eventPosters.map((poster) => (
-              <article
-                key={poster.id}
+            {eventsToShow.length > 0 ? (
+              eventsToShow.map((event) => (
+                <EventCardFeatured key={event.id} event={event} priority />
+              ))
+            ) : (
+              <div
+                className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-amber-600/20 to-amber-800/20 transition-transform duration-300 hover:-translate-y-1 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] 2xl:w-[calc((100%-3.75rem)/4)]"
                 data-poster-card
-                data-poster-id={poster.id}
-                className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-[#111] transition-transform duration-300 hover:-translate-y-1 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] 2xl:w-[calc((100%-3.75rem)/4)]"
               >
-                <img
-                  src={poster.src}
-                  alt={`${poster.title} event poster`}
-                  className="absolute inset-0 h-full w-full object-contain"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Ticket className="h-16 w-16 text-amber-700/50" />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4 text-white md:p-5">
                   <h3 className="font-display text-xl font-bold leading-tight md:text-2xl">
-                    {poster.title}
+                    No featured events yet
                   </h3>
-                  <p className="mt-1 text-sm text-white/85">{poster.location}</p>
+                  <p className="mt-1 text-sm text-white/85">Check back soon</p>
                 </div>
-              </article>
-            ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -508,16 +554,9 @@ function DiscoverySection() {
           </div>
         ) : filteredEvents.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            {filteredEvents.map((event) => {
-              const imageUrl = getHomepageArtwork(event);
-              return (
-                <PopularEventCard
-                  key={event.id}
-                  event={event}
-                  {...(imageUrl ? { imageUrl } : {})}
-                />
-              );
-            })}
+            {filteredEvents.map((event) => (
+              <EventCard key={event.id} event={event} variant="compact" />
+            ))}
           </div>
         ) : upcomingEvents.length > 0 ? (
           <div className="border border-border bg-secondary/40 py-10 text-center">
@@ -623,68 +662,15 @@ function CTASection() {
             Join thousands of organizers using DETTYCONNECT to sell tickets, manage attendees, and
             grow their events.
           </p>
-          <Button asChild size="lg" variant="secondary" className="gap-2 text-lg px-8 py-4">
-            <Link to="/organizer/apply">
-              <Users className="h-5 w-5" />
-              Become an Organizer
-            </Link>
-          </Button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PopularEventCard({ event, imageUrl }: { event: Event; imageUrl?: string }) {
-  const location = [event.venue, event.city].filter(Boolean).join(", ");
-  const bannerUrl = imageUrl ?? event.banner_url;
-
-  return (
-    <Link
-      to="/events/$slug"
-      params={{ slug: event.slug }}
-      className="group grid min-w-0 grid-cols-[minmax(0,1fr)_clamp(7rem,32%,10.5rem)] overflow-hidden border border-border/80 bg-white shadow-[0_8px_28px_rgba(0,0,0,0.07)] transition-[border-color,box-shadow,transform] duration-300 hover:border-amber-700/40 hover:shadow-[0_14px_34px_rgba(0,0,0,0.11)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <div className="flex min-h-52 min-w-0 flex-col p-4 sm:min-h-56 sm:p-5 md:min-h-64 md:p-6">
-        {event.category && (
-          <span className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800">
-            {event.category}
-          </span>
-        )}
-        <h3 className="line-clamp-3 font-display text-xl font-bold leading-tight text-foreground transition-colors group-hover:text-amber-800 md:text-2xl">
-          {event.name}
-        </h3>
-        <div className="mt-auto space-y-2 pt-4 text-xs text-muted-foreground sm:text-sm">
-          <p className="flex items-start gap-2">
-            <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <span>{formatEventDateLine(event.starts_at, event.ends_at)}</span>
-          </p>
-          {location && (
-            <p className="flex items-start gap-2">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-              <span className="line-clamp-2">{location}</span>
-            </p>
-          )}
-        </div>
-        <p className="mt-4 text-sm font-bold text-amber-700 md:text-base">
-          {formatEventPrice(event.ticket_types)}
-        </p>
-      </div>
-      <div className="h-full min-h-52 overflow-hidden bg-secondary sm:min-h-56 md:min-h-64">
-        {bannerUrl ? (
-          <img
-            src={bannerUrl}
-            alt={event.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-end bg-foreground p-3 text-background">
-            <span className="line-clamp-3 text-sm font-bold">{event.name}</span>
-          </div>
-        )}
-      </div>
-    </Link>
+      <Button asChild size="lg" variant="secondary" className="gap-2 text-lg px-8 py-4">
+        <Link to="/organizer/apply">
+          <Users className="h-5 w-5" />
+          Become an Organizer
+        </Link>
+      </Button>
+    </div>
+  </div>
+</section>
   );
 }
 
