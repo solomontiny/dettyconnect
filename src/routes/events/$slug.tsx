@@ -260,7 +260,9 @@ function TicketSelector({
                 >
                   <Minus className="h-4 w-4" />
                 </Button>
-                <span className="w-10 text-center text-sm font-semibold bg-secondary/50 px-2 py-1 rounded">{selectedQty}</span>
+                <span className="w-10 text-center text-sm font-semibold bg-secondary/50 px-2 py-1 rounded">
+                  {selectedQty}
+                </span>
                 <Button
                   type="button"
                   variant="outline"
@@ -331,6 +333,7 @@ function TicketSelector({
 }
 
 function EventDetailPage() {
+  const [bannerFailed, setBannerFailed] = useState(false);
   const params = useParams({ from: "/events/$slug", strict: true });
   const { slug } = params;
 
@@ -391,8 +394,16 @@ function EventDetailPage() {
   const statusConfig = isUpcoming
     ? { variant: "default" as const, className: "bg-primary/10 text-primary border-primary/20" }
     : isOngoing
-    ? { variant: "default" as const, className: "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800" }
-    : { variant: "outline" as const, className: "bg-gray-100 text-muted-foreground border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700" };
+      ? {
+          variant: "default" as const,
+          className:
+            "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+        }
+      : {
+          variant: "outline" as const,
+          className:
+            "bg-gray-100 text-muted-foreground border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700",
+        };
 
   return (
     <div className="min-h-screen bg-background">
@@ -408,11 +419,12 @@ function EventDetailPage() {
 
       <div className="dc-container">
         <div className="relative aspect-[16/9] max-h-[520px] w-full overflow-hidden rounded-2xl bg-secondary">
-          {event.banner_url ? (
+          {event.banner_url && !bannerFailed ? (
             <img
               src={event.banner_url}
               alt={event.name}
               className="w-full h-full object-cover"
+              onError={() => setBannerFailed(true)}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">

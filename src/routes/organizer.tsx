@@ -350,9 +350,7 @@ function StatCard({ label, value, icon, currency = false, accent = "primary" }: 
               {currency ? `₦${value.toLocaleString()}` : value.toLocaleString()}
             </p>
           </div>
-          <div className={`flex-shrink-0 p-3 rounded-xl ${accentColors[accent]}`}>
-            {icon}
-          </div>
+          <div className={`flex-shrink-0 p-3 rounded-xl ${accentColors[accent]}`}>{icon}</div>
         </div>
       </CardContent>
     </Card>
@@ -692,13 +690,17 @@ function OrganizerDashboard() {
           <StatCard
             label="Total Events"
             value={stats?.totalEvents ?? 0}
-            icon={<FileText className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />}
+            icon={
+              <FileText className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
+            }
             accent="primary"
           />
           <StatCard
             label="Published"
             value={stats?.publishedEvents ?? 0}
-            icon={<Eye className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />}
+            icon={
+              <Eye className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50 flex-shrink-0" />
+            }
             accent="success"
           />
           <StatCard
@@ -849,10 +851,30 @@ function OrganizerDashboard() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                     {[
-                      { label: "Total Events", value: stats?.totalEvents ?? 0, icon: FileText, color: "text-primary" },
-                      { label: "Published", value: stats?.publishedEvents ?? 0, icon: Eye, color: "text-green-600" },
-                      { label: "Tickets Sold", value: stats?.totalTickets ?? 0, icon: Ticket, color: "text-amber-600" },
-                      { label: "Revenue", value: `₦${(stats?.totalRevenue ?? 0).toLocaleString()}`, icon: DollarSign, color: "text-primary" },
+                      {
+                        label: "Total Events",
+                        value: stats?.totalEvents ?? 0,
+                        icon: FileText,
+                        color: "text-primary",
+                      },
+                      {
+                        label: "Published",
+                        value: stats?.publishedEvents ?? 0,
+                        icon: Eye,
+                        color: "text-green-600",
+                      },
+                      {
+                        label: "Tickets Sold",
+                        value: stats?.totalTickets ?? 0,
+                        icon: Ticket,
+                        color: "text-amber-600",
+                      },
+                      {
+                        label: "Revenue",
+                        value: `₦${(stats?.totalRevenue ?? 0).toLocaleString()}`,
+                        icon: DollarSign,
+                        color: "text-primary",
+                      },
                     ].map((stat) => (
                       <Card key={stat.label} className="transition-shadow hover:shadow-lg">
                         <CardContent className="pt-6">
@@ -896,7 +918,8 @@ function OrganizerDashboard() {
                         <TrendingUp className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
                         <p className="font-medium mb-2">Detailed analytics coming soon</p>
                         <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                          Track ticket sales over time, revenue trends, attendee demographics, and more.
+                          Track ticket sales over time, revenue trends, attendee demographics, and
+                          more.
                         </p>
                       </div>
                     </CardContent>
@@ -1230,94 +1253,103 @@ function TicketManagement({
   );
 }
 
-  // Event Card Component
-  function EventCard({
-    event,
-    config,
-    onEdit,
-    onDelete,
-  }: {
-    event: OrganizerEvent;
-    config: { variant: "default" | "secondary" | "destructive" | "outline"; label: string };
-    onEdit: (event: OrganizerEvent) => void;
-    onDelete: (id: string) => void;
-  }) {
-    return (
-      <Card className="transition-all duration-300 hover:shadow-xl border-border/80 bg-white group">
-        <CardContent className="pt-4 pb-4 pr-4 pl-4 sm:pt-6 sm:pb-6 sm:pr-6 sm:pl-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="relative w-14 h-14 sm:w-16 sm:h-16 bg-muted rounded-xl overflow-hidden flex-shrink-0 group-hover:scale-[1.02] transition-transform duration-300">
-                {event.banner_url ? (
-                  <img
-                    src={event.banner_url}
-                    alt={event.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
-                    <FileText className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground/50" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-lg sm:text-xl font-bold truncate sm:truncate sm:max-w-[320px] text-foreground">
-                    {event.name}
-                  </h3>
-                  <Badge
-                    variant={config.variant}
-                    className="whitespace-nowrap shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] px-2 py-0.5"
-                  >
-                    {config.label}
-                  </Badge>
+// Event Card Component
+function EventCard({
+  event,
+  config,
+  onEdit,
+  onDelete,
+}: {
+  event: OrganizerEvent;
+  config: { variant: "default" | "secondary" | "destructive" | "outline"; label: string };
+  onEdit: (event: OrganizerEvent) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <Card className="transition-all duration-300 hover:shadow-xl border-border/80 bg-white group">
+      <CardContent className="pt-4 pb-4 pr-4 pl-4 sm:pt-6 sm:pb-6 sm:pr-6 sm:pl-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="relative w-14 h-14 sm:w-16 sm:h-16 bg-muted rounded-xl overflow-hidden flex-shrink-0 group-hover:scale-[1.02] transition-transform duration-300">
+              {event.banner_url ? (
+                <img
+                  src={event.banner_url}
+                  alt={event.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                  onError={(error) => {
+                    error.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                  <FileText className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground/50" />
                 </div>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground truncate">
-                  <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
-                  <span>{format(new Date(event.starts_at), "EEE, MMM d, yyyy h:mm a")}</span>
-                </p>
-                <p className="flex items-center gap-1.5 text-sm text-muted-foreground truncate">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
-                  <span>{event.venue}, {event.city}</span>
-                </p>
-              </div>
+              )}
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-sm text-muted-foreground w-full sm:w-auto">
-              <div className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 bg-muted/50 rounded-lg">
-                <Ticket className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
-                <span className="whitespace-nowrap font-medium text-foreground">{event._count.tickets} tickets</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 bg-muted/50 rounded-lg">
-                <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
-                <span className="whitespace-nowrap font-medium text-foreground">₦{event.revenue.toLocaleString()}</span>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap sm:justify-end w-full sm:w-auto">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1.5 whitespace-nowrap hover:bg-primary/10 hover:text-primary transition-colors"
-                  onClick={() => onEdit(event)}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-display text-lg sm:text-xl font-bold truncate sm:truncate sm:max-w-[320px] text-foreground">
+                  {event.name}
+                </h3>
+                <Badge
+                  variant={config.variant}
+                  className="whitespace-nowrap shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] px-2 py-0.5"
                 >
-                  <Edit className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Edit</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1.5 whitespace-nowrap text-destructive hover:bg-destructive/10 transition-colors"
-                  onClick={() => onDelete(event.id)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Delete</span>
-                </Button>
+                  {config.label}
+                </Badge>
               </div>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground truncate">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>{format(new Date(event.starts_at), "EEE, MMM d, yyyy h:mm a")}</span>
+              </p>
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground truncate">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>
+                  {event.venue}, {event.city}
+                </span>
+              </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
-    );
-  }
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-sm text-muted-foreground w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 bg-muted/50 rounded-lg">
+              <Ticket className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
+              <span className="whitespace-nowrap font-medium text-foreground">
+                {event._count.tickets} tickets
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 bg-muted/50 rounded-lg">
+              <DollarSign className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
+              <span className="whitespace-nowrap font-medium text-foreground">
+                ₦{event.revenue.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap sm:justify-end w-full sm:w-auto">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 whitespace-nowrap hover:bg-primary/10 hover:text-primary transition-colors"
+                onClick={() => onEdit(event)}
+              >
+                <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Edit</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 whitespace-nowrap text-destructive hover:bg-destructive/10 transition-colors"
+                onClick={() => onDelete(event.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Delete</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 // Empty State Component
 function EmptyState({

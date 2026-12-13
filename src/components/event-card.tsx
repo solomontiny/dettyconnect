@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowUpRight, Ticket, MapPin, Calendar, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatEventDateLine, formatEventPrice, type EventItem } from "@/lib/events";
@@ -11,7 +12,14 @@ interface EventCardProps {
   variant?: "default" | "featured" | "compact";
 }
 
-export function EventCard({ event, className, priority = false, imageUrl, variant = "default" }: EventCardProps) {
+export function EventCard({
+  event,
+  className,
+  priority = false,
+  imageUrl,
+  variant = "default",
+}: EventCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
   const priceLabel = formatEventPrice(event.ticket_types);
   const dateLabel = formatEventDateLine(event.starts_at, event.ends_at);
   const bannerUrl = imageUrl ?? event.banner_url;
@@ -25,22 +33,29 @@ export function EventCard({ event, className, priority = false, imageUrl, varian
       params={{ slug: event.slug }}
       className={cn(
         "group flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
-        variant === "compact" ? "grid grid-cols-[minmax(0,1fr)_clamp(7rem,32%,10.5rem)] min-h-56" : "flex flex-col",
+        variant === "compact"
+          ? "grid grid-cols-[minmax(0,1fr)_clamp(7rem,32%,10.5rem)] min-h-56"
+          : "flex flex-col",
         className,
       )}
       aria-label={`View ${event.name}`}
     >
-      <div className={cn(
-        "relative overflow-hidden bg-secondary border border-border/70 transition-colors duration-300 group-hover:border-amber-700/40",
-        variant === "featured" ? "aspect-[3/4] w-full rounded-2xl" : "aspect-[3/2] w-full rounded-xl",
-        variant === "compact" ? "h-full min-h-56 aspect-auto rounded-xl" : "",
-      )}>
-        {bannerUrl ? (
+      <div
+        className={cn(
+          "relative overflow-hidden bg-secondary border border-border/70 transition-colors duration-300 group-hover:border-amber-700/40",
+          variant === "featured"
+            ? "aspect-[3/4] w-full rounded-2xl"
+            : "aspect-[3/2] w-full rounded-xl",
+          variant === "compact" ? "h-full min-h-56 aspect-auto rounded-xl" : "",
+        )}
+      >
+        {bannerUrl && !imageFailed ? (
           <img
             src={bannerUrl}
             alt={event.name}
             loading={priority ? "eager" : "lazy"}
             className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+            onError={() => setImageFailed(true)}
           />
         ) : (
           <div className="flex h-full w-full flex-col justify-between bg-foreground p-5 text-background transition-colors duration-300 group-hover:bg-foreground/95">
@@ -54,7 +69,10 @@ export function EventCard({ event, className, priority = false, imageUrl, varian
           </div>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" aria-hidden="true" />
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          aria-hidden="true"
+        />
 
         {isFeatured && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 bg-amber-700/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-xs rounded shadow-sm">
@@ -72,7 +90,9 @@ export function EventCard({ event, className, priority = false, imageUrl, varian
         {variant === "compact" && (
           <div className="absolute inset-0 flex items-end p-4 text-white">
             <div className="w-full">
-              <h3 className="font-display text-lg font-bold leading-tight md:text-xl">{event.name}</h3>
+              <h3 className="font-display text-lg font-bold leading-tight md:text-xl">
+                {event.name}
+              </h3>
               <p className="mt-1 text-sm text-white/85">{locationLabel}</p>
             </div>
           </div>
@@ -135,10 +155,31 @@ export function EventCardSkeleton() {
   );
 }
 
-export function EventCardFeatured({ event, className, priority = false, imageUrl }: EventCardProps) {
-  return <EventCard event={event} className={className} priority={priority} {...(imageUrl ? { imageUrl } : {})} variant="featured" />;
+export function EventCardFeatured({
+  event,
+  className,
+  priority = false,
+  imageUrl,
+}: EventCardProps) {
+  return (
+    <EventCard
+      event={event}
+      className={className}
+      priority={priority}
+      {...(imageUrl ? { imageUrl } : {})}
+      variant="featured"
+    />
+  );
 }
 
 export function EventCardCompact({ event, className, priority = false, imageUrl }: EventCardProps) {
-  return <EventCard event={event} className={className} priority={priority} {...(imageUrl ? { imageUrl } : {})} variant="compact" />;
+  return (
+    <EventCard
+      event={event}
+      className={className}
+      priority={priority}
+      {...(imageUrl ? { imageUrl } : {})}
+      variant="compact"
+    />
+  );
 }

@@ -405,7 +405,9 @@ function AdminDashboard() {
             <div className="flex items-center justify-between">
               <div className="min-w-0">
                 <p className="text-sm text-muted-foreground truncate">Total Revenue</p>
-                <p className="text-2xl md:text-3xl font-bold truncate">₦{(stats?.totalRevenue ?? 0).toLocaleString()}</p>
+                <p className="text-2xl md:text-3xl font-bold truncate">
+                  ₦{(stats?.totalRevenue ?? 0).toLocaleString()}
+                </p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
                 <Shield className="h-6 w-6 text-green-600" />
@@ -872,10 +874,35 @@ function AdminDashboard() {
         <TabsContent value="tickets" className="mt-6">
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Total tickets", value: ticketStats?.totalTickets, icon: Ticket, color: "text-primary", bg: "bg-primary/10" },
-              { label: "Valid", value: ticketStats?.validTickets, icon: CheckCircle, color: "text-green-600", bg: "bg-green-100" },
-              { label: "Checked in", value: ticketStats?.usedTickets, icon: TicketCheck, color: "text-amber-600", bg: "bg-amber-100" },
-              { label: "Revenue", value: ticketStats?.revenueFromTickets, currency: true, icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
+              {
+                label: "Total tickets",
+                value: ticketStats?.totalTickets,
+                icon: Ticket,
+                color: "text-primary",
+                bg: "bg-primary/10",
+              },
+              {
+                label: "Valid",
+                value: ticketStats?.validTickets,
+                icon: CheckCircle,
+                color: "text-green-600",
+                bg: "bg-green-100",
+              },
+              {
+                label: "Checked in",
+                value: ticketStats?.usedTickets,
+                icon: TicketCheck,
+                color: "text-amber-600",
+                bg: "bg-amber-100",
+              },
+              {
+                label: "Revenue",
+                value: ticketStats?.revenueFromTickets,
+                currency: true,
+                icon: DollarSign,
+                color: "text-primary",
+                bg: "bg-primary/10",
+              },
             ].map((stat) => (
               <Card key={stat.label} className="transition-shadow hover:shadow-lg dc-interactive">
                 <CardContent className="pt-6">
@@ -892,7 +919,9 @@ function AdminDashboard() {
                               : (stat.value ?? 0).toLocaleString()}
                       </p>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center flex-shrink-0`}>
+                    <div
+                      className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center flex-shrink-0`}
+                    >
                       <stat.icon className="h-5 w-5 {stat.color}" />
                     </div>
                   </div>

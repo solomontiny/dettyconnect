@@ -6,6 +6,7 @@ import { neon } from "@neondatabase/serverless";
 import * as schema from "../../drizzle/schema";
 import "dotenv/config";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
+import { requiresEmailVerification } from "./auth-policy";
 
 declare global {
   var __env__: Record<string, string | undefined> | undefined;
@@ -101,7 +102,11 @@ export const getAuth = async (request?: Request) => {
       database: adapter,
       emailAndPassword: {
         enabled: true,
-        requireEmailVerification: getEnv("NODE_ENV") === "production",
+        requireEmailVerification: requiresEmailVerification({
+          NODE_ENV: getEnv("NODE_ENV"),
+          BETTER_AUTH_URL: getEnv("BETTER_AUTH_URL"),
+          ALLOW_UNVERIFIED_WORKERS_DEV_TESTING: getEnv("ALLOW_UNVERIFIED_WORKERS_DEV_TESTING"),
+        }),
         sendResetPassword: async ({ user, url }) => {
           const sent = await sendPasswordResetEmail(user.email, url, user.name);
           if (!sent) throw new Error("Password reset email could not be sent");

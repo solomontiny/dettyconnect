@@ -226,13 +226,18 @@ function CheckoutPage() {
                   <Badge variant="secondary" className="mb-2 w-fit text-xs">
                     {event.category || "Event"}
                   </Badge>
-                  <CardTitle className="font-display text-lg md:text-xl truncate">{event.name}</CardTitle>
+                  <CardTitle className="font-display text-lg md:text-xl truncate">
+                    {event.name}
+                  </CardTitle>
                 </div>
                 {event.banner_url && (
                   <img
                     src={event.banner_url}
                     alt={event.name}
                     className="w-20 h-20 md:w-24 md:h-24 object-cover rounded-lg flex-shrink-0"
+                    onError={(error) => {
+                      error.currentTarget.style.display = "none";
+                    }}
                   />
                 )}
               </div>
@@ -264,7 +269,9 @@ function CheckoutPage() {
 
               <Separator className="my-2" />
 
-              <h3 className="font-semibold text-sm uppercase tracking-[0.1em] text-muted-foreground">Tickets</h3>
+              <h3 className="font-semibold text-sm uppercase tracking-[0.1em] text-muted-foreground">
+                Tickets
+              </h3>
               <div className="space-y-2">
                 {items.map((item, index) => (
                   <div

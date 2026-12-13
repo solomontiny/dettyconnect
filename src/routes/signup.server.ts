@@ -3,6 +3,15 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { sql } from "@/lib/db-http";
 import { hashPassword } from "better-auth/crypto";
+import { requiresEmailVerification } from "@/lib/auth-policy";
+
+declare global {
+  var __env__: Record<string, string | undefined> | undefined;
+}
+
+function getEnv(key: string): string | undefined {
+  return globalThis.__env__?.[key] ?? process.env[key];
+}
 
 export const signUp = createServerFn({ method: "POST" })
   .validator(
@@ -13,7 +22,9 @@ export const signUp = createServerFn({ method: "POST" })
     const email = data.email.trim().toLowerCase();
     const passwordHash = await hashPassword(data.password);
     const sessionToken = crypto.randomUUID();
-    const sessionExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    // This legacy registration function requires a session row. The user must log in
+    // through Better Auth to receive a real session, so expire this unused row now.
+    const sessionExpiresAt = new Date(Date.now() - 1000);
     const verificationToken = crypto.randomUUID();
     const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
@@ -44,18 +55,31 @@ export const signUp = createServerFn({ method: "POST" })
     const row = rows[0];
     if (!row) throw new Error("Registration failed");
 
-    try {
-      const { getAuth } = await import("@/lib/auth");
-      const auth = await getAuth(request);
-      await auth.api.sendVerificationEmail({
-        body: {
-          email,
-          callbackURL: `${new URL(request.url).origin}/verify-email`,
-        },
-        headers: request.headers,
-      });
-    } catch (error) {
-      console.error("[signup] Failed to send verification email:", error);
+    const emailVerificationRequired = requiresEmailVerification(
+      {
+        NODE_ENV: getEnv("NODE_ENV"),
+        BETTER_AUTH_URL: getEnv("BETTER_AUTH_URL"),
+        ALLOW_UNVERIFIED_WORKERS_DEV_TESTING: getEnv("ALLOW_UNVERIFIED_WORKERS_DEV_TESTING"),
+      },
+      new URL(request.url).origin,
+    );
+    let verificationEmailSent = false;
+
+    if (emailVerificationRequired) {
+      try {
+        const { getAuth } = await import("@/lib/auth");
+        const auth = await getAuth(request);
+        await auth.api.sendVerificationEmail({
+          body: {
+            email,
+            callbackURL: `${new URL(request.url).origin}/verify-email`,
+          },
+          headers: request.headers,
+        });
+        verificationEmailSent = true;
+      } catch (error) {
+        console.error("[signup] Verification email could not be sent:", error);
+      }
     }
 
     return {
@@ -65,10 +89,7 @@ export const signUp = createServerFn({ method: "POST" })
         email,
         emailVerified: false,
       },
-      session: {
-        token: row["session_token"] as string,
-        expiresAt: sessionExpiresAt.toISOString(),
-      },
-      verificationToken: row["verification_token"] as string,
+      emailVerificationRequired,
+      verificationEmailSent,
     };
   });

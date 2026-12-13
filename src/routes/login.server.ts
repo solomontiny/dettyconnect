@@ -24,6 +24,5 @@ export const signIn = createServerFn({ method: "POST" })
             emailVerified: result.user.emailVerified,
           }
         : null,
-      token: result.token ?? null,
     };
   });

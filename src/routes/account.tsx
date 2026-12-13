@@ -336,14 +336,20 @@ function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
       <Card className="overflow-hidden transition-all hover:shadow-lg border-border/80 dc-interactive">
         <div className="relative h-40 bg-muted overflow-hidden">
           {event.banner_url ? (
-            <img src={event.banner_url} alt={event.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <img
+              src={event.banner_url}
+              alt={event.name}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-accent/20">
               <Ticket className="h-10 w-10 text-muted-foreground" />
             </div>
           )}
           <div className="absolute top-2 left-2">
-            <Badge className="bg-primary/90 text-primary-foreground text-xs">{event.category}</Badge>
+            <Badge className="bg-primary/90 text-primary-foreground text-xs">
+              {event.category}
+            </Badge>
           </div>
           {isUpcoming && (
             <div className="absolute top-2 right-2">
@@ -359,7 +365,9 @@ function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
               <p className="font-semibold line-clamp-1 truncate">{event.name}</p>
               <p className="text-sm text-muted-foreground">{ticketType.name}</p>
             </div>
-            <Badge variant={statusConfig.variant} className="shrink-0">{statusConfig.label}</Badge>
+            <Badge variant={statusConfig.variant} className="shrink-0">
+              {statusConfig.label}
+            </Badge>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
             <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
@@ -367,7 +375,9 @@ function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
             <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-            <span className="truncate">{event.venue}, {event.city}</span>
+            <span className="truncate">
+              {event.venue}, {event.city}
+            </span>
           </div>
           <div className="mt-3 pt-3 border-t flex items-center justify-between">
             <span className="font-medium text-primary">
@@ -409,15 +419,22 @@ function OrderCard({ order }: { order: OrderWithItems }) {
             <div className="min-w-0">
               <p className="font-semibold truncate">{event.name}</p>
               <p className="text-sm text-muted-foreground truncate">
-                {format(new Date(event.starts_at), "EEE, MMM d, yyyy")} • {event.venue}, {event.city}
+                {format(new Date(event.starts_at), "EEE, MMM d, yyyy")} • {event.venue},{" "}
+                {event.city}
               </p>
             </div>
           </div>
           <div className="flex flex-col md:items-end gap-2 text-right md:text-right">
-            <Badge variant={config.variant} className="w-fit mx-auto md:mx-0">{config.label}</Badge>
-            <p className="font-semibold text-lg text-primary">₦{order.amount_ngn.toLocaleString()}</p>
+            <Badge variant={config.variant} className="w-fit mx-auto md:mx-0">
+              {config.label}
+            </Badge>
+            <p className="font-semibold text-lg text-primary">
+              ₦{order.amount_ngn.toLocaleString()}
+            </p>
             <p className="text-xs text-muted-foreground">{order.transaction_reference}</p>
-            <p className="text-xs text-muted-foreground">{format(new Date(order.created_at), "MMM d, yyyy")}</p>
+            <p className="text-xs text-muted-foreground">
+              {format(new Date(order.created_at), "MMM d, yyyy")}
+            </p>
           </div>
         </div>
         <div className="mt-4 pt-4 border-t">

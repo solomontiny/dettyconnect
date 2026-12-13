@@ -78,8 +78,7 @@ function getHomepageArtwork(event: Event) {
   const details = `${event.slug} ${event.name} ${event.venue} ${event.city}`.toLowerCase();
   if (/tongba/.test(details)) return "/images/event-03-tongba-christmas-25-dec-2026.jpg";
   if (/trademark|cebu/.test(details)) return "/images/event-04-trademark-cebu-28-dec.jpg";
-  if (/dj[\s-]*thinez|\btinez\b/.test(details))
-    return "/images/event-02-dj-thinez-24-dec-2026.jpg";
+  if (/dj[\s-]*thinez|\btinez\b/.test(details)) return "/images/event-02-dj-thinez-24-dec-2026.jpg";
   if (/hypekid|\bhype\b/.test(details)) return "/images/event-01-hype-18-dec-2026.jpg";
   return undefined;
 }
@@ -350,7 +349,10 @@ function EventPosterCarousel() {
               </h2>
             </div>
           </div>
-          <div className="dc-carousel-track flex gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x pb-2" aria-hidden="true">
+          <div
+            className="dc-carousel-track flex gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x pb-2"
+            aria-hidden="true"
+          >
             {[...Array(4)].map((_, i) => (
               <div
                 key={i}
@@ -659,15 +661,15 @@ function CTASection() {
             Join thousands of organizers using DETTYCONNECT to sell tickets, manage attendees, and
             grow their events.
           </p>
-      <Button asChild size="lg" variant="secondary" className="gap-2 text-lg px-8 py-4">
-        <Link to="/organizer/apply">
-          <Users className="h-5 w-5" />
-          Become an Organizer
-        </Link>
-      </Button>
-    </div>
-  </div>
-</section>
+          <Button asChild size="lg" variant="secondary" className="gap-2 text-lg px-8 py-4">
+            <Link to="/organizer/apply">
+              <Users className="h-5 w-5" />
+              Become an Organizer
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 

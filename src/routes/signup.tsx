@@ -21,8 +21,14 @@ function SignupPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await signUp({ data: { email, password, name: fullName } });
-      toast.success("Account created! Please check your email to verify.");
+      const result = await signUp({ data: { email, password, name: fullName } });
+      if (!result.emailVerificationRequired) {
+        toast.success("Account created. Email verification is disabled for workers.dev testing.");
+      } else if (result.verificationEmailSent) {
+        toast.success("Account created. Please check your email to verify.");
+      } else {
+        toast.error("Account created, but the verification email could not be sent.");
+      }
       window.location.href = "/login";
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Sign up failed");

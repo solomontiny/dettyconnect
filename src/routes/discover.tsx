@@ -11,7 +11,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Ticket, Search, SlidersHorizontal, X, ChevronLeft, ChevronRight, Star } from "lucide-react";
+import {
+  Ticket,
+  Search,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+} from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -270,7 +278,10 @@ function DiscoverFiltersPanel({
 
       <div className="space-y-6">
         <div>
-          <label htmlFor="search" className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
+          <label
+            htmlFor="search"
+            className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2"
+          >
             Search
           </label>
           <div className="relative">
@@ -286,7 +297,10 @@ function DiscoverFiltersPanel({
         </div>
 
         <div className="pt-4 border-t border-border/50">
-          <label htmlFor="category" className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
+          <label
+            htmlFor="category"
+            className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2"
+          >
             Category
           </label>
           <Select
@@ -311,7 +325,10 @@ function DiscoverFiltersPanel({
         </div>
 
         <div className="pt-4 border-t border-border/50">
-          <label htmlFor="city" className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
+          <label
+            htmlFor="city"
+            className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2"
+          >
             City
           </label>
           <Select
@@ -341,7 +358,9 @@ function DiscoverFiltersPanel({
           </label>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="date_from" className="sr-only">From Date</label>
+              <label htmlFor="date_from" className="sr-only">
+                From Date
+              </label>
               <Input
                 id="date_from"
                 type="date"
@@ -352,7 +371,9 @@ function DiscoverFiltersPanel({
               />
             </div>
             <div>
-              <label htmlFor="date_to" className="sr-only">To Date</label>
+              <label htmlFor="date_to" className="sr-only">
+                To Date
+              </label>
               <Input
                 id="date_to"
                 type="date"
@@ -436,7 +457,10 @@ function DiscoverResults({
               <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-secondary/50 flex items-center justify-center">
                 <Ticket className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50" />
               </div>
-              <div className="absolute -inset-1 rounded-full border border-border/50 animate-pulse" aria-hidden="true" />
+              <div
+                className="absolute -inset-1 rounded-full border border-border/50 animate-pulse"
+                aria-hidden="true"
+              />
             </div>
           </div>
           <h3 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
@@ -648,6 +672,9 @@ function DiscoverPage() {
                         alt=""
                         loading="lazy"
                         className="h-full w-full object-cover"
+                        onError={(error) => {
+                          error.currentTarget.style.display = "none";
+                        }}
                       />
                     ) : (
                       <div className="h-full w-full bg-secondary" />
