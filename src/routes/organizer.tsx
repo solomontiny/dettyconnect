@@ -381,6 +381,7 @@ function OrganizerDashboard() {
     venue: "",
     address: "",
     city: "Lagos",
+    banner_url: "",
   });
 
   const [selectedTicketEventId, setSelectedTicketEventId] = useState<string | null>(null);
@@ -421,6 +422,7 @@ function OrganizerDashboard() {
         venue: "",
         address: "",
         city: "Lagos",
+        banner_url: "",
       });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to save event");
@@ -438,6 +440,7 @@ function OrganizerDashboard() {
       venue: event.venue,
       address: event.address,
       city: event.city,
+      banner_url: event.banner_url ?? "",
     });
     setCreateDialogOpen(true);
   };
@@ -658,6 +661,27 @@ function OrganizerDashboard() {
                       placeholder="Lagos"
                     />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="banner_url">Poster Image URL</Label>
+                  <Input
+                    id="banner_url"
+                    value={formData.banner_url}
+                    onChange={(e) => setFormData({ ...formData, banner_url: e.target.value })}
+                    placeholder="https://example.com/poster.jpg (optional)"
+                  />
+                  {formData.banner_url && (
+                    <div className="mt-2">
+                      <img
+                        src={formData.banner_url}
+                        alt="Preview"
+                        className="max-h-32 rounded-lg border border-border"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
                 <DialogFooter className="flex-col sm:flex-row gap-3 w-full">
                   <Button

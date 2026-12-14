@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { signIn } from "./login.server";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { BrandLogo } from "@/components/navigation";
@@ -20,7 +19,16 @@ function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await signIn({ data: { email, password } });
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Sign in failed");
+      }
       toast.success("Welcome back!");
       window.location.href = "/account";
     } catch (error) {

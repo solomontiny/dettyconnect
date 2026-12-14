@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getUserProfileFn, getUserRolesFn } from "@/routes/api/user/server";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type UserRole = "customer" | "organizer" | "admin" | "staff" | null;
@@ -91,14 +92,17 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
           const dbUser = session.user;
           const userId = dbUser.id;
 
-          // Get profile and roles from the server
+          // Get profile and roles from server functions
           const [profileRes, rolesRes] = await Promise.all([
-            fetch(`/api/user/profile`, { headers: { "Content-Type": "application/json" } }),
-            fetch(`/api/user/roles`, { headers: { "Content-Type": "application/json" } }),
+            getUserProfileFn(),
+            getUserRolesFn(),
           ]);
-          const [profile, roles] = await Promise.all([profileRes.json(), rolesRes.json()]);
+          const [profile, rolesData] = await Promise.all([
+            profileRes.json(),
+            rolesRes.json(),
+          ]);
 
-          const role = (roles?.roles?.[0] as UserRole | undefined) ?? null;
+          const role = (rolesData?.roles?.[0] as UserRole | undefined) ?? null;
 
           setUser({
             id: userId,

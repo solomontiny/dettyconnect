@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { sql } from "@/lib/db-http";
-import { hashPassword } from "better-auth/crypto";
+import { getAuth } from "@/lib/auth";
 import { requiresEmailVerification } from "@/lib/auth-policy";
 
 declare global {
@@ -20,40 +19,8 @@ export const signUp = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const request = getRequest();
     const email = data.email.trim().toLowerCase();
-    const passwordHash = await hashPassword(data.password);
-    const sessionToken = crypto.randomUUID();
-    // This legacy registration function requires a session row. The user must log in
-    // through Better Auth to receive a real session, so expire this unused row now.
-    const sessionExpiresAt = new Date(Date.now() - 1000);
-    const verificationToken = crypto.randomUUID();
-    const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    if (!sql) throw new Error("Database not configured");
-
-    let rows: Record<string, unknown>[];
-    try {
-      rows = (await sql`
-        SELECT * FROM public.register_user_with_profile(
-          ${email},
-          ${passwordHash},
-          ${data.name.trim()},
-          ${sessionToken},
-          ${sessionExpiresAt.toISOString()},
-          ${verificationToken},
-          ${verificationExpiresAt.toISOString()}
-        )
-      `) as unknown as Record<string, unknown>[];
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Registration failed";
-      if (/already exists|duplicate|unique/i.test(message)) {
-        throw new Error("An account with this email already exists.");
-      }
-      console.error("[signup] Registration failed:", error);
-      throw new Error("We could not create your account. Please try again.");
-    }
-
-    const row = rows[0];
-    if (!row) throw new Error("Registration failed");
+    const auth = await getAuth(request);
 
     const emailVerificationRequired = requiresEmailVerification(
       {
@@ -63,12 +30,20 @@ export const signUp = createServerFn({ method: "POST" })
       },
       new URL(request.url).origin,
     );
+
+    const result = await auth.api.signUpEmail({
+      body: {
+        email,
+        password: data.password,
+        name: data.name.trim(),
+      },
+      headers: request.headers,
+    });
+
     let verificationEmailSent = false;
 
-    if (emailVerificationRequired) {
+    if (emailVerificationRequired && result.user) {
       try {
-        const { getAuth } = await import("@/lib/auth");
-        const auth = await getAuth(request);
         await auth.api.sendVerificationEmail({
           body: {
             email,
@@ -83,12 +58,14 @@ export const signUp = createServerFn({ method: "POST" })
     }
 
     return {
-      user: {
-        id: row["user_id"] as string,
-        name: data.name.trim(),
-        email,
-        emailVerified: false,
-      },
+      user: result.user
+        ? {
+            id: result.user.id,
+            name: result.user.name,
+            email: result.user.email,
+            emailVerified: result.user.emailVerified,
+          }
+        : null,
       emailVerificationRequired,
       verificationEmailSent,
     };

@@ -13,6 +13,7 @@ import {
   updateEventStatus,
   getAdminTickets,
   getAdminTicketStats,
+  createEvent,
 } from "@/lib/neon-queries";
 
 // Helper to get authenticated admin user ID
@@ -115,4 +116,44 @@ export const getAdminTicketStatsFn = createServerFn({ method: "GET" })
     if (!userId) throw new Error("Admin access required");
 
     return getAdminTicketStats();
+  });
+
+export const createAdminEventFn = createServerFn({ method: "POST" })
+  .validator((data: Record<string, unknown>) => data)
+  .handler(async ({ data }) => {
+    const userId = await getAdminUserId();
+    if (!userId) throw new Error("Admin access required");
+
+    // Admins can specify organizer_id directly, or we use the first organizer
+    const organizerId = data.organizer_id as string;
+    if (!organizerId) throw new Error("Organizer ID required");
+
+    const rawEndsAt = data["ends_at"];
+    const endsAt = typeof rawEndsAt === "string" && rawEndsAt.trim() !== "" ? rawEndsAt : null;
+    const bannerUrl = data["banner_url"] as string | null;
+
+    return createEvent(userId, {
+      name: String(data["name"] ?? ""),
+      description: String(data["description"] ?? ""),
+      category: String(data["category"] ?? ""),
+      starts_at: String(data["starts_at"] ?? ""),
+      ends_at: endsAt,
+      venue: String(data["venue"] ?? ""),
+      address: String(data["address"] ?? ""),
+      city: String(data["city"] ?? "Lagos"),
+      banner_url: bannerUrl,
+    });
+  });
+
+export const getAdminOrganizersFn = createServerFn({ method: "GET" })
+  .validator((_: void) => {})
+  .handler(async () => {
+    const userId = await getAdminUserId();
+    if (!userId) throw new Error("Admin access required");
+
+    if (!db) return [];
+    const result = await db.execute(sql`
+      SELECT id, business_name FROM organizers ORDER BY business_name
+    `);
+    return result.rows as Array<{ id: string; business_name: string }>;
   });

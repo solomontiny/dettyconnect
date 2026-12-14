@@ -469,6 +469,7 @@ export async function createEvent(
     venue: string;
     address: string;
     city: string;
+    banner_url?: string | null;
   },
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
@@ -490,10 +491,11 @@ export async function createEvent(
     Date.now().toString(36);
 
   const endsAtValue = data.ends_at && data.ends_at.trim() !== "" ? data.ends_at : null;
+  const bannerUrlValue = data.banner_url && data.banner_url.trim() !== "" ? data.banner_url : null;
 
   const result = await db.execute(sql`
-    INSERT INTO events (organizer_id, name, slug, description, category, starts_at, ends_at, venue, address, city, status)
-    VALUES (${organizerId}, ${data.name}, ${slug}, ${data.description}, ${data.category}, ${data.starts_at}, ${endsAtValue}, ${data.venue}, ${data.address}, ${data.city}, 'draft')
+    INSERT INTO events (organizer_id, name, slug, description, category, starts_at, ends_at, venue, address, city, status, banner_url)
+    VALUES (${organizerId}, ${data.name}, ${slug}, ${data.description}, ${data.category}, ${data.starts_at}, ${endsAtValue}, ${data.venue}, ${data.address}, ${data.city}, 'draft', ${bannerUrlValue})
     RETURNING id
   `);
 
@@ -539,6 +541,13 @@ export async function updateEvent(
   if (typeof updates["address"] === "string")
     setFragments.push(sql`address = ${updates["address"]}`);
   if (typeof updates["city"] === "string") setFragments.push(sql`city = ${updates["city"]}`);
+  if ("banner_url" in updates) {
+    const bannerUrl =
+      typeof updates["banner_url"] === "string" && updates["banner_url"].trim() !== ""
+        ? updates["banner_url"]
+        : null;
+    setFragments.push(sql`banner_url = ${bannerUrl}`);
+  }
 
   if (setFragments.length === 0) {
     return { id: eventId };
@@ -1882,4 +1891,52 @@ export async function getAdminTicketStats(): Promise<AdminTicketStats> {
     checkedInToday: parseInt((checkedInTodayResult.rows[0]?.["count"] as string) || "0", 10),
     revenueFromTickets: parseInt((revenueResult.rows[0]?.["total"] as string) || "0", 10),
   };
+}
+
+export async function getUserProfileByAuthId(authUserId: string): Promise<{
+  full_name: string;
+  phone: string | null;
+  avatar_url: string | null;
+  email: string;
+} | null> {
+  if (!db) throw new Error("Database not configured");
+
+  const profileResult = await db.execute(sql`
+    SELECT p.full_name, p.phone, p.avatar_url, u.email
+    FROM profiles p
+    JOIN user_profile_map upm ON upm.profile_id = p.id
+    LEFT JOIN "user" u ON u.id = upm.user_id
+    WHERE upm.user_id = ${authUserId}
+  `);
+
+  if (profileResult.rows.length === 0) return null;
+
+  const profile = profileResult.rows[0] as Record<string, unknown>;
+  return {
+    full_name: profile["full_name"] as string,
+    phone: profile["phone"] as string | null,
+    avatar_url: profile["avatar_url"] as string | null,
+    email: profile["email"] as string,
+  };
+}
+
+export async function getUserRolesByAuthId(authUserId: string): Promise<string[]> {
+  if (!db) throw new Error("Database not configured");
+
+  const rolesResult = await db.execute(sql`
+    SELECT ur.role
+    FROM user_roles ur
+    JOIN user_profile_map upm ON upm.profile_id = ur.user_id
+    WHERE upm.user_id = ${authUserId}
+    ORDER BY
+      CASE ur.role
+        WHEN 'admin' THEN 1
+        WHEN 'staff' THEN 2
+        WHEN 'organizer' THEN 3
+        WHEN 'customer' THEN 4
+        ELSE 5
+      END
+  `);
+
+  return rolesResult.rows.map((r) => r["role"] as string);
 }

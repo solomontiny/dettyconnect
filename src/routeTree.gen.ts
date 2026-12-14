@@ -25,6 +25,7 @@ import { Route as OrganizerApplyRouteImport } from './routes/organizer/apply'
 import { Route as OrganizerCheckinRouteImport } from './routes/organizer/checkin'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiUserProfileRouteImport } from './routes/api/user/profile'
 import { Route as ApiUserRolesRouteImport } from './routes/api/user/roles'
 import { Route as ApiWebhooksPaystackRouteImport } from './routes/api/webhooks/paystack'
@@ -110,6 +111,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUserProfileRoute = ApiUserProfileRouteImport.update({
   id: '/api/user/profile',
   path: '/api/user/profile',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/user/profile': typeof ApiUserProfileRoute
   '/api/user/roles': typeof ApiUserRolesRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/user/profile': typeof ApiUserProfileRoute
   '/api/user/roles': typeof ApiUserRolesRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/organizer/checkin': typeof OrganizerCheckinRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/user/profile': typeof ApiUserProfileRoute
   '/api/user/roles': typeof ApiUserRolesRoute
   '/api/webhooks/paystack': typeof ApiWebhooksPaystackRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/organizer/checkin'
     | '/tickets/$ticketId'
     | '/api/auth/$'
+    | '/api/auth/login'
     | '/api/user/profile'
     | '/api/user/roles'
     | '/api/webhooks/paystack'
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/organizer/checkin'
     | '/tickets/$ticketId'
     | '/api/auth/$'
+    | '/api/auth/login'
     | '/api/user/profile'
     | '/api/user/roles'
     | '/api/webhooks/paystack'
@@ -261,6 +272,7 @@ export interface FileRouteTypes {
     | '/organizer/checkin'
     | '/tickets/$ticketId'
     | '/api/auth/$'
+    | '/api/auth/login'
     | '/api/user/profile'
     | '/api/user/roles'
     | '/api/webhooks/paystack'
@@ -282,6 +294,7 @@ export interface RootRouteChildren {
   EventsSlugRoute: typeof EventsSlugRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiUserProfileRoute: typeof ApiUserProfileRoute
   ApiUserRolesRoute: typeof ApiUserRolesRoute
   ApiWebhooksPaystackRoute: typeof ApiWebhooksPaystackRoute
@@ -401,6 +414,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/user/profile': {
       id: '/api/user/profile'
       path: '/api/user/profile'
@@ -473,6 +493,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventsSlugRoute: EventsSlugRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiUserProfileRoute: ApiUserProfileRoute,
   ApiUserRolesRoute: ApiUserRolesRoute,
   ApiWebhooksPaystackRoute: ApiWebhooksPaystackRoute,
