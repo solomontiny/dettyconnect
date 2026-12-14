@@ -141,6 +141,8 @@ export const events = pgTable(
     venue: text("venue").notNull(),
     address: text("address").notNull().default(""),
     city: text("city").notNull().default("Lagos"),
+    latitude: text("latitude"),
+    longitude: text("longitude"),
     status: eventStatusEnum("status").notNull().default("pending"),
     isFeatured: boolean("is_featured").notNull().default(false),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -148,6 +150,7 @@ export const events = pgTable(
   (t) => ({
     statusStartsAtIdx: index("events_status_starts_at_idx").on(t.status, t.startsAt),
     organizerIdIdx: index("events_organizer_id_idx").on(t.organizerId),
+    cityIdx: index("events_city_idx").on(t.city),
   }),
 );
 

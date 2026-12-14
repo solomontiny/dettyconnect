@@ -16,6 +16,32 @@ import {
   createEvent,
 } from "@/lib/neon-queries";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function getProfileIdFromAuthUserId(authUserId: string): Promise<string | null> {
+  if (!db) return null;
+
+  // First try to get profile via user_profile_map (Better Auth text ID -> profile UUID)
+  const mappedResult = await db.execute(sql`
+    SELECT profile_id FROM user_profile_map WHERE user_id = ${authUserId}
+  `);
+  if (mappedResult.rows[0]) {
+    return mappedResult.rows[0]["profile_id"] as string;
+  }
+
+  // If the auth user ID is already a UUID, it might be the profile ID directly
+  if (UUID_REGEX.test(authUserId)) {
+    const profileResult = await db.execute(sql`
+      SELECT id FROM profiles WHERE id = ${authUserId}::uuid
+    `);
+    if (profileResult.rows[0]) {
+      return profileResult.rows[0]["id"] as string;
+    }
+  }
+
+  return null;
+}
+
 // Helper to get authenticated admin user ID
 async function getAdminUserId(): Promise<string | null> {
   const request = getRequest();
@@ -30,11 +56,13 @@ async function getAdminUserId(): Promise<string | null> {
   if (!db) throw new Error("Admin authorization is unavailable");
 
   // Check if user has admin role via user_profile_map (Better Auth text ID -> profile UUID)
+  const profileId = await getProfileIdFromAuthUserId(session.user.id);
+  if (!profileId) return null;
+
   const rolesResult = await db.execute(sql`
     SELECT ur.role
     FROM user_roles ur
-    JOIN user_profile_map upm ON upm.profile_id = ur.user_id
-    WHERE upm.user_id = ${session.user.id}
+    WHERE ur.user_id = ${profileId}::uuid
   `);
   const isAdmin =
     rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;

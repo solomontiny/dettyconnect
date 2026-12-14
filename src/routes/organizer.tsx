@@ -150,18 +150,36 @@ async function getOrganizerUserId(): Promise<string | null> {
   if (!db) return null;
 
   try {
-    const profileResult = await db.execute(sql`
-      SELECT upm.profile_id, ur.role
-      FROM user_profile_map upm
-      JOIN user_roles ur ON ur.user_id = upm.profile_id
-      WHERE upm.user_id = ${session.user.id}
+    // Get profile ID from Better Auth user ID
+    const mappedResult = await db.execute(sql`
+      SELECT profile_id FROM user_profile_map WHERE user_id = ${session.user.id}
+    `);
+    let profileId: string | null = null;
+    if (mappedResult.rows[0]) {
+      profileId = mappedResult.rows[0]["profile_id"] as string;
+    } else if (UUID_REGEX.test(session.user.id)) {
+      // Check if user ID is already a UUID (profile ID)
+      const profileResult = await db.execute(sql`
+        SELECT id FROM profiles WHERE id = ${session.user.id}::uuid
+      `);
+      if (profileResult.rows[0]) {
+        profileId = profileResult.rows[0]["id"] as string;
+      }
+    }
+
+    if (!profileId) return null;
+
+    // Check if user has organizer or admin role
+    const rolesResult = await db.execute(sql`
+      SELECT role FROM user_roles WHERE user_id = ${profileId}::uuid
     `);
     const isOrganizer =
-      profileResult.rows?.some(
+      rolesResult.rows?.some(
         (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
       ) ?? false;
-    if (!isOrganizer || !profileResult.rows[0]) return null;
-    return profileResult.rows[0]["profile_id"] as string;
+    if (!isOrganizer) return null;
+
+    return profileId;
   } catch {
     return null;
   }

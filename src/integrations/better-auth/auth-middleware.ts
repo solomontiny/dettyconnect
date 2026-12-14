@@ -35,12 +35,50 @@ interface RoleRow {
   role: string;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function getProfileIdFromAuthUserId(authUserId: string): Promise<string | null> {
+  if (!db) return null;
+
+  // First try to get profile via user_profile_map (Better Auth text ID -> profile UUID)
+  const mappedResult = await db.execute(sql`
+    SELECT profile_id FROM user_profile_map WHERE user_id = ${authUserId}
+  `);
+  if (mappedResult.rows[0]) {
+    return mappedResult.rows[0]["profile_id"] as string;
+  }
+
+  // If the auth user ID is already a UUID, it might be the profile ID directly
+  if (UUID_REGEX.test(authUserId)) {
+    const profileResult = await db.execute(sql`
+      SELECT id FROM profiles WHERE id = ${authUserId}::uuid
+    `);
+    if (profileResult.rows[0]) {
+      return profileResult.rows[0]["id"] as string;
+    }
+  }
+
+  return null;
+}
+
 async function getAuthAndSession(request: Request) {
   const auth = await getAuth(request);
   const session = await auth.api.getSession({
     headers: request.headers,
   });
   return { auth, session };
+}
+
+async function getUserRoles(profileId: string): Promise<string[]> {
+  if (!db) return [];
+  try {
+    const rolesResult = await db.execute(sql`
+      SELECT role FROM user_roles WHERE user_id = ${profileId}::uuid
+    `);
+    return (rolesResult.rows as unknown as RoleRow[])?.map((r) => r.role) ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export const requireAuth = createMiddleware({ type: "function" })
@@ -80,18 +118,10 @@ export const requireAdmin = createMiddleware({ type: "function" })
     }
 
     let isAdmin = false;
-    if (db) {
-      try {
-        const rolesResult = await db.execute(sql`
-          SELECT ur.role FROM user_roles ur
-          JOIN user_profile_map upm ON ur.user_id = upm.profile_id
-          WHERE upm.user_id = ${session.user.id}
-        `);
-        isAdmin =
-          (rolesResult.rows as unknown as RoleRow[])?.some((r) => r.role === "admin") ?? false;
-      } catch {
-        isAdmin = false;
-      }
+    const profileId = await getProfileIdFromAuthUserId(session.user.id);
+    if (profileId) {
+      const roles = await getUserRoles(profileId);
+      isAdmin = roles.some((r) => r === "admin");
     }
 
     return next({
@@ -120,18 +150,10 @@ export const requireOrganizer = createMiddleware({ type: "function" })
     }
 
     let isOrganizer = false;
-    if (db) {
-      try {
-        const rolesResult = await db.execute(sql`
-          SELECT ur.role FROM user_roles ur
-          JOIN user_profile_map upm ON ur.user_id = upm.profile_id
-          WHERE upm.user_id = ${session.user.id}
-        `);
-        isOrganizer =
-          (rolesResult.rows as unknown as RoleRow[])?.some((r) => r.role === "organizer") ?? false;
-      } catch {
-        isOrganizer = false;
-      }
+    const profileId = await getProfileIdFromAuthUserId(session.user.id);
+    if (profileId) {
+      const roles = await getUserRoles(profileId);
+      isOrganizer = roles.some((r) => r === "organizer" || r === "admin");
     }
 
     return next({

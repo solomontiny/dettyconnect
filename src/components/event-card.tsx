@@ -1,15 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowUpRight, Ticket, MapPin, Calendar, Star } from "lucide-react";
+import { ArrowUpRight, Ticket, MapPin, Calendar, Star, Navigation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatEventDateLine, formatEventPrice, type EventItem } from "@/lib/events";
 
 interface EventCardProps {
-  event: EventItem;
+  event: EventItem & { latitude?: string | null; longitude?: string | null; distance_km?: number | null };
   className?: string | undefined;
   priority?: boolean;
   imageUrl?: string | undefined;
   variant?: "default" | "featured" | "compact";
+  showDistance?: boolean;
 }
 
 export function EventCard({
@@ -18,12 +19,16 @@ export function EventCard({
   priority = false,
   imageUrl,
   variant = "default",
+  showDistance = false,
 }: EventCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const priceLabel = formatEventPrice(event.ticket_types);
   const dateLabel = formatEventDateLine(event.starts_at, event.ends_at);
   const bannerUrl = imageUrl ?? event.banner_url;
   const locationLabel = [event.venue, event.city].filter(Boolean).join(", ");
+  const distanceLabel = showDistance && event.distance_km !== undefined && event.distance_km !== null
+    ? `${event.distance_km.toFixed(1)} km away`
+    : null;
 
   const isFeatured = variant === "featured" || event.is_featured;
 
@@ -81,6 +86,13 @@ export function EventCard({
           </span>
         )}
 
+        {distanceLabel && (
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 bg-black/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-xs rounded shadow-sm">
+            <Navigation className="h-3 w-3" aria-hidden="true" />
+            {distanceLabel}
+          </span>
+        )}
+
         {event.category && variant !== "compact" && (
           <span className="absolute left-3 bottom-3 inline-flex items-center bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-xs rounded shadow-sm">
             {event.category}
@@ -119,6 +131,13 @@ export function EventCard({
             <p className="mt-1 flex items-center gap-1 truncate text-sm text-muted-foreground">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
               <span className="line-clamp-1">{locationLabel}</span>
+            </p>
+          )}
+
+          {distanceLabel && (
+            <p className="mt-1 flex items-center gap-1 truncate text-sm text-amber-700 font-medium">
+              <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-1">{distanceLabel}</span>
             </p>
           )}
 

@@ -5,46 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  TableCaption,
-} from "@/components/ui/table";
-import {
-  Loader2,
-  Users,
-  Ticket,
-  DollarSign,
-  Shield,
-  Settings,
-  Search,
-  Filter,
-  MoreHorizontal,
-  CheckCircle,
-  XCircle,
-  Eye,
-  Edit,
-  Database,
-  CreditCard,
-  UserCheck,
-  TicketCheck,
-  Plus,
-  Calendar,
-  MapPin,
-  Image,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -73,6 +33,32 @@ import {
   createAdminEventFn,
   getAdminOrganizersFn,
 } from "./admin.server";
+import {
+  Loader2,
+  Users,
+  Ticket,
+  DollarSign,
+  Shield,
+  Settings,
+  Search,
+  Filter,
+  MoreHorizontal,
+  CheckCircle,
+  XCircle,
+  Eye,
+  Edit,
+  Database,
+  CreditCard,
+  UserCheck,
+  TicketCheck,
+  Plus,
+  Calendar,
+  MapPin,
+  Image,
+  Upload,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface AdminUser {
   id: string;
@@ -252,6 +238,7 @@ function AdminDashboard() {
   });
 
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [createEventFormData, setCreateEventFormData] = useState({
     name: "",
     description: "",
@@ -264,6 +251,37 @@ function AdminDashboard() {
     banner_url: "",
     organizer_id: "",
   });
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingBanner(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Upload failed");
+      }
+
+      setCreateEventFormData((prev) => ({ ...prev, banner_url: data.url }));
+      toast.success("Poster uploaded successfully");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to upload poster");
+    } finally {
+      setUploadingBanner(false);
+      e.target.value = "";
+    }
+  };
 
   const { data: organizersData } = useQuery({
     queryKey: ["admin-organizers"],
@@ -965,25 +983,60 @@ function AdminDashboard() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="admin-event-banner_url">Poster Image URL</Label>
-                  <Input
-                    id="admin-event-banner_url"
-                    value={createEventFormData.banner_url}
-                    onChange={(e) => setCreateEventFormData({ ...createEventFormData, banner_url: e.target.value })}
-                    placeholder="https://example.com/poster.jpg (optional)"
-                  />
-                  {createEventFormData.banner_url && (
-                    <div className="mt-2">
-                      <img
-                        src={createEventFormData.banner_url}
-                        alt="Preview"
-                        className="max-h-32 rounded-lg border border-border"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
+                  <Label htmlFor="admin-event-banner">Event Poster</Label>
+                  <div className="space-y-2">
+                    <div
+                      className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+                      onClick={() => document.getElementById("admin-event-banner")?.click()}
+                    >
+                      <Input
+                        id="admin-event-banner"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        className="hidden"
+                        onChange={handleBannerUpload}
+                        disabled={uploadingBanner}
                       />
+                      {createEventFormData.banner_url ? (
+                        <>
+                          <div className="relative max-w-xs">
+                            <img
+                              src={createEventFormData.banner_url}
+                              alt="Preview"
+                              className="w-full h-auto rounded-lg border border-border"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCreateEventFormData({ ...createEventFormData, banner_url: "" });
+                              }}
+                              className="absolute top-2 right-2 p-1 bg-destructive/90 text-destructive-foreground rounded-full hover:bg-destructive transition-colors"
+                              aria-label="Remove poster"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-2">Click to change poster</p>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                          <p className="text-sm text-muted-foreground">Click to upload poster (max 5MB)</p>
+                          <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
+                        </>
+                      )}
                     </div>
-                  )}
+                    {uploadingBanner && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Uploading...
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <DialogFooter className="flex-col sm:flex-row gap-3 w-full">
                   <Button

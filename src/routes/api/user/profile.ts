@@ -32,6 +32,7 @@ export const Route = createFileRoute("/api/user/profile")({
             });
           }
 
+          // First try to get profile via user_profile_map (Better Auth text ID -> profile UUID)
           const profileResult = await db.execute(sql`
             SELECT p.full_name, p.phone, p.avatar_url, u.email
             FROM profiles p
@@ -40,14 +41,34 @@ export const Route = createFileRoute("/api/user/profile")({
             WHERE upm.user_id = ${userId}
           `);
 
+          // If no profile found via map, check if the user ID itself is a UUID (profile ID)
+          let profile = null;
           if (profileResult.rows.length === 0) {
+            // Check if userId is a UUID (meaning it's already a profile ID)
+            const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+            if (uuidRegex.test(userId)) {
+              const directProfileResult = await db.execute(sql`
+                SELECT p.full_name, p.phone, p.avatar_url, u.email
+                FROM profiles p
+                LEFT JOIN user_profile_map upm ON upm.profile_id = p.id
+                LEFT JOIN "user" u ON u.id = upm.user_id
+                WHERE p.id = ${userId}::uuid
+              `);
+              if (directProfileResult.rows.length > 0) {
+                profile = directProfileResult.rows[0] as Record<string, unknown>;
+              }
+            }
+          } else {
+            profile = profileResult.rows[0] as Record<string, unknown>;
+          }
+
+          if (!profile) {
             return new Response(JSON.stringify({ error: "Profile not found" }), {
               status: 404,
               headers: { "Content-Type": "application/json" },
             });
           }
 
-          const profile = profileResult.rows[0] as Record<string, unknown>;
           return new Response(
             JSON.stringify({
               full_name: profile["full_name"],

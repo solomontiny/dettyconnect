@@ -95,7 +95,7 @@ export const getAuth = async (request?: Request) => {
   if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
 
   const isDevelopment = getEnv("NODE_ENV") !== "production";
-  const envUrl = getEnv("BETTER_AUTH_URL") ?? "https://dettyconnect.scotttinys.workers.dev";
+  const baseURL = getBaseURL(request);
 
   try {
     authInstance = betterAuth({
@@ -156,9 +156,9 @@ export const getAuth = async (request?: Request) => {
             "http://localhost:8089",
             "http://127.0.0.1:8089",
           ]
-        : [envUrl, "https://dettyconnect.scotttinys.workers.dev"],
+        : [baseURL, "https://dettyconnect.scotttinys.workers.dev"],
       secret: betterAuthSecret,
-      baseURL: getBaseURL as unknown as string,
+      baseURL,
       plugins,
     } as BetterAuthOptions);
   } catch (error) {

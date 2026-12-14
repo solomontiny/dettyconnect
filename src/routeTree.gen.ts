@@ -15,10 +15,12 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as NearYouRouteImport } from './routes/near-you'
 import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as CheckoutOrderIdRouteImport } from './routes/checkout/$orderId'
 import { Route as EventsSlugRouteImport } from './routes/events/$slug'
 import { Route as OrganizerApplyRouteImport } from './routes/organizer/apply'
@@ -61,6 +63,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NearYouRoute = NearYouRouteImport.update({
+  id: '/near-you',
+  path: '/near-you',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerRoute = OrganizerRouteImport.update({
   id: '/organizer',
   path: '/organizer',
@@ -79,6 +86,11 @@ const SignupRoute = SignupRouteImport.update({
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutOrderIdRoute = CheckoutOrderIdRouteImport.update({
@@ -144,10 +156,12 @@ export interface FileRoutesByFullPath {
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/near-you': typeof NearYouRoute
   '/organizer': typeof OrganizerRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/api/upload': typeof ApiUploadRoute
   '/checkout/$orderId': typeof CheckoutOrderIdRouteWithChildren
   '/events/$slug': typeof EventsSlugRoute
   '/organizer/apply': typeof OrganizerApplyRoute
@@ -167,10 +181,12 @@ export interface FileRoutesByTo {
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/near-you': typeof NearYouRoute
   '/organizer': typeof OrganizerRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/api/upload': typeof ApiUploadRoute
   '/checkout/$orderId': typeof CheckoutOrderIdRouteWithChildren
   '/events/$slug': typeof EventsSlugRoute
   '/organizer/apply': typeof OrganizerApplyRoute
@@ -191,10 +207,12 @@ export interface FileRoutesById {
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/near-you': typeof NearYouRoute
   '/organizer': typeof OrganizerRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/api/upload': typeof ApiUploadRoute
   '/checkout/$orderId': typeof CheckoutOrderIdRouteWithChildren
   '/events/$slug': typeof EventsSlugRoute
   '/organizer/apply': typeof OrganizerApplyRoute
@@ -216,10 +234,12 @@ export interface FileRouteTypes {
     | '/discover'
     | '/forgot-password'
     | '/login'
+    | '/near-you'
     | '/organizer'
     | '/reset-password'
     | '/signup'
     | '/verify-email'
+    | '/api/upload'
     | '/checkout/$orderId'
     | '/events/$slug'
     | '/organizer/apply'
@@ -239,10 +259,12 @@ export interface FileRouteTypes {
     | '/discover'
     | '/forgot-password'
     | '/login'
+    | '/near-you'
     | '/organizer'
     | '/reset-password'
     | '/signup'
     | '/verify-email'
+    | '/api/upload'
     | '/checkout/$orderId'
     | '/events/$slug'
     | '/organizer/apply'
@@ -262,10 +284,12 @@ export interface FileRouteTypes {
     | '/discover'
     | '/forgot-password'
     | '/login'
+    | '/near-you'
     | '/organizer'
     | '/reset-password'
     | '/signup'
     | '/verify-email'
+    | '/api/upload'
     | '/checkout/$orderId'
     | '/events/$slug'
     | '/organizer/apply'
@@ -286,10 +310,12 @@ export interface RootRouteChildren {
   DiscoverRoute: typeof DiscoverRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
+  NearYouRoute: typeof NearYouRoute
   OrganizerRoute: typeof OrganizerRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  ApiUploadRoute: typeof ApiUploadRoute
   CheckoutOrderIdRoute: typeof CheckoutOrderIdRouteWithChildren
   EventsSlugRoute: typeof EventsSlugRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
@@ -344,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/near-you': {
+      id: '/near-you'
+      path: '/near-you'
+      fullPath: '/near-you'
+      preLoaderRoute: typeof NearYouRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer': {
       id: '/organizer'
       path: '/organizer'
@@ -370,6 +403,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout/$orderId': {
@@ -485,10 +525,12 @@ const rootRouteChildren: RootRouteChildren = {
   DiscoverRoute: DiscoverRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
+  NearYouRoute: NearYouRoute,
   OrganizerRoute: OrganizerRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  ApiUploadRoute: ApiUploadRoute,
   CheckoutOrderIdRoute: CheckoutOrderIdRouteWithChildren,
   EventsSlugRoute: EventsSlugRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,

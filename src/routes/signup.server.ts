@@ -3,6 +3,8 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth";
 import { requiresEmailVerification } from "@/lib/auth-policy";
+import { db } from "@/lib/db-http";
+import { sql } from "drizzle-orm";
 
 declare global {
   var __env__: Record<string, string | undefined> | undefined;
@@ -54,6 +56,39 @@ export const signUp = createServerFn({ method: "POST" })
         verificationEmailSent = true;
       } catch (error) {
         console.error("[signup] Verification email could not be sent:", error);
+      }
+    }
+
+    // Create profile and user_profile_map for the new user
+    if (result.user && db) {
+      try {
+        // Create profile with the user's name
+        const profileResult = await db.execute(sql`
+          INSERT INTO profiles (id, full_name, updated_at)
+          VALUES (gen_random_uuid(), ${data.name.trim()}, NOW())
+          RETURNING id
+        `);
+
+        if (profileResult.rows[0]) {
+          const profileId = profileResult.rows[0]["id"] as string;
+
+          // Create user_profile_map linking Better Auth user ID to profile UUID
+          await db.execute(sql`
+            INSERT INTO user_profile_map (user_id, profile_id, created_at)
+            VALUES (${result.user.id}, ${profileId}::uuid, NOW())
+            ON CONFLICT (user_id) DO NOTHING
+          `);
+
+          // Assign default 'customer' role
+          await db.execute(sql`
+            INSERT INTO user_roles (user_id, role, created_at)
+            VALUES (${profileId}::uuid, 'customer'::app_role, NOW())
+            ON CONFLICT (user_id, role) DO NOTHING
+          `);
+        }
+      } catch (error) {
+        console.error("[signup] Failed to create profile or mapping:", error);
+        // Don't fail signup if profile creation fails - user can still log in
       }
     }
 
