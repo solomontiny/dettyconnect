@@ -11,6 +11,7 @@ import {
   pgEnum,
   primaryKey,
 } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -280,3 +281,21 @@ export const userProfileMap = pgTable(
     pk: primaryKey({ columns: [t.userId] }),
   }),
 );
+
+export const userRelations = relations(user, ({ many }) => ({
+  sessions: many(session),
+  accounts: many(account),
+  verifications: many(verification),
+}));
+
+export const sessionRelations = relations(session, ({ one }) => ({
+  user: one(user, { fields: [session.userId], references: [user.id] }),
+}));
+
+export const accountRelations = relations(account, ({ one }) => ({
+  user: one(user, { fields: [account.userId], references: [user.id] }),
+}));
+
+export const verificationRelations = relations(verification, ({ one }) => ({
+  user: one(user, { fields: [verification.identifier], references: [user.email] }),
+}));
