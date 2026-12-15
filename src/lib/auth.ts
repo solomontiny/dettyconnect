@@ -33,7 +33,7 @@ function getDb() {
   return db;
 }
 
-let authInstance: ReturnType<typeof betterAuth> | null = null;
+const authInstances = new Map<string, ReturnType<typeof betterAuth>>();
 
 function getEnv(key: string): string | undefined {
   if (typeof globalThis !== "undefined" && globalThis.__env__?.[key]) {
@@ -45,6 +45,7 @@ function getEnv(key: string): string | undefined {
 function getBaseURL(request?: Request): string {
   const envUrl = getEnv("BETTER_AUTH_URL");
   const productionUrl = "https://dettyconnect.scotttinys.workers.dev";
+
   if (request) {
     const origin = request.headers.get("origin");
     if (origin) {
@@ -76,13 +77,23 @@ function getBaseURL(request?: Request): string {
         // Ignore referer parsing errors
       }
     }
+    // Fallback to host header for localhost requests (e.g., curl, direct API calls)
+    const host = request.headers.get("host");
+    if (host) {
+      try {
+        const hostUrl = new URL(`http://${host}`);
+        if (hostUrl.hostname === "localhost" || hostUrl.hostname === "127.0.0.1") {
+          return hostUrl.origin;
+        }
+      } catch {
+        // Ignore host parsing errors
+      }
+    }
   }
   return envUrl ?? productionUrl;
 }
 
-export const getAuth = async (request?: Request) => {
-  if (authInstance) return authInstance;
-
+function createAuthInstance(baseURL: string): ReturnType<typeof betterAuth> {
   const adapter = drizzleAdapter(getDb(), {
     provider: "pg",
     schema,
@@ -95,116 +106,131 @@ export const getAuth = async (request?: Request) => {
   if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
 
   const isDevelopment = getEnv("NODE_ENV") !== "production";
+
+  return betterAuth({
+    database: adapter,
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: requiresEmailVerification({
+        NODE_ENV: getEnv("NODE_ENV"),
+        BETTER_AUTH_URL: getEnv("BETTER_AUTH_URL"),
+        ALLOW_UNVERIFIED_WORKERS_DEV_TESTING: getEnv("ALLOW_UNVERIFIED_WORKERS_DEV_TESTING"),
+      }),
+      sendResetPassword: async ({ user, url }) => {
+        const sent = await sendPasswordResetEmail(user.email, url, user.name);
+        if (!sent) throw new Error("Password reset email could not be sent");
+      },
+    },
+    emailVerification: {
+      sendVerificationEmail: async ({ user, url }) => {
+        const sent = await sendVerificationEmail(user.email, url, user.name);
+        if (!sent) throw new Error("Verification email could not be sent");
+      },
+      expiresIn: 60 * 60 * 24,
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+    },
+    advanced: {
+      useSecureCookies: !isDevelopment,
+      defaultCookieAttributes: {
+        sameSite: "lax",
+        secure: !isDevelopment,
+        httpOnly: true,
+      },
+    },
+    trustedOrigins: isDevelopment
+      ? [
+          "http://localhost:5173",
+          "http://127.0.0.1:5173",
+          "http://localhost:5174",
+          "http://127.0.0.1:5174",
+          "http://localhost:5175",
+          "http://127.0.0.1:5175",
+          "http://localhost:5176",
+          "http://127.0.0.1:5176",
+          "http://localhost:4000",
+          "http://127.0.0.1:4000",
+          "http://localhost:8080",
+          "http://127.0.0.1:8080",
+          "http://localhost:8081",
+          "http://127.0.0.1:8081",
+          "http://localhost:8082",
+          "http://127.0.0.1:8082",
+          "http://localhost:8083",
+          "http://127.0.0.1:8083",
+          "http://localhost:8084",
+          "http://127.0.0.1:8084",
+          "http://localhost:8085",
+          "http://127.0.0.1:8085",
+          "http://localhost:8086",
+          "http://127.0.0.1:8086",
+          "http://localhost:8087",
+          "http://127.0.0.1:8087",
+          "http://localhost:8088",
+          "http://127.0.0.1:8088",
+          "http://localhost:8089",
+          "http://127.0.0.1:8089",
+        ]
+      : [baseURL, "https://dettyconnect.scotttinys.workers.dev"],
+    secret: betterAuthSecret,
+    baseURL,
+    plugins,
+  } as BetterAuthOptions);
+}
+
+export const getAuth = async (request?: Request): Promise<ReturnType<typeof betterAuth>> => {
   const baseURL = getBaseURL(request);
+  let authInstance = authInstances.get(baseURL);
+  if (authInstance) return authInstance;
 
   try {
-    authInstance = betterAuth({
-      database: adapter,
-      emailAndPassword: {
-        enabled: true,
-        requireEmailVerification: requiresEmailVerification({
-          NODE_ENV: getEnv("NODE_ENV"),
-          BETTER_AUTH_URL: getEnv("BETTER_AUTH_URL"),
-          ALLOW_UNVERIFIED_WORKERS_DEV_TESTING: getEnv("ALLOW_UNVERIFIED_WORKERS_DEV_TESTING"),
-        }),
-        sendResetPassword: async ({ user, url }) => {
-          const sent = await sendPasswordResetEmail(user.email, url, user.name);
-          if (!sent) throw new Error("Password reset email could not be sent");
-        },
-      },
-      emailVerification: {
-        sendVerificationEmail: async ({ user, url }) => {
-          const sent = await sendVerificationEmail(user.email, url, user.name);
-          if (!sent) throw new Error("Verification email could not be sent");
-        },
-        expiresIn: 60 * 60 * 24, // 24 hours
-      },
-      session: {
-        expiresIn: 60 * 60 * 24 * 30,
-        updateAge: 60 * 60 * 24,
-      },
-      advanced: {
-        useSecureCookies: !isDevelopment,
-        defaultCookieAttributes: {
-          sameSite: "lax",
-          secure: !isDevelopment,
-          httpOnly: true,
-        },
-      },
-      trustedOrigins: isDevelopment
-        ? [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:8080",
-            "http://127.0.0.1:8080",
-            "http://localhost:8081",
-            "http://127.0.0.1:8081",
-            "http://localhost:8082",
-            "http://127.0.0.1:8082",
-            "http://localhost:8083",
-            "http://127.0.0.1:8083",
-            "http://localhost:8084",
-            "http://127.0.0.1:8084",
-            "http://localhost:8085",
-            "http://127.0.0.1:8085",
-            "http://localhost:8086",
-            "http://127.0.0.1:8086",
-            "http://localhost:8087",
-            "http://127.0.0.1:8087",
-            "http://localhost:8088",
-            "http://127.0.0.1:8088",
-            "http://localhost:8089",
-            "http://127.0.0.1:8089",
-          ]
-        : [baseURL, "https://dettyconnect.scotttinys.workers.dev"],
-      secret: betterAuthSecret,
-      baseURL,
-      plugins,
-    } as BetterAuthOptions);
+    authInstance = createAuthInstance(baseURL);
+    authInstances.set(baseURL, authInstance);
   } catch (error) {
     console.error("[Better Auth] Initialization failed:", error);
     throw error;
   }
-
   return authInstance;
 };
 
 type AuthApi = ReturnType<typeof betterAuth>["api"];
 
-function createAuthProxy(request?: Request) {
+function createAuthProxy() {
   return {
     api: {
-      signUpEmail: async (options: Parameters<AuthApi["signUpEmail"]>[0]) => {
+      signUpEmail: async (options: Parameters<AuthApi["signUpEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.signUpEmail(options);
+        return authInstance.api.signUpEmail(options, request);
       },
-      signInEmail: async (options: Parameters<AuthApi["signInEmail"]>[0]) => {
+      signInEmail: async (options: Parameters<AuthApi["signInEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.signInEmail(options);
+        return authInstance.api.signInEmail(options, request);
       },
-      signOut: async (options: Parameters<AuthApi["signOut"]>[0]) => {
+      signOut: async (options: Parameters<AuthApi["signOut"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.signOut(options);
+        return authInstance.api.signOut(options, request);
       },
-      getSession: async (options: Parameters<AuthApi["getSession"]>[0]) => {
+      getSession: async (options: Parameters<AuthApi["getSession"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.getSession(options);
+        return authInstance.api.getSession(options, request);
       },
-      requestPasswordReset: async (options: Parameters<AuthApi["requestPasswordReset"]>[0]) => {
+      requestPasswordReset: async (options: Parameters<AuthApi["requestPasswordReset"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.requestPasswordReset(options);
+        return authInstance.api.requestPasswordReset(options, request);
       },
-      resetPassword: async (options: Parameters<AuthApi["resetPassword"]>[0]) => {
+      resetPassword: async (options: Parameters<AuthApi["resetPassword"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.resetPassword(options);
+        return authInstance.api.resetPassword(options, request);
       },
-      verifyEmail: async (options: Parameters<AuthApi["verifyEmail"]>[0]) => {
+      verifyEmail: async (options: Parameters<AuthApi["verifyEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.verifyEmail(options);
+        return authInstance.api.verifyEmail(options, request);
       },
-      sendVerificationEmail: async (options: Parameters<AuthApi["sendVerificationEmail"]>[0]) => {
+      sendVerificationEmail: async (options: Parameters<AuthApi["sendVerificationEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.sendVerificationEmail(options);
+        return authInstance.api.sendVerificationEmail(options, request);
       },
     },
   };

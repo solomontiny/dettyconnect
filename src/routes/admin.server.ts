@@ -48,9 +48,7 @@ async function getAdminUserId(): Promise<string | null> {
   if (!request?.headers) return null;
 
   const auth = await getAuth(request);
-  const session = await auth.api.getSession({
-    headers: request.headers,
-  });
+  const session = await auth.api.getSession({}, request);
 
   if (!session?.user) return null;
   if (!db) throw new Error("Admin authorization is unavailable");

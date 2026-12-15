@@ -63,9 +63,7 @@ async function getProfileIdFromAuthUserId(authUserId: string): Promise<string | 
 
 async function getAuthAndSession(request: Request) {
   const auth = await getAuth(request);
-  const session = await auth.api.getSession({
-    headers: request.headers,
-  });
+  const session = await auth.api.getSession({}, request);
   return { auth, session };
 }
 

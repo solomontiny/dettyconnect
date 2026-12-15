@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/user/profile")({
       GET: async ({ request }) => {
         try {
           const auth = await getAuth(request);
-          const session = await auth.api.getSession({ headers: request.headers });
+          const session = await auth.api.getSession({}, request);
 
           if (!session?.session || !session?.user) {
             return new Response(JSON.stringify({ error: "Unauthorized" }), {

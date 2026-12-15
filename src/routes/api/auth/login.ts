@@ -24,8 +24,7 @@ export const Route = createFileRoute("/api/auth/login")({
           const auth = await getAuth(request);
           const result = await auth.api.signInEmail({
             body: { email, password },
-            headers: request.headers,
-          });
+          }, request);
 
           if (!result.user) {
             return new Response(JSON.stringify({ error: "Invalid credentials" }), {

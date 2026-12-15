@@ -1,3 +1,4 @@
+import "dotenv/config";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -54,8 +55,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: Record<string, string>, ctx: unknown) {
     // Make Cloudflare secrets available globally for auth module initialization
+    // Merge env with process.env (loaded by dotenv/config) as fallback
     if (env && typeof globalThis !== "undefined") {
-      globalThis.__env__ = env;
+      globalThis.__env__ = { ...process.env, ...env };
     }
     try {
       const handler = await getServerEntry();
