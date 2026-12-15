@@ -57,6 +57,7 @@ import {
   updateTicketType,
   deleteTicketType,
 } from "@/lib/neon-queries";
+import { geocodeEventLocation } from "@/lib/geocoding";
 import { motion, AnimatePresence } from "framer-motion";
 import { getRequest } from "@tanstack/react-start/server";
 import { getAuth } from "@/lib/auth";
@@ -212,15 +213,23 @@ export const createEventFn = createServerFn({ method: "POST" })
     const rawEndsAt = data["ends_at"];
     const endsAt = typeof rawEndsAt === "string" && rawEndsAt.trim() !== "" ? rawEndsAt : null;
 
+    const venue = String(data["venue"] ?? "");
+    const address = String(data["address"] ?? "");
+    const city = String(data["city"] ?? "Lagos");
+
+    const { latitude, longitude } = await geocodeEventLocation(venue, address, city);
+
     return createEvent(userId, {
       name: String(data["name"] ?? ""),
       description: String(data["description"] ?? ""),
       category: String(data["category"] ?? ""),
       starts_at: String(data["starts_at"] ?? ""),
       ends_at: endsAt,
-      venue: String(data["venue"] ?? ""),
-      address: String(data["address"] ?? ""),
-      city: String(data["city"] ?? "Lagos"),
+      venue,
+      address,
+      city,
+      latitude,
+      longitude,
     });
   });
 
@@ -231,6 +240,29 @@ export const updateEventFn = createServerFn({ method: "POST" })
     if (!userId) throw new Error("Organizer access required");
 
     const { id, ...updates } = data;
+
+    // If venue, address, or city changed, geocode the new location
+    if (
+      typeof updates["venue"] === "string" ||
+      typeof updates["address"] === "string" ||
+      typeof updates["city"] === "string"
+    ) {
+      // Get current event data to fill in missing fields
+      if (db) {
+        const currentEvent = await db.execute(sql`
+          SELECT venue, address, city FROM events WHERE id = ${id}::uuid
+        `);
+        if (currentEvent.rows[0]) {
+          const current = currentEvent.rows[0] as { venue: string; address: string; city: string };
+          const venue = (updates["venue"] as string) ?? current.venue;
+          const address = (updates["address"] as string) ?? current.address;
+          const city = (updates["city"] as string) ?? current.city;
+          const { latitude, longitude } = await geocodeEventLocation(venue, address, city);
+          updates.latitude = latitude;
+          updates.longitude = longitude;
+        }
+      }
+    }
 
     return updateEvent(userId, id as string, updates);
   });

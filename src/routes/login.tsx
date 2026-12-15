@@ -19,7 +19,7 @@ function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch("/api/auth/sign-in/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -27,7 +27,7 @@ function LoginPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Sign in failed");
+        throw new Error(data.error || data.message || "Sign in failed");
       }
       toast.success("Welcome back!");
       window.location.href = "/account";

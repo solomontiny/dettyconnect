@@ -15,6 +15,13 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -877,7 +884,9 @@ function AdminDashboard() {
                   <Input
                     id="admin-event-name"
                     value={createEventFormData.name}
-                    onChange={(e) => setCreateEventFormData({ ...createEventFormData, name: e.target.value })}
+                    onChange={(e) =>
+                      setCreateEventFormData({ ...createEventFormData, name: e.target.value })
+                    }
                     required
                     placeholder="e.g., Afrobeats Festival Lagos"
                   />
@@ -888,7 +897,12 @@ function AdminDashboard() {
                     id="admin-event-description"
                     className="min-h-[100px] sm:min-h-[120px]"
                     value={createEventFormData.description}
-                    onChange={(e) => setCreateEventFormData({ ...createEventFormData, description: e.target.value })}
+                    onChange={(e) =>
+                      setCreateEventFormData({
+                        ...createEventFormData,
+                        description: e.target.value,
+                      })
+                    }
                     required
                     placeholder="Describe your event..."
                   />
@@ -897,7 +911,9 @@ function AdminDashboard() {
                   <Label htmlFor="admin-event-organizer">Organizer</Label>
                   <Select
                     value={createEventFormData.organizer_id}
-                    onValueChange={(v) => setCreateEventFormData({ ...createEventFormData, organizer_id: v })}
+                    onValueChange={(v) =>
+                      setCreateEventFormData({ ...createEventFormData, organizer_id: v })
+                    }
                     required
                   >
                     <SelectTrigger>
@@ -916,7 +932,9 @@ function AdminDashboard() {
                   <Label htmlFor="admin-event-category">Category</Label>
                   <Select
                     value={createEventFormData.category}
-                    onValueChange={(v) => setCreateEventFormData({ ...createEventFormData, category: v })}
+                    onValueChange={(v) =>
+                      setCreateEventFormData({ ...createEventFormData, category: v })
+                    }
                     required
                   >
                     <SelectTrigger>
@@ -938,7 +956,12 @@ function AdminDashboard() {
                       id="admin-event-starts_at"
                       type="datetime-local"
                       value={createEventFormData.starts_at}
-                      onChange={(e) => setCreateEventFormData({ ...createEventFormData, starts_at: e.target.value })}
+                      onChange={(e) =>
+                        setCreateEventFormData({
+                          ...createEventFormData,
+                          starts_at: e.target.value,
+                        })
+                      }
                       required
                     />
                   </div>
@@ -948,7 +971,9 @@ function AdminDashboard() {
                       id="admin-event-ends_at"
                       type="datetime-local"
                       value={createEventFormData.ends_at}
-                      onChange={(e) => setCreateEventFormData({ ...createEventFormData, ends_at: e.target.value })}
+                      onChange={(e) =>
+                        setCreateEventFormData({ ...createEventFormData, ends_at: e.target.value })
+                      }
                     />
                   </div>
                 </div>
@@ -957,7 +982,9 @@ function AdminDashboard() {
                   <Input
                     id="admin-event-venue"
                     value={createEventFormData.venue}
-                    onChange={(e) => setCreateEventFormData({ ...createEventFormData, venue: e.target.value })}
+                    onChange={(e) =>
+                      setCreateEventFormData({ ...createEventFormData, venue: e.target.value })
+                    }
                     required
                     placeholder="e.g., Eko Convention Center"
                   />
@@ -968,7 +995,9 @@ function AdminDashboard() {
                     <Input
                       id="admin-event-address"
                       value={createEventFormData.address}
-                      onChange={(e) => setCreateEventFormData({ ...createEventFormData, address: e.target.value })}
+                      onChange={(e) =>
+                        setCreateEventFormData({ ...createEventFormData, address: e.target.value })
+                      }
                       placeholder="e.g., Plot 1415, Adetokunbo Ademola St, Victoria Island"
                     />
                   </div>
@@ -977,7 +1006,9 @@ function AdminDashboard() {
                     <Input
                       id="admin-event-city"
                       value={createEventFormData.city}
-                      onChange={(e) => setCreateEventFormData({ ...createEventFormData, city: e.target.value })}
+                      onChange={(e) =>
+                        setCreateEventFormData({ ...createEventFormData, city: e.target.value })
+                      }
                       placeholder="Lagos"
                     />
                   </div>
@@ -1020,12 +1051,16 @@ function AdminDashboard() {
                               <X className="h-4 w-4" />
                             </button>
                           </div>
-                          <p className="text-sm text-muted-foreground mt-2">Click to change poster</p>
+                          <p className="text-sm text-muted-foreground mt-2">
+                            Click to change poster
+                          </p>
                         </>
                       ) : (
                         <>
                           <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">Click to upload poster (max 5MB)</p>
+                          <p className="text-sm text-muted-foreground">
+                            Click to upload poster (max 5MB)
+                          </p>
                           <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
                         </>
                       )}
@@ -1054,7 +1089,6 @@ function AdminDashboard() {
               </form>
             </DialogContent>
           </Dialog>
-
         </TabsContent>
 
         <TabsContent value="orders" className="mt-6">

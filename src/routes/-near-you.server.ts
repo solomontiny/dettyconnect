@@ -210,7 +210,10 @@ export const getExternalEvents = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<ExternalEventListing[]> => {
     const apiKey =
       globalThis.__env__?.["TICKETMASTER_API_KEY"] ?? process.env["TICKETMASTER_API_KEY"];
-    if (!apiKey) return [];
+    if (!apiKey) {
+      console.warn("[Ticketmaster] TICKETMASTER_API_KEY not configured. External event discovery disabled.");
+      return [];
+    }
 
     try {
       const options: { city?: string; category?: string } = {};

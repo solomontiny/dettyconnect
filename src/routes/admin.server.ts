@@ -15,6 +15,7 @@ import {
   getAdminTicketStats,
   createEvent,
 } from "@/lib/neon-queries";
+import { geocodeEventLocation } from "@/lib/geocoding";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -158,16 +159,24 @@ export const createAdminEventFn = createServerFn({ method: "POST" })
     const endsAt = typeof rawEndsAt === "string" && rawEndsAt.trim() !== "" ? rawEndsAt : null;
     const bannerUrl = data["banner_url"] as string | null;
 
+    const venue = String(data["venue"] ?? "");
+    const address = String(data["address"] ?? "");
+    const city = String(data["city"] ?? "Lagos");
+
+    const { latitude, longitude } = await geocodeEventLocation(venue, address, city);
+
     return createEvent(userId, {
       name: String(data["name"] ?? ""),
       description: String(data["description"] ?? ""),
       category: String(data["category"] ?? ""),
       starts_at: String(data["starts_at"] ?? ""),
       ends_at: endsAt,
-      venue: String(data["venue"] ?? ""),
-      address: String(data["address"] ?? ""),
-      city: String(data["city"] ?? "Lagos"),
+      venue,
+      address,
+      city,
       banner_url: bannerUrl,
+      latitude,
+      longitude,
     });
   });
 

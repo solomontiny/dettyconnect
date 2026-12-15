@@ -470,6 +470,8 @@ export async function createEvent(
     address: string;
     city: string;
     banner_url?: string | null;
+    latitude?: string | null;
+    longitude?: string | null;
   },
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
@@ -492,10 +494,12 @@ export async function createEvent(
 
   const endsAtValue = data.ends_at && data.ends_at.trim() !== "" ? data.ends_at : null;
   const bannerUrlValue = data.banner_url && data.banner_url.trim() !== "" ? data.banner_url : null;
+  const latitudeValue = data.latitude && data.latitude.trim() !== "" ? data.latitude : null;
+  const longitudeValue = data.longitude && data.longitude.trim() !== "" ? data.longitude : null;
 
   const result = await db.execute(sql`
-    INSERT INTO events (organizer_id, name, slug, description, category, starts_at, ends_at, venue, address, city, status, banner_url)
-    VALUES (${organizerId}, ${data.name}, ${slug}, ${data.description}, ${data.category}, ${data.starts_at}, ${endsAtValue}, ${data.venue}, ${data.address}, ${data.city}, 'draft', ${bannerUrlValue})
+    INSERT INTO events (organizer_id, name, slug, description, category, starts_at, ends_at, venue, address, city, status, banner_url, latitude, longitude)
+    VALUES (${organizerId}, ${data.name}, ${slug}, ${data.description}, ${data.category}, ${data.starts_at}, ${endsAtValue}, ${data.venue}, ${data.address}, ${data.city}, 'draft', ${bannerUrlValue}, ${latitudeValue}, ${longitudeValue})
     RETURNING id
   `);
 
@@ -547,6 +551,20 @@ export async function updateEvent(
         ? updates["banner_url"]
         : null;
     setFragments.push(sql`banner_url = ${bannerUrl}`);
+  }
+  if ("latitude" in updates) {
+    const latitude =
+      typeof updates["latitude"] === "string" && updates["latitude"].trim() !== ""
+        ? updates["latitude"]
+        : null;
+    setFragments.push(sql`latitude = ${latitude}`);
+  }
+  if ("longitude" in updates) {
+    const longitude =
+      typeof updates["longitude"] === "string" && updates["longitude"].trim() !== ""
+        ? updates["longitude"]
+        : null;
+    setFragments.push(sql`longitude = ${longitude}`);
   }
 
   if (setFragments.length === 0) {
