@@ -171,6 +171,7 @@ export function Navigation() {
   const navLinks = [
     { href: "/", label: "Events" },
     { href: "/discover", label: "Discover" },
+    { href: "/near-you", label: "Near You" },
     { href: "/organizer/apply", label: "Host an Event" },
   ] as const;
 
@@ -456,6 +457,14 @@ export function RootLayout() {
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
                       All Events
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/near-you"
+                      className="text-sm text-background/65 transition-colors hover:text-amber-300"
+                    >
+                      Near You
                     </Link>
                   </li>
                   <li>
