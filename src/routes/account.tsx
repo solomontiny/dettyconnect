@@ -22,6 +22,8 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { getUserTickets, getUserOrders, getUserProfile } from "@/lib/neon-queries";
 import { getAuthenticatedProfileId, getUserRoles } from "@/lib/authz";
+import { useI18n } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n";
 
 interface TicketWithEvent {
   id: string;
@@ -107,6 +109,7 @@ export const getUserProfileFn = createServerFn({ method: "GET" })
   });
 
 function AccountPage() {
+  const { t, formatPrice } = useI18n();
   const { data: tickets, isLoading: ticketsLoading } = useQuery({
     queryKey: ["user-tickets"],
     queryFn: () => getUserTicketsFn(),
@@ -152,8 +155,8 @@ function AccountPage() {
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
       <div className="mb-8">
-        <h1 className="font-display text-3xl font-bold">My Account</h1>
-        <p className="text-muted-foreground mt-1">Manage your tickets, orders, and profile</p>
+        <h1 className="font-display text-3xl font-bold">{t("account.title")}</h1>
+        <p className="text-muted-foreground mt-1">{t("account.subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -183,7 +186,7 @@ function AccountPage() {
                   className="w-full"
                   onClick={() => (window.location.href = "/account/settings")}
                 >
-                  Edit Profile
+                  {t("account.editProfile")}
                 </Button>
               </div>
             </CardContent>
@@ -195,7 +198,7 @@ function AccountPage() {
               className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-primary text-primary-foreground"
             >
               <Ticket className="h-4 w-4" />
-              My Tickets
+              {t("account.myTickets")}
             </Link>
             <Link
               to="/tickets/$ticketId"
@@ -203,7 +206,7 @@ function AccountPage() {
               className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
             >
               <TicketCheck className="h-4 w-4" />
-              Order History
+              {t("account.orders")}
             </Link>
             {roles.includes("organizer") && (
               <Link
@@ -211,7 +214,7 @@ function AccountPage() {
                 className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
               >
                 <Calendar className="h-4 w-4" />
-                Organizer Dashboard
+                {t("account.organizerDashboard")}
               </Link>
             )}
             {roles.includes("admin") && (
@@ -227,7 +230,7 @@ function AccountPage() {
                     d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
                   />
                 </svg>
-                Admin Dashboard
+                {t("account.adminDashboard")}
               </Link>
             )}
           </nav>
@@ -237,30 +240,30 @@ function AccountPage() {
           <Tabs defaultValue="tickets" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="tickets">
-                My Tickets ({upcomingTickets.length + pastTickets.length})
+                {t("account.tickets")} ({upcomingTickets.length + pastTickets.length})
               </TabsTrigger>
-              <TabsTrigger value="orders">Order History ({orders?.length ?? 0})</TabsTrigger>
+              <TabsTrigger value="orders">{t("account.orders")} ({orders?.length ?? 0})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="tickets" className="mt-6">
               {upcomingTickets.length > 0 && (
                 <div className="mb-8">
-                  <h2 className="text-lg font-semibold mb-4">Upcoming Events</h2>
+                  <h2 className="text-lg font-semibold mb-4">{t("account.upcomingEvents")}</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {upcomingTickets.map((ticket) => (
-                      <TicketCard key={ticket.id} ticket={ticket} />
-                    ))}
+              {upcomingTickets.map((ticket) => (
+                <TicketCard key={ticket.id} ticket={ticket} t={t} formatPrice={formatPrice} />
+              ))}
                   </div>
                 </div>
               )}
 
               {pastTickets.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold mb-4">Past Events</h2>
+                  <h2 className="text-lg font-semibold mb-4">{t("account.pastEvents")}</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {pastTickets.map((ticket) => (
-                      <TicketCard key={ticket.id} ticket={ticket} />
-                    ))}
+              {pastTickets.map((ticket) => (
+                <TicketCard key={ticket.id} ticket={ticket} t={t} formatPrice={formatPrice} />
+              ))}
                   </div>
                 </div>
               )}
@@ -268,14 +271,14 @@ function AccountPage() {
               {tickets?.length === 0 && (
                 <div className="text-center py-16">
                   <Ticket className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">No tickets yet</h3>
+                  <h3 className="text-xl font-semibold mb-2">{t("account.noTicketsYet")}</h3>
                   <p className="text-muted-foreground mb-6">
-                    Start exploring events to get your first ticket!
+                    {t("account.startExploring")}
                   </p>
                   <Link to="/discover">
                     <Button className="gap-2">
                       <ArrowRight className="h-4 w-4" />
-                      Browse Events
+                      {t("account.browseEvents")}
                     </Button>
                   </Link>
                 </div>
@@ -285,21 +288,21 @@ function AccountPage() {
             <TabsContent value="orders" className="mt-6">
               {orders && orders.length > 0 ? (
                 <div className="space-y-4">
-                  {orders.map((order) => (
-                    <OrderCard key={order.id} order={order} />
-                  ))}
+              {orders.map((order) => (
+                <OrderCard key={order.id} order={order} t={t} formatPrice={formatPrice} />
+              ))}
                 </div>
               ) : (
                 <div className="text-center py-16">
                   <TicketCheck className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">No orders yet</h3>
+                  <h3 className="text-xl font-semibold mb-2">{t("account.noOrdersYet")}</h3>
                   <p className="text-muted-foreground mb-6">
-                    Your purchase history will appear here.
+                    {t("account.purchaseHistory")}
                   </p>
                   <Link to="/discover">
                     <Button className="gap-2">
                       <ArrowRight className="h-4 w-4" />
-                      Browse Events
+                      {t("account.browseEvents")}
                     </Button>
                   </Link>
                 </div>
@@ -325,7 +328,7 @@ function getStatusBadge(status: string) {
   return config[status] ?? { variant: "outline", label: status };
 }
 
-function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
+function TicketCard({ ticket, t, formatPrice }: { ticket: TicketWithEvent; t: (key: TranslationKey) => string; formatPrice: (amount: number) => string }) {
   const event = ticket.events;
   const ticketType = ticket.ticket_types;
   const isUpcoming = new Date(event.starts_at) > new Date();
@@ -381,7 +384,7 @@ function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
           </div>
           <div className="mt-3 pt-3 border-t flex items-center justify-between">
             <span className="font-medium text-primary">
-              {ticketType.price_ngn === 0 ? "Free" : `₦${ticketType.price_ngn.toLocaleString()}`}
+              {formatPrice(ticketType.price_ngn)}
             </span>
             <span className="font-mono text-xs text-muted-foreground">{ticket.ticket_number}</span>
           </div>
@@ -391,17 +394,17 @@ function TicketCard({ ticket }: { ticket: TicketWithEvent }) {
   );
 }
 
-function OrderCard({ order }: { order: OrderWithItems }) {
+function OrderCard({ order, t, formatPrice }: { order: OrderWithItems; t: (key: TranslationKey) => string; formatPrice: (amount: number) => string }) {
   const event = order.events;
   const statusConfig: Record<
     string,
     { variant: "default" | "secondary" | "destructive" | "outline"; label: string }
   > = {
-    paid: { variant: "default", label: "Paid" },
-    pending: { variant: "outline", label: "Pending" },
-    failed: { variant: "destructive", label: "Failed" },
-    expired: { variant: "secondary", label: "Expired" },
-    refunded: { variant: "secondary", label: "Refunded" },
+    paid: { variant: "default", label: t("status.paid") },
+    pending: { variant: "outline", label: t("status.pending") },
+    failed: { variant: "destructive", label: t("status.failed") },
+    expired: { variant: "secondary", label: t("status.expired") },
+    refunded: { variant: "secondary", label: t("status.refunded") },
   };
   const config = statusConfig[order.payment_status] ?? {
     variant: "outline",
@@ -429,7 +432,7 @@ function OrderCard({ order }: { order: OrderWithItems }) {
               {config.label}
             </Badge>
             <p className="font-semibold text-lg text-primary">
-              ₦{order.amount_ngn.toLocaleString()}
+              {formatPrice(order.amount_ngn)}
             </p>
             <p className="text-xs text-muted-foreground">{order.transaction_reference}</p>
             <p className="text-xs text-muted-foreground">

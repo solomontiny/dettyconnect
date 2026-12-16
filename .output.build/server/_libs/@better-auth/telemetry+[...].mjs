@@ -1,4 +1,4 @@
-import { An as logger, Bn as isWorkerd, En as toBufferSource, Fn as getEnvVar, Mn as ENV, Nn as env, On as createRandomStringGenerator, P as getWebcryptoSubtle, Pn as getBooleanEnvVar, Rn as isTest, Tn as base64Url, a as betterFetch, wn as base64, zn as getRuntimeName } from "./core+[...].mjs";
+import { B as toBufferSource, Cn as getBooleanEnvVar, Dn as isTest, On as getRuntimeName, R as base64, Sn as env$1, gn as getWebcryptoSubtle, h as createRandomStringGenerator, kn as isWorkerd, s as betterFetch, vn as logger, wn as getEnvVar, xn as ENV, z as base64Url } from "./core+[...].mjs";
 import processModule from "node:process";
 //#region node_modules/@better-auth/utils/dist/hash.mjs
 function createHash(algorithm, encoding) {
@@ -246,7 +246,7 @@ async function detectFramework() {
 	}
 }
 function detectPackageManager() {
-	const userAgent = env.npm_config_user_agent;
+	const userAgent = env$1.npm_config_user_agent;
 	if (!userAgent) return;
 	const pmSpec = userAgent.split(" ")[0];
 	const separatorPos = pmSpec.lastIndexOf("/");
@@ -257,7 +257,7 @@ function detectPackageManager() {
 	};
 }
 function getVendor() {
-	const hasAny = (...keys) => keys.some((k) => Boolean(env[k]));
+	const hasAny = (...keys) => keys.some((k) => Boolean(env$1[k]));
 	if (hasAny("CF_PAGES", "CF_PAGES_URL", "CF_ACCOUNT_ID") || isWorkerd()) return "cloudflare";
 	if (hasAny("VERCEL", "VERCEL_URL", "VERCEL_ENV")) return "vercel";
 	if (hasAny("NETLIFY", "NETLIFY_URL")) return "netlify";
@@ -289,7 +289,7 @@ async function detectSystemInfo() {
 	};
 }
 function isCI() {
-	return env.CI !== "false" && ("BUILD_ID" in env || "BUILD_NUMBER" in env || "CI" in env || "CI_APP_ID" in env || "CI_BUILD_ID" in env || "CI_BUILD_NUMBER" in env || "CI_NAME" in env || "CONTINUOUS_INTEGRATION" in env || "RUN_ID" in env);
+	return env$1.CI !== "false" && ("BUILD_ID" in env$1 || "BUILD_NUMBER" in env$1 || "CI" in env$1 || "CI_APP_ID" in env$1 || "CI_BUILD_ID" in env$1 || "CI_BUILD_NUMBER" in env$1 || "CI_NAME" in env$1 || "CONTINUOUS_INTEGRATION" in env$1 || "RUN_ID" in env$1);
 }
 function detectRuntime() {
 	const name = getRuntimeName();

@@ -64,6 +64,8 @@ import { getAuth } from "@/lib/auth";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface OrganizerEvent {
   id: string;
   name: string;
@@ -258,8 +260,8 @@ export const updateEventFn = createServerFn({ method: "POST" })
           const address = (updates["address"] as string) ?? current.address;
           const city = (updates["city"] as string) ?? current.city;
           const { latitude, longitude } = await geocodeEventLocation(venue, address, city);
-          updates.latitude = latitude;
-          updates.longitude = longitude;
+          updates["latitude"] = latitude;
+          updates["longitude"] = longitude;
         }
       }
     }

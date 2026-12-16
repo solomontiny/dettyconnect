@@ -202,35 +202,35 @@ function createAuthProxy() {
     api: {
       signUpEmail: async (options: Parameters<AuthApi["signUpEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.signUpEmail(options, request);
+        return authInstance.api.signUpEmail(options);
       },
       signInEmail: async (options: Parameters<AuthApi["signInEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.signInEmail(options, request);
+        return authInstance.api.signInEmail(options);
       },
       signOut: async (options: Parameters<AuthApi["signOut"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.signOut(options, request);
+        return authInstance.api.signOut(options);
       },
       getSession: async (options: Parameters<AuthApi["getSession"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.getSession(options, request);
+        return authInstance.api.getSession(options);
       },
       requestPasswordReset: async (options: Parameters<AuthApi["requestPasswordReset"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.requestPasswordReset(options, request);
+        return authInstance.api.requestPasswordReset(options);
       },
       resetPassword: async (options: Parameters<AuthApi["resetPassword"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.resetPassword(options, request);
+        return authInstance.api.resetPassword(options);
       },
       verifyEmail: async (options: Parameters<AuthApi["verifyEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.verifyEmail(options, request);
+        return authInstance.api.verifyEmail(options);
       },
       sendVerificationEmail: async (options: Parameters<AuthApi["sendVerificationEmail"]>[0], request?: Request) => {
         const authInstance = await getAuth(request);
-        return authInstance.api.sendVerificationEmail(options, request);
+        return authInstance.api.sendVerificationEmail(options);
       },
     },
   };

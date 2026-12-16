@@ -152,7 +152,7 @@ export const createAdminEventFn = createServerFn({ method: "POST" })
     if (!userId) throw new Error("Admin access required");
 
     // Admins can specify organizer_id directly, or we use the first organizer
-    const organizerId = data.organizer_id as string;
+    const organizerId = data["organizer_id"] as string;
     if (!organizerId) throw new Error("Organizer ID required");
 
     const rawEndsAt = data["ends_at"];

@@ -8,8 +8,10 @@ import { Loader2, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { BrandLogo } from "@/components/navigation";
+import { useI18n } from "@/lib/i18n";
 
 function LoginPage() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -27,12 +29,12 @@ function LoginPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || data.message || "Sign in failed");
+        throw new Error(data.error || data.message || t("notifications.signInFailed"));
       }
-      toast.success("Welcome back!");
+      toast.success(t("notifications.welcomeBack"));
       window.location.href = "/account";
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Sign in failed");
+      toast.error(error instanceof Error ? error.message : t("notifications.signInFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -47,13 +49,13 @@ function LoginPage() {
               <BrandLogo className="h-8" />
             </Link>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Member Access
+              {t("auth.welcomeBack")}
             </p>
             <h1 className="mt-1.5 font-display text-4xl font-extrabold tracking-tight text-foreground">
-              Welcome back
+              {t("auth.welcomeBack")}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Sign in to access your QR tickets, saved events, and orders.
+              {t("auth.signInToAccess")}
             </p>
           </div>
 
@@ -64,7 +66,7 @@ function LoginPage() {
                   htmlFor="email"
                   className="text-xs font-semibold uppercase tracking-[0.08em]"
                 >
-                  Email
+                  {t("auth.email")}
                 </Label>
                 <div className="relative">
                   <Mail
@@ -89,7 +91,7 @@ function LoginPage() {
                   htmlFor="password"
                   className="text-xs font-semibold uppercase tracking-[0.08em]"
                 >
-                  Password
+                  {t("auth.password")}
                 </Label>
                 <div className="relative">
                   <Lock
@@ -125,10 +127,10 @@ function LoginPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    Signing in...
+                    {t("auth.signingIn")}
                   </>
                 ) : (
-                  "Sign in"
+                  t("auth.signIn")
                 )}
               </Button>
 
@@ -137,7 +139,7 @@ function LoginPage() {
                   to="/forgot-password"
                   className="text-sm font-medium text-primary hover:underline underline-offset-2"
                 >
-                  Forgot password?
+                  {t("auth.forgotPassword")}
                 </Link>
               </div>
 
@@ -146,7 +148,7 @@ function LoginPage() {
                   <Separator />
                 </div>
                 <div className="relative flex justify-center text-[11px] uppercase tracking-[0.12em]">
-                  <span className="bg-background px-3 text-muted-foreground">Or continue with</span>
+                  <span className="bg-background px-3 text-muted-foreground">{t("auth.orContinueWith")}</span>
                 </div>
               </div>
 
@@ -155,9 +157,7 @@ function LoginPage() {
                 variant="outline"
                 className="h-11 w-full gap-2 rounded-sm font-medium"
                 onClick={() => {
-                  toast.info(
-                    "Google sign-in is not enabled yet. Please sign in with email and password.",
-                  );
+                  toast.info(t("auth.googleNotEnabled"));
                 }}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -184,12 +184,12 @@ function LoginPage() {
           </div>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{" "}
+            {t("auth.dontHaveAccount")}{" "}
             <Link
               to="/signup"
               className="font-semibold text-foreground hover:underline underline-offset-4"
             >
-              Create account
+              {t("auth.createAccount")}
             </Link>
           </p>
         </div>

@@ -47,6 +47,9 @@ export async function geocodeAddress(
     }
 
     const result = results[0];
+    if (!result) {
+      return null;
+    }
     const geocodeResult: GeocodeResult = {
       latitude: parseFloat(result.lat),
       longitude: parseFloat(result.lon),

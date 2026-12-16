@@ -28,6 +28,7 @@ import { sql } from "drizzle-orm";
 import { EventCard, EventCardSkeleton, EventCardFeatured } from "@/components/event-card";
 import type { EventItem } from "@/lib/events";
 import { getTicketmasterLagosEvents, type ExternalEventListing } from "@/lib/event-providers";
+import { useI18n } from "@/lib/i18n";
 
 type Event = EventItem;
 
@@ -54,6 +55,8 @@ function normalizeDiscoverRow(row: Record<string, unknown>): Event {
     venue: String(row["venue"] ?? ""),
     address: String(row["address"] ?? ""),
     city: String(row["city"] ?? ""),
+    latitude: (row["latitude"] as string | null) ?? null,
+    longitude: (row["longitude"] as string | null) ?? null,
     status: String(row["status"] ?? "published"),
     is_featured: Boolean(row["is_featured"]),
     ticket_types: rawTicketTypes.map((tt) => ({
@@ -245,6 +248,7 @@ function DiscoverFiltersPanel({
   onClearFilters: () => void;
   hasActiveFilters: boolean;
 }) {
+  const { t } = useI18n();
   const search = useSearch({ from: "/discover" });
   const navigate = useNavigate();
 
@@ -267,11 +271,11 @@ function DiscoverFiltersPanel({
   return (
     <div className="bg-card border border-border p-4 md:p-6">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-lg">Filters</h3>
+        <h3 className="font-semibold text-lg">{t("discover.filters")}</h3>
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" onClick={onClearFilters} className="gap-1.5 text-sm">
             <X className="h-3.5 w-3.5" />
-            Clear all ({activeFilterCount})
+            {t("discover.clearFilters")} ({activeFilterCount})
           </Button>
         )}
       </div>
@@ -282,13 +286,13 @@ function DiscoverFiltersPanel({
             htmlFor="search"
             className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2"
           >
-            Search
+            {t("discover.filters")}
           </label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               id="search"
-              placeholder="Search events, venues, artists..."
+              placeholder={t("nav.searchPlaceholder")}
               value={search["q"] ?? ""}
               onChange={(e) => updateSearch("q", e.target.value || undefined)}
               className={`pl-10 ${search["q"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}`}
@@ -301,7 +305,7 @@ function DiscoverFiltersPanel({
             htmlFor="category"
             className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2"
           >
-            Category
+            {t("discover.categories")}
           </label>
           <Select
             value={search["category"] || "__all__"}
@@ -311,10 +315,10 @@ function DiscoverFiltersPanel({
               id="category"
               className={search["category"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
             >
-              <SelectValue placeholder="All categories" />
+              <SelectValue placeholder={t("discover.allEvents")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">All categories</SelectItem>
+              <SelectItem value="__all__">{t("discover.allEvents")}</SelectItem>
               {categories.map((cat) => (
                 <SelectItem key={cat} value={cat}>
                   {cat}
@@ -329,7 +333,7 @@ function DiscoverFiltersPanel({
             htmlFor="city"
             className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2"
           >
-            City
+            {t("discover.cities")}
           </label>
           <Select
             value={search["city"] || "__all__"}
@@ -395,7 +399,7 @@ function DiscoverFiltersPanel({
               className="rounded border-input accent-amber-700 h-4 w-4"
             />
             <span className={search["featured"] === "true" ? "font-medium text-amber-800" : ""}>
-              Featured only
+              {t("discover.featured")}
             </span>
           </label>
         </div>
@@ -423,6 +427,7 @@ function DiscoverResults({
   onRetry: () => void;
   hasActiveFilters: boolean;
 }) {
+  const { t } = useI18n();
   const search = useSearch({ from: "/discover" });
   const navigate = useNavigate();
 
@@ -439,10 +444,10 @@ function DiscoverResults({
   if (isError) {
     return (
       <div className="border border-border bg-secondary/40 py-16 text-center">
-        <h3 className="text-xl font-semibold mb-2">Events are temporarily unavailable</h3>
-        <p className="text-muted-foreground mb-5">Please try again in a moment.</p>
+        <h3 className="text-xl font-semibold mb-2">{t("discover.noEventsFound")}</h3>
+        <p className="text-muted-foreground mb-5">{t("common.error")}</p>
         <Button variant="outline" onClick={onRetry}>
-          Try again
+          {t("common.retry")}
         </Button>
       </div>
     );
@@ -464,7 +469,7 @@ function DiscoverResults({
             </div>
           </div>
           <h3 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
-            No events found
+            {t("discover.noEventsFound")}
           </h3>
           <p className="text-muted-foreground mb-8 max-w-sm mx-auto leading-relaxed">
             {hasActiveFilters
@@ -481,14 +486,14 @@ function DiscoverResults({
               className="gap-2"
             >
               <X className="h-4 w-4" />
-              Clear all filters
+              {t("discover.clearFilters")}
             </Button>
           )}
           {!hasActiveFilters && (
             <Button asChild variant="secondary" className="mt-4 gap-2">
               <Link to="/discover" search={{ featured: "true" }}>
                 <Star className="h-4 w-4" />
-                View Featured Events
+                {t("discover.featured")}
               </Link>
             </Button>
           )}
@@ -541,6 +546,7 @@ function DiscoverResults({
 }
 
 function DiscoverPage() {
+  const { t } = useI18n();
   const search = useSearch({ from: "/discover" });
   const navigate = useNavigate();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -590,10 +596,10 @@ function DiscoverPage() {
             DETTYCONNECT / THE CITY
           </p>
           <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
-            Discover events
+            {t("discover.title")}
           </h1>
           <p className="text-muted-foreground mt-2">
-            Find your next experience in Lagos and beyond.
+            {t("discover.subtitle")}
           </p>
         </div>
 
@@ -601,12 +607,12 @@ function DiscoverPage() {
           <SheetTrigger asChild>
             <Button variant="outline" className="lg:hidden gap-2 self-start sm:self-auto">
               <SlidersHorizontal className="h-4 w-4" />
-              Filters
+              {t("discover.filters")}
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-[88vw] max-w-sm overflow-y-auto">
             <SheetHeader className="mb-4">
-              <SheetTitle>Filter Events</SheetTitle>
+              <SheetTitle>{t("discover.filters")}</SheetTitle>
             </SheetHeader>
             <DiscoverFiltersPanel
               categories={categories ?? []}

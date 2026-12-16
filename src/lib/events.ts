@@ -34,6 +34,8 @@ export interface EventItem {
   venue: string;
   address: string;
   city: string;
+  latitude: string | null;
+  longitude: string | null;
   status: string;
   is_featured: boolean;
   organizer_id?: string;

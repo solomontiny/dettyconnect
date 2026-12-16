@@ -28,6 +28,7 @@ import {
   type EventPriceFilter,
 } from "@/lib/events";
 import { EventCard, EventCardFeatured } from "@/components/event-card";
+import { useI18n } from "@/lib/i18n";
 
 type Event = EventItem;
 
@@ -54,6 +55,8 @@ function normalizeHomepageRow(row: Record<string, unknown>): Event {
     venue: String(row["venue"] ?? ""),
     address: String(row["address"] ?? ""),
     city: String(row["city"] ?? ""),
+    latitude: (row["latitude"] as string | null) ?? null,
+    longitude: (row["longitude"] as string | null) ?? null,
     status: String(row["status"] ?? "published"),
     is_featured: Boolean(row["is_featured"]),
     ticket_types: rawTicketTypes.map((tt) => ({
@@ -175,6 +178,7 @@ export const getCategories = createServerFn({ method: "GET" })
   });
 
 function HeroSection() {
+  const { t, formatPrice } = useI18n();
   const [shouldPlayHero, setShouldPlayHero] = useState(false);
 
   useEffect(() => {
@@ -199,7 +203,7 @@ function HeroSection() {
             >
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 <span className="h-px w-8 bg-amber-600" />
-                Lagos, Nigeria · What's on
+                {t("hero.title").split("?")[0]} · What's on
               </span>
             </motion.div>
 
@@ -210,7 +214,7 @@ function HeroSection() {
               className="font-display text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] font-bold tracking-tight text-black leading-[0.95] mb-6"
               suppressHydrationWarning
             >
-              Lagos, what's the <span className="text-amber-700">move?</span>
+              {t("hero.title")}
             </motion.h1>
 
             <motion.p
@@ -219,8 +223,7 @@ function HeroSection() {
               transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="max-w-xl text-base md:text-lg text-gray-700 mb-8 leading-8"
             >
-              Discover the parties, live experiences and culture shaping the city. Find your people
-              and book your next night out.
+              {t("hero.subtitle")}
             </motion.p>
 
             <motion.div
@@ -236,7 +239,7 @@ function HeroSection() {
               >
                 <Link to="/discover">
                   <Search className="h-5 w-5" />
-                  Explore Events
+                  {t("hero.cta")}
                 </Link>
               </Button>
               <Button
@@ -247,7 +250,7 @@ function HeroSection() {
               >
                 <Link to="/organizer/apply">
                   <Ticket className="h-5 w-5" />
-                  Host an Event
+                  {t("hero.secondaryCta")}
                 </Link>
               </Button>
             </motion.div>
@@ -439,6 +442,7 @@ function EventPosterCarousel() {
 }
 
 function DiscoverySection() {
+  const { t } = useI18n();
   const {
     data: events,
     isLoading,
@@ -467,10 +471,10 @@ function DiscoverySection() {
         <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-              Find your next night out
+              {t("discover.subtitle")}
             </p>
             <h2 className="font-display text-3xl font-bold text-black md:text-4xl">
-              Popular Events
+              {t("discover.title")}
             </h2>
           </div>
           <Link
@@ -528,13 +532,13 @@ function DiscoverySection() {
         </div>
         {isError ? (
           <div className="border border-border bg-secondary/40 py-10 text-center">
-            <p className="text-muted-foreground">Popular events are temporarily unavailable.</p>
+            <p className="text-muted-foreground">{t("discover.noEventsFound")}</p>
             <button
               type="button"
               onClick={() => void refetch()}
               className="mt-3 text-sm font-semibold text-amber-700 hover:underline"
             >
-              Try again
+              {t("common.retry")}
             </button>
           </div>
         ) : isLoading ? (
@@ -559,7 +563,7 @@ function DiscoverySection() {
           </div>
         ) : upcomingEvents.length > 0 ? (
           <div className="border border-border bg-secondary/40 py-10 text-center">
-            <p className="text-muted-foreground">No events match these filters.</p>
+            <p className="text-muted-foreground">{t("discover.noEventsFound")}</p>
             <button
               type="button"
               onClick={() => {
@@ -568,16 +572,16 @@ function DiscoverySection() {
               }}
               className="mt-3 text-sm font-semibold text-amber-800 hover:underline"
             >
-              Clear filters
+              {t("discover.clearFilters")}
             </button>
           </div>
         ) : (
           <div className="border border-border bg-secondary/40 py-12 text-center">
             <p className="text-muted-foreground mb-4">
-              No published events yet. Check back soon to discover what’s on.
+              No published events yet. Check back soon to discover what's on.
             </p>
             <Button asChild variant="outline">
-              <Link to="/discover">Browse Discover</Link>
+              <Link to="/discover">{t("discover.allEvents")}</Link>
             </Button>
           </div>
         )}
@@ -587,6 +591,7 @@ function DiscoverySection() {
 }
 
 function CategoriesSection() {
+  const { t } = useI18n();
   const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     Music: Music,
     "Food & Drink": Users,
@@ -610,7 +615,7 @@ function CategoriesSection() {
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="text-center mb-12 md:mb-16">
           <h2 className="font-display text-3xl md:text-4xl font-bold text-black">
-            Browse by category
+            {t("discover.categories")}
           </h2>
           <p className="text-gray-600 mt-2">Find events that match your vibe</p>
         </div>
@@ -647,6 +652,7 @@ function CategoriesSection() {
 }
 
 function CTASection() {
+  const { t } = useI18n();
   return (
     <section
       className="py-16 md:py-20 bg-white border-t border-gray-100"
@@ -664,7 +670,7 @@ function CTASection() {
           <Button asChild size="lg" variant="secondary" className="gap-2 text-lg px-8 py-4">
             <Link to="/organizer/apply">
               <Users className="h-5 w-5" />
-              Become an Organizer
+              {t("nav.hostEvent")}
             </Link>
           </Button>
         </div>

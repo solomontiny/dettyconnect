@@ -21,7 +21,6 @@ import {
   Star,
   Map,
   List,
-  Location,
   Clock,
   Loader2,
   Target,
@@ -34,10 +33,26 @@ import {
   getCategories,
   getCities,
   getExternalEvents,
-  type NearbyFilters,
-  type NearbyEvent,
 } from "./-near-you.server";
 import { DISTANCE_OPTIONS, DATE_FILTER_OPTIONS } from "@/lib/near-you";
+import { useI18n } from "@/lib/i18n";
+import { z } from "zod";
+import type { NearbyEvent } from "@/lib/near-you";
+
+const nearbySearchSchema = z.object({
+  q: z.string().optional(),
+  category: z.string().optional(),
+  date_filter: z.string().optional(),
+  distance: z.string().optional(),
+  city: z.string().optional(),
+  lat: z.string().optional(),
+  lng: z.string().optional(),
+  page: z.string().optional(),
+  limit: z.string().optional(),
+  view: z.string().optional(),
+});
+
+type NearbyFilters = z.infer<typeof nearbySearchSchema>;
 
 function DistanceFilterButton({
   selected,
@@ -102,19 +117,18 @@ function NearbyFiltersPanel({
   userLocation: { lat: number; lng: number } | null;
   onLocationChange: (lat: number, lng: number) => void;
 }) {
+  const { t } = useI18n();
   const search = useSearch({ from: "/near-you" });
   const navigate = useNavigate();
 
   const updateSearch = (key: keyof NearbyFilters, value: string | undefined) => {
-    const newSearch: NearbyFilters = { ...search } as NearbyFilters;
+    const newSearch = { ...search };
     if (value) {
       newSearch[key] = value;
     } else {
       delete newSearch[key];
     }
-    delete newSearch.page;
-    // @ts-expect-error - navigate search type complexity
-    navigate({ search: newSearch });
+    delete newSearch.page; navigate({ search: newSearch as any });
   };
 
   const activeFilterCount = Object.entries(search).filter(
@@ -123,7 +137,7 @@ function NearbyFiltersPanel({
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
+      alert(t("nearYou.allowLocation"));
       return;
     }
 
@@ -136,7 +150,7 @@ function NearbyFiltersPanel({
       },
       (error) => {
         console.error("Geolocation error:", error);
-        alert("Unable to retrieve your location. Please enable location services or select a city manually.");
+        alert(t("nearYou.allowLocation"));
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
@@ -145,11 +159,11 @@ function NearbyFiltersPanel({
   return (
     <div className="bg-card border border-border p-4 md:p-6">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-lg">Filters</h3>
+        <h3 className="font-semibold text-lg">{t("discover.filters")}</h3>
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" onClick={onClearFilters} className="gap-1.5 text-sm">
             <X className="h-3.5 w-3.5" />
-            Clear all ({activeFilterCount})
+            {t("discover.clearFilters")} ({activeFilterCount})
           </Button>
         )}
       </div>
@@ -158,7 +172,7 @@ function NearbyFiltersPanel({
         {/* Location Section */}
         <div>
           <label className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
-            Location
+            {t("settings.country")}
           </label>
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-3">
@@ -169,7 +183,7 @@ function NearbyFiltersPanel({
                 className="flex-1 gap-2 justify-center"
               >
                 <Navigation className="h-4 w-4" />
-                {userLocation ? "Using your location" : "Use My Location"}
+                {userLocation ? t("nearYou.useLocation") : t("nearYou.useLocation")}
               </Button>
               <Button
                 variant="outline"
@@ -232,7 +246,7 @@ function NearbyFiltersPanel({
 
         <div className="pt-4 border-t border-border/50">
           <label className="block text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground mb-2">
-            Category
+            {t("discover.categories")}
           </label>
           <Select
             value={search["category"] || "__all__"}
@@ -300,6 +314,7 @@ function NearbyResults({
   onViewChange: (view: "list" | "map") => void;
   userLocation: { lat: number; lng: number } | null;
 }) {
+  const { t } = useI18n();
   const search = useSearch({ from: "/near-you" });
   const navigate = useNavigate();
 
@@ -316,10 +331,10 @@ function NearbyResults({
   if (isError) {
     return (
       <div className="border border-border bg-secondary/40 py-16 text-center">
-        <h3 className="text-xl font-semibold mb-2">Events are temporarily unavailable</h3>
-        <p className="text-muted-foreground mb-5">Please try again in a moment.</p>
+        <h3 className="text-xl font-semibold mb-2">{t("nearYou.noEventsFound")}</h3>
+        <p className="text-muted-foreground mb-5">{t("common.error")}</p>
         <Button variant="outline" onClick={onRetry}>
-          Try again
+          {t("common.retry")}
         </Button>
       </div>
     );
@@ -338,7 +353,7 @@ function NearbyResults({
             </div>
           </div>
           <h3 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
-            No events found nearby
+            {t("nearYou.noEventsFound")}
           </h3>
           <p className="text-muted-foreground mb-8 max-w-sm mx-auto leading-relaxed">
             {hasActiveFilters
@@ -348,14 +363,11 @@ function NearbyResults({
           {hasActiveFilters && (
             <Button
               variant="outline"
-              onClick={() => {
-                // @ts-expect-error - navigate search type complexity
-                navigate({ search: {} as NearbyFilters });
-              }}
+              onClick={() => { navigate({ search: {} as any }); }}
               className="gap-2"
             >
               <X className="h-4 w-4" />
-              Clear all filters
+              {t("discover.clearFilters")}
             </Button>
           )}
         </div>
@@ -401,10 +413,7 @@ function NearbyResults({
             variant="outline"
             size="sm"
             disabled={page === 1}
-            onClick={() => {
-              // @ts-expect-error - navigate search type complexity
-              navigate({ search: { ...search, page: String(page - 1) } as NearbyFilters });
-            }}
+              onClick={() => { navigate({ search: { ...search, page: String(page - 1) } as any }); }}
           >
             <ChevronLeft className="h-4 w-4" />
             Previous
@@ -416,10 +425,7 @@ function NearbyResults({
             variant="outline"
             size="sm"
             disabled={page === totalPages}
-            onClick={() => {
-              // @ts-expect-error - navigate search type complexity
-              navigate({ search: { ...search, page: String(page + 1) } as NearbyFilters });
-            }}
+              onClick={() => { navigate({ search: { ...search, page: String(page + 1) } as any }); }}
           >
             Next
             <ChevronRight className="h-4 w-4" />
@@ -431,6 +437,7 @@ function NearbyResults({
 }
 
 function NearYouPage() {
+  const { t } = useI18n();
   const search = useSearch({ from: "/near-you" });
   const navigate = useNavigate();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -486,7 +493,7 @@ function NearYouPage() {
 
   const handleViewChange = (newView: "list" | "map") => {
     setView(newView);
-    navigate({ search: { ...search, view: newView } as NearbyFilters });
+    navigate({ search: { ...search, view: newView } as any });
   };
 
   const handleLocationChange = (lat: number, lng: number) => {
@@ -494,7 +501,7 @@ function NearYouPage() {
   };
 
   const clearFilters = () => {
-    navigate({ search: { view } as NearbyFilters });
+    navigate({ search: { view } as any });
     setMobileFiltersOpen(false);
     setUserLocation(null);
   };
@@ -507,10 +514,10 @@ function NearYouPage() {
             DETTYCONNECT / NEAR YOU
           </p>
           <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
-            Events Near You
+            {t("nearYou.title")}
           </h1>
           <p className="text-muted-foreground mt-2">
-            Discover parties, raves, gigs, concerts, festivals, club nights and shows nearby.
+            {t("nearYou.subtitle")}
           </p>
         </div>
 
@@ -519,12 +526,12 @@ function NearYouPage() {
             <SheetTrigger asChild>
               <Button variant="outline" className="lg:hidden gap-2 self-start sm:self-auto w-full sm:w-auto">
                 <SlidersHorizontal className="h-4 w-4" />
-                Filters
+                {t("discover.filters")}
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-[88vw] max-w-sm overflow-y-auto">
               <SheetHeader className="mb-4">
-                <SheetTitle>Filter Events</SheetTitle>
+                <SheetTitle>{t("discover.filters")}</SheetTitle>
               </SheetHeader>
               <NearbyFiltersPanel
                 categories={categories ?? []}
@@ -642,5 +649,5 @@ function NearYouPage() {
 
 export const Route = createFileRoute("/near-you")({
   component: NearYouPage,
-  validateSearch: getNearbyEvents.validator,
+  validateSearch: nearbySearchSchema,
 });

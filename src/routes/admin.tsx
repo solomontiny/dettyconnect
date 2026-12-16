@@ -8,6 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+} from "@/components/ui/table";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -1243,7 +1253,7 @@ function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <div className="min-w-0">
                       <p className="text-sm text-muted-foreground truncate">{stat.label}</p>
-                      <p className="text-2xl font-bold {stat.color}">
+                      <p className={`text-2xl font-bold ${stat.color}`}>
                         {ticketStatsError
                           ? "Unavailable"
                           : ticketStatsLoading
@@ -1256,7 +1266,7 @@ function AdminDashboard() {
                     <div
                       className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center flex-shrink-0`}
                     >
-                      <stat.icon className="h-5 w-5 {stat.color}" />
+                      <stat.icon className={`h-5 w-5 ${stat.color}`} />
                     </div>
                   </div>
                 </CardContent>

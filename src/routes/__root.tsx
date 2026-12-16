@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import "../styles.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RootLayout } from "../components/navigation";
+import { I18nProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -131,7 +132,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RootLayout />
+      <I18nProvider>
+        <RootLayout />
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

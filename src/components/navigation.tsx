@@ -9,11 +9,24 @@ import {
   LogOut,
   Search,
   ArrowUpRight,
+  Globe,
+  ChevronDown,
+  Shield,
+  Check,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getUserProfileFn, getUserRolesFn } from "@/routes/api/user/server";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useI18n } from "@/lib/i18n";
+import { Footer } from "./footer";
 
 type UserRole = "customer" | "organizer" | "admin" | "staff" | null;
 type AuthNavHref = "/account" | "/organizer" | "/admin" | "/login" | "/signup";
@@ -93,14 +106,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
           const userId = dbUser.id;
 
           // Get profile and roles from server functions
-          const [profileRes, rolesRes] = await Promise.all([
-            getUserProfileFn(),
-            getUserRolesFn(),
-          ]);
-          const [profile, rolesData] = await Promise.all([
-            profileRes.json(),
-            rolesRes.json(),
-          ]);
+          const [profile, rolesData] = await Promise.all([getUserProfileFn(), getUserRolesFn()]);
 
           const role = (rolesData?.roles?.[0] as UserRole | undefined) ?? null;
 
@@ -142,8 +148,22 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function Navigation() {
   const { user, loading, refreshAuth } = useAuthContext();
+  const {
+    t,
+    currentCountry,
+    currentLanguage,
+    currentCurrency,
+    availableCountries,
+    availableLanguages,
+    availableCurrencies,
+    setCountry,
+    setLanguage,
+    setCurrency,
+    countryLanguages,
+  } = useI18n();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [localeMenuOpen, setLocaleMenuOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -152,6 +172,7 @@ export function Navigation() {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setLocaleMenuOpen(false);
   }, [location.pathname, location.search]);
 
   async function signOut() {
@@ -169,23 +190,26 @@ export function Navigation() {
   }
 
   const navLinks = [
-    { href: "/", label: "Events" },
-    { href: "/discover", label: "Discover" },
-    { href: "/near-you", label: "Near You" },
-    { href: "/organizer/apply", label: "Host an Event" },
+    { href: "/", label: t("nav.events") },
+    { href: "/discover", label: t("nav.discover") },
+    { href: "/near-you", label: t("nav.nearYou") },
+    { href: "/organizer/apply", label: t("nav.hostEvent") },
   ] as const;
 
   const authLinks: AuthNavItem[] = user
     ? [
-        { href: "/account", label: "My Tickets", icon: Ticket },
+        { href: "/account", label: t("nav.myTickets"), icon: Ticket },
         ...(user.role === "organizer" || user.role === "admin"
-          ? ([{ href: "/organizer", label: "Organizer", icon: Users }] as const)
+          ? ([{ href: "/organizer", label: t("nav.organizer"), icon: Users }] as const)
           : []),
-        { label: "Sign out", icon: LogOut, onClick: signOut },
+        ...(user.role === "admin"
+          ? ([{ href: "/admin", label: t("nav.admin"), icon: Shield }] as const)
+          : []),
+        { label: t("nav.signOut"), icon: LogOut, onClick: signOut },
       ]
     : [
-        { href: "/login", label: "Sign in", icon: LogIn },
-        { href: "/signup", label: "Get Started", icon: User, variant: "default" },
+        { href: "/login", label: t("nav.signIn"), icon: LogIn },
+        { href: "/signup", label: t("nav.getStarted"), icon: User, variant: "default" },
       ];
 
   // Render nothing for auth area until mounted to avoid hydration mismatch
@@ -201,6 +225,106 @@ export function Navigation() {
 
     return (
       <div className="hidden sm:flex sm:items-center sm:gap-2">
+        {/* Locale Selector */}
+        <div className="relative" onMouseLeave={() => setLocaleMenuOpen(false)}>
+          <button
+            type="button"
+            onClick={() => setLocaleMenuOpen(!localeMenuOpen)}
+            className="dc-interactive inline-flex h-9 items-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+            aria-expanded={localeMenuOpen}
+            aria-haspopup="true"
+            aria-label={t("settings.country")}
+          >
+            <Globe className="h-4 w-4" aria-hidden={true} />
+            <span>
+              {currentCountry.flag} {currentCountry.name}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${localeMenuOpen ? "rotate-180" : ""}`}
+              aria-hidden={true}
+            />
+          </button>
+          {localeMenuOpen && (
+            <div className="absolute right-0 top-full mt-1 z-50 w-56 rounded-sm border border-border bg-background shadow-lg py-1">
+              <div className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground border-b border-border">
+                {t("settings.country")}
+              </div>
+              {availableCountries.map((country) => (
+                <button
+                  key={country.code}
+                  type="button"
+                  onClick={() => {
+                    setCountry(country.code);
+                    setLocaleMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-secondary ${
+                    country.code === currentCountry.code
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  <span>{country.flag}</span>
+                  <span>{country.name}</span>
+                  {country.code === currentCountry.code && (
+                    <Check className="h-4 w-4 ml-auto text-primary" />
+                  )}
+                </button>
+              ))}
+              <hr className="my-1 border-border" />
+              <div className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground border-b border-border">
+                {t("settings.language")}
+              </div>
+              {countryLanguages.map((language) => (
+                <button
+                  key={language.code}
+                  type="button"
+                  onClick={() => {
+                    setLanguage(language.code);
+                    setLocaleMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-secondary ${
+                    language.code === currentLanguage.code
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  <span>{language.nativeName}</span>
+                  {language.code === currentLanguage.code && (
+                    <Check className="h-4 w-4 ml-auto text-primary" />
+                  )}
+                </button>
+              ))}
+              <hr className="my-1 border-border" />
+              <div className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                {t("settings.currency")}
+              </div>
+              {availableCurrencies.map((currency) => (
+                <button
+                  key={currency.code}
+                  type="button"
+                  onClick={() => {
+                    setCurrency(currency.code);
+                    setLocaleMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-secondary ${
+                    currency.code === currentCurrency.code
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  <span>
+                    {currency.symbol} {currency.code}
+                  </span>
+                  <span className="text-muted-foreground">{currency.name}</span>
+                  {currency.code === currentCurrency.code && (
+                    <Check className="h-4 w-4 ml-auto text-primary" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         {authLinks.map((item) => {
           const Icon = item.icon;
           if (!item.href) {
@@ -283,7 +407,7 @@ export function Navigation() {
             aria-label="Search Lagos events"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Search events, venues...</span>
+            <span>{t("nav.searchPlaceholder")}</span>
           </Link>
 
           {renderAuthArea()}
@@ -340,14 +464,60 @@ export function Navigation() {
                     className="flex items-center gap-3 rounded-sm px-3 py-3 text-base font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
                   >
                     <Search className="h-4 w-4" aria-hidden="true" />
-                    <span>Search events</span>
+                    <span>{t("nav.searchPlaceholder")}</span>
                   </Link>
                 </div>
 
-                <div className="border-t border-border pt-6 space-y-2">
+                {/* Locale Selector in Mobile Menu */}
+                <div className="border-t border-border pt-4 pb-4 space-y-3">
                   <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Account
+                    {t("settings.country")}
                   </p>
+                  <Select onValueChange={setCountry}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={t("settings.selectCountry")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableCountries.map((country) => (
+                        <SelectItem key={country.code} value={country.code}>
+                          {country.flag} {country.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {t("settings.language")}
+                  </p>
+                  <Select onValueChange={setLanguage}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={t("settings.selectLanguage")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countryLanguages.map((language) => (
+                        <SelectItem key={language.code} value={language.code}>
+                          {language.nativeName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {t("settings.currency")}
+                  </p>
+                  <Select onValueChange={setCurrency}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={t("settings.selectCurrency")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableCurrencies.map((currency) => (
+                        <SelectItem key={currency.code} value={currency.code}>
+                          {currency.symbol} {currency.code} - {currency.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="border-t border-border pt-6 space-y-2">
                   {authLinks.map((item) => {
                     const Icon = item.icon;
                     if (!item.href) {
@@ -391,6 +561,7 @@ export function Navigation() {
 }
 
 export function RootLayout() {
+  const { t } = useI18n();
   return (
     <AuthProvider>
       <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -410,7 +581,7 @@ export function RootLayout() {
                   <BrandLogo className="h-10 md:h-11 brightness-0 invert" />
                 </Link>
                 <p className="font-display text-xl md:text-2xl font-semibold tracking-tight mb-3">
-                  Lagos, what&apos;s the move?
+                  {t("hero.title").split("?")[0]}
                 </p>
                 <p className="max-w-xs text-sm leading-relaxed text-background/65 mb-6">
                   Find your next event, bring your people, and make the night count.
@@ -431,7 +602,7 @@ export function RootLayout() {
                     aria-label="Instagram"
                   >
                     <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4s1.791-4 4-4 4 1.791 4 4-1.791 4-4 4zm6.446-10.807c0 .795-.646 1.44-1.44 1.44-.795 0-1.44-.646-1.44-1.44s.646-1.44 1.44-1.44c.795 0 1.44.645 1.44 1.44z" />
+                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919 4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073 4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4s1.791-4 4-4 4 1.791 4 4-1.791 4-4 4zm6.446-10.807c0 .795-.646 1.44-1.44 1.44-.795 0-1.44-.646-1.44-1.44s.646-1.44 1.44-1.44c.795 0 1.44.645 1.44 1.44z" />
                     </svg>
                   </a>
                   <a
@@ -448,7 +619,7 @@ export function RootLayout() {
 
               <nav aria-label="Explore links">
                 <h3 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-background/90">
-                  Explore
+                  {t("footer.explore")}
                 </h3>
                 <ul className="space-y-3">
                   <li>
@@ -456,7 +627,7 @@ export function RootLayout() {
                       to="/discover"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      All Events
+                      {t("footer.allEvents")}
                     </Link>
                   </li>
                   <li>
@@ -464,7 +635,7 @@ export function RootLayout() {
                       to="/near-you"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Near You
+                      {t("footer.nearYou")}
                     </Link>
                   </li>
                   <li>
@@ -473,7 +644,7 @@ export function RootLayout() {
                       search={{ featured: "true" }}
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Featured Events
+                      {t("footer.featured")}
                     </Link>
                   </li>
                   <li>
@@ -482,7 +653,7 @@ export function RootLayout() {
                       search={{ city: "Lagos" }}
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Lagos Moves
+                      {t("footer.lagosMoves")}
                     </Link>
                   </li>
                   <li>
@@ -491,7 +662,7 @@ export function RootLayout() {
                       search={{ category: "Music" }}
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Concerts & Music
+                      {t("footer.concerts")}
                     </Link>
                   </li>
                 </ul>
@@ -499,7 +670,7 @@ export function RootLayout() {
 
               <nav aria-label="Organizer links">
                 <h3 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-background/90">
-                  For Organizers
+                  {t("footer.forOrganizers")}
                 </h3>
                 <ul className="space-y-3">
                   <li>
@@ -507,7 +678,7 @@ export function RootLayout() {
                       to="/organizer/apply"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Host an Event
+                      {t("footer.hostEvent")}
                     </Link>
                   </li>
                   <li>
@@ -515,7 +686,7 @@ export function RootLayout() {
                       to="/organizer"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Organizer Dashboard
+                      {t("footer.organizerDashboard")}
                     </Link>
                   </li>
                   <li>
@@ -523,7 +694,7 @@ export function RootLayout() {
                       to="/organizer/checkin"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Check-in App
+                      {t("footer.checkinApp")}
                     </Link>
                   </li>
                 </ul>
@@ -531,7 +702,7 @@ export function RootLayout() {
 
               <nav aria-label="Account links">
                 <h3 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-background/90">
-                  Account
+                  {t("footer.account")}
                 </h3>
                 <ul className="space-y-3">
                   <li>
@@ -539,7 +710,7 @@ export function RootLayout() {
                       to="/login"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Sign In
+                      {t("footer.signIn")}
                     </Link>
                   </li>
                   <li>
@@ -547,7 +718,7 @@ export function RootLayout() {
                       to="/signup"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Create Account
+                      {t("footer.createAccount")}
                     </Link>
                   </li>
                   <li>
@@ -555,7 +726,7 @@ export function RootLayout() {
                       to="/account"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      My Tickets
+                      {t("footer.myTickets")}
                     </Link>
                   </li>
                   <li>
@@ -563,7 +734,7 @@ export function RootLayout() {
                       to="/admin"
                       className="text-sm text-background/65 transition-colors hover:text-amber-300"
                     >
-                      Admin Portal
+                      {t("footer.adminPortal")}
                     </Link>
                   </li>
                 </ul>
@@ -572,18 +743,18 @@ export function RootLayout() {
 
             <div className="flex flex-col gap-4 pt-8 sm:flex-row sm:items-center sm:justify-between border-t border-background/15">
               <p className="text-xs text-background/50">
-                © {new Date().getFullYear()} DETTYCONNECT. All rights reserved.
+                {t("footer.rights", { year: new Date().getFullYear() })}
               </p>
-              <p className="text-xs text-background/50">Lagos, Nigeria</p>
+              <p className="text-xs text-background/50">{t("footer.location")}</p>
               <div className="flex items-center gap-4 text-xs text-background/50">
                 <a href="/terms" className="hover:text-amber-300 transition-colors">
-                  Terms
+                  {t("footer.terms")}
                 </a>
                 <a href="/privacy" className="hover:text-amber-300 transition-colors">
-                  Privacy
+                  {t("footer.privacy")}
                 </a>
                 <a href="/contact" className="hover:text-amber-300 transition-colors">
-                  Contact
+                  {t("footer.contact")}
                 </a>
               </div>
             </div>

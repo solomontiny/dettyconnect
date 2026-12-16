@@ -1,4 +1,6 @@
-//#region node_modules/.nitro/vite/services/ssr/index.js
+import { t as require_config } from "../_libs/dotenv.mjs";
+import processModule from "node:process";
+require_config();
 var lastCapturedError;
 var TTL_MS = 5e3;
 function record(error) {
@@ -93,7 +95,7 @@ function renderErrorPage() {
 }
 var serverEntryPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-BZDK5sBR.mjs").then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-BqOasN4L.mjs").then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function normalizeCatastrophicSsrResponse(response) {
@@ -116,7 +118,10 @@ function isH3SwallowedErrorBody(body) {
 	}
 }
 var server_default = { async fetch(request, env, ctx) {
-	if (env && typeof globalThis !== "undefined") globalThis.__env__ = env;
+	if (env && typeof globalThis !== "undefined") globalThis.__env__ = {
+		...processModule.env,
+		...env
+	};
 	try {
 		return await normalizeCatastrophicSsrResponse(await (await getServerEntry()).fetch(request, env, ctx));
 	} catch (error) {

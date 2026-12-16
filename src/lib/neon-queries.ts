@@ -88,6 +88,8 @@ export async function getEventBySlug(slug: string): Promise<EventWithDetails | n
     venue: String(row["venue"] ?? ""),
     address: String(row["address"] ?? ""),
     city: String(row["city"] ?? ""),
+    latitude: (row["latitude"] as string | null) ?? null,
+    longitude: (row["longitude"] as string | null) ?? null,
     status: String(row["status"] ?? "published"),
     is_featured: Boolean(row["is_featured"]),
     organizer_id: String(row["organizer_id"]),

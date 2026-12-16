@@ -9,8 +9,10 @@ import { signUp } from "./signup.server";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { BrandLogo } from "@/components/navigation";
+import { useI18n } from "@/lib/i18n";
 
 function SignupPage() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -23,7 +25,7 @@ function SignupPage() {
     try {
       const result = await signUp({ data: { email, password, name: fullName } });
       if (!result.emailVerificationRequired) {
-        toast.success("Account created. Email verification is disabled for workers.dev testing.");
+        toast.success(t("notifications.accountCreated"));
       } else if (result.verificationEmailSent) {
         toast.success("Account created. Please check your email to verify.");
       } else {
@@ -31,7 +33,7 @@ function SignupPage() {
       }
       window.location.href = "/login";
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Sign up failed");
+      toast.error(error instanceof Error ? error.message : t("notifications.signUpFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -46,13 +48,13 @@ function SignupPage() {
               <BrandLogo className="h-8" />
             </Link>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Get Started
+              {t("auth.getStarted")}
             </p>
             <h1 className="mt-1.5 font-display text-4xl font-extrabold tracking-tight text-foreground">
-              Create your account
+              {t("auth.createAccount")}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Join DETTYCONNECT to book Lagos events and keep your QR tickets in one place.
+              {t("auth.joinDettyconnect")}
             </p>
           </div>
 
@@ -63,7 +65,7 @@ function SignupPage() {
                   htmlFor="fullName"
                   className="text-xs font-semibold uppercase tracking-[0.08em]"
                 >
-                  Full Name
+                  {t("auth.fullName")}
                 </Label>
                 <div className="relative">
                   <User
@@ -88,7 +90,7 @@ function SignupPage() {
                   htmlFor="email"
                   className="text-xs font-semibold uppercase tracking-[0.08em]"
                 >
-                  Email
+                  {t("auth.email")}
                 </Label>
                 <div className="relative">
                   <Mail
@@ -113,7 +115,7 @@ function SignupPage() {
                   htmlFor="password"
                   className="text-xs font-semibold uppercase tracking-[0.08em]"
                 >
-                  Password
+                  {t("auth.password")}
                 </Label>
                 <div className="relative">
                   <Lock
@@ -150,10 +152,10 @@ function SignupPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    Creating account...
+                    {t("auth.creatingAccount")}
                   </>
                 ) : (
-                  "Create account"
+                  t("auth.getStarted")
                 )}
               </Button>
 
@@ -162,7 +164,7 @@ function SignupPage() {
                   <Separator />
                 </div>
                 <div className="relative flex justify-center text-[11px] uppercase tracking-[0.12em]">
-                  <span className="bg-background px-3 text-muted-foreground">Or continue with</span>
+                  <span className="bg-background px-3 text-muted-foreground">{t("auth.orContinueWith")}</span>
                 </div>
               </div>
 
@@ -171,9 +173,7 @@ function SignupPage() {
                 variant="outline"
                 className="h-11 w-full gap-2 rounded-sm font-medium"
                 onClick={() => {
-                  toast.info(
-                    "Google sign-up is not enabled yet. Please create an account with email and password.",
-                  );
+                  toast.info(t("auth.googleNotEnabled"));
                 }}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -200,12 +200,12 @@ function SignupPage() {
           </div>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
+            {t("auth.alreadyHaveAccount")}{" "}
             <Link
               to="/login"
               className="font-semibold text-foreground hover:underline underline-offset-4"
             >
-              Sign in
+              {t("auth.signIn")}
             </Link>
           </p>
         </div>

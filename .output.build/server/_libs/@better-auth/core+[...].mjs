@@ -6241,1068 +6241,6 @@ var APIError = class APIError extends APIError$1 {
 	}
 };
 //#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/get-default-model-name.mjs
-var initGetDefaultModelName = ({ usePlural, schema }) => {
-	/**
-	* This function helps us get the default model name from the schema defined by devs.
-	* Often times, the user will be using the `modelName` which could had been customized by the users.
-	* This function helps us get the actual model name useful to match against the schema. (eg: schema[model])
-	*
-	* If it's still unclear what this does:
-	*
-	* 1. User can define a custom modelName.
-	* 2. When using a custom modelName, doing something like `schema[model]` will not work.
-	* 3. Using this function helps us get the actual model name based on the user's defined custom modelName.
-	*/
-	const getDefaultModelName = (model) => {
-		const resolve = (candidate) => {
-			if (schema[candidate]) return candidate;
-			return Object.entries(schema).find(([_, f]) => f.modelName === candidate)?.[0];
-		};
-		if (usePlural && model.charAt(model.length - 1) === "s") {
-			const m = resolve(model.slice(0, -1));
-			if (m) return m;
-		}
-		const m = resolve(model);
-		if (!m) throw new BetterAuthError(`Model "${model}" not found in schema`);
-		return m;
-	};
-	return getDefaultModelName;
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/context/global.mjs
-var symbol = Symbol.for("better-auth:global");
-var bind = null;
-var __context = {};
-var __betterAuthVersion = "1.7.29";
-/**
-* We store context instance in the globalThis.
-*
-* The reason we do this is that some bundlers, web framework, or package managers might
-* create multiple copies of BetterAuth in the same process intentionally or unintentionally.
-*
-* For example, yarn v1, Next.js, SSR, Vite...
-*
-* @internal
-*/
-function __getBetterAuthGlobal() {
-	if (!globalThis[symbol]) {
-		globalThis[symbol] = {
-			version: __betterAuthVersion,
-			epoch: 1,
-			context: __context
-		};
-		bind = globalThis[symbol];
-	}
-	bind = globalThis[symbol];
-	if (bind.version !== __betterAuthVersion) {
-		bind.version = __betterAuthVersion;
-		bind.epoch++;
-	}
-	return globalThis[symbol];
-}
-function __getCurrentEndpointContext() {
-	return __getBetterAuthGlobal().context.endpointContextAsyncStorage?.getStore();
-}
-function getBetterAuthVersion() {
-	return __getBetterAuthGlobal().version;
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/env/runtime.mjs
-/**
-* @see https://developers.cloudflare.com/workers/runtime-apis/web-standards/#navigatoruseragent
-*/
-var isWorkerd = () => globalThis.navigator?.userAgent === "Cloudflare-Workers";
-var isDeno = () => "Deno" in globalThis;
-var isBun = () => "Bun" in globalThis;
-/**
-* Also true on runtimes with Node.js compatibility, such as Deno, Bun, and
-* Workers with `nodejs_compat`. Use {@link getRuntimeName} to tell them apart.
-*/
-var isNode = () => Boolean(globalThis.process?.versions?.node);
-/**
-* The current runtime, or `undefined` for a runtime Better Auth does not
-* detect.
-*/
-function getRuntimeName() {
-	if (isWorkerd()) return "workerd";
-	if (isDeno()) return "deno";
-	if (isBun()) return "bun";
-	if (isNode()) return "node";
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/env/env-impl.mjs
-var _envShim = Object.create(null);
-var _getEnv = (useShim) => globalThis.process?.env || globalThis.Deno?.env.toObject() || globalThis.__env__ || (useShim ? _envShim : globalThis);
-var env = new Proxy(_envShim, {
-	get(_, prop) {
-		return _getEnv()[prop] ?? _envShim[prop];
-	},
-	has(_, prop) {
-		return prop in _getEnv() || prop in _envShim;
-	},
-	set(_, prop, value) {
-		const env = _getEnv(true);
-		env[prop] = value;
-		return true;
-	},
-	deleteProperty(_, prop) {
-		if (!prop) return false;
-		const env = _getEnv(true);
-		delete env[prop];
-		return true;
-	},
-	ownKeys() {
-		const env = _getEnv(true);
-		return Object.keys(env);
-	}
-});
-function toBoolean(val) {
-	return val ? val !== "false" : false;
-}
-var nodeENV = env.NODE_ENV ?? "";
-/** Detect if `NODE_ENV` environment variable is `production` */
-var isProduction = nodeENV === "production";
-/** Detect if `NODE_ENV` environment variable is `dev` or `development` */
-var isDevelopment = () => nodeENV === "dev" || nodeENV === "development";
-/** Detect if `NODE_ENV` environment variable is `test` */
-var isTest = () => nodeENV === "test" || toBoolean(env.TEST);
-/**
-* Get environment variable with fallback
-*/
-function getEnvVar(key, fallback) {
-	if (typeof processModule !== "undefined" && processModule.env) return processModule.env[key] ?? fallback;
-	if (isDeno()) return Deno.env.get(key) ?? fallback;
-	if (isBun()) return Bun.env[key] ?? fallback;
-	return fallback;
-}
-/**
-* Get boolean environment variable
-*/
-function getBooleanEnvVar(key, fallback = true) {
-	const value = getEnvVar(key);
-	if (!value) return fallback;
-	return value !== "0" && value.toLowerCase() !== "false" && value !== "";
-}
-/**
-* Common environment variables used in Better Auth
-*/
-var ENV = Object.freeze({
-	get BETTER_AUTH_SECRET() {
-		return getEnvVar("BETTER_AUTH_SECRET");
-	},
-	get AUTH_SECRET() {
-		return getEnvVar("AUTH_SECRET");
-	},
-	get BETTER_AUTH_TELEMETRY() {
-		return getEnvVar("BETTER_AUTH_TELEMETRY");
-	},
-	get BETTER_AUTH_TELEMETRY_ID() {
-		return getEnvVar("BETTER_AUTH_TELEMETRY_ID");
-	},
-	get NODE_ENV() {
-		return getEnvVar("NODE_ENV", "development");
-	},
-	get PACKAGE_VERSION() {
-		return getEnvVar("PACKAGE_VERSION", "0.0.0");
-	},
-	get BETTER_AUTH_TELEMETRY_ENDPOINT() {
-		return getEnvVar("BETTER_AUTH_TELEMETRY_ENDPOINT", "");
-	}
-});
-//#endregion
-//#region node_modules/@better-auth/core/dist/env/color-depth.mjs
-var COLORS_2 = 1;
-var COLORS_16 = 4;
-var COLORS_256 = 8;
-var COLORS_16m = 24;
-var TERM_ENVS = {
-	eterm: COLORS_16,
-	cons25: COLORS_16,
-	console: COLORS_16,
-	cygwin: COLORS_16,
-	dtterm: COLORS_16,
-	gnome: COLORS_16,
-	hurd: COLORS_16,
-	jfbterm: COLORS_16,
-	konsole: COLORS_16,
-	kterm: COLORS_16,
-	mlterm: COLORS_16,
-	mosh: COLORS_16m,
-	putty: COLORS_16,
-	st: COLORS_16,
-	"rxvt-unicode-24bit": COLORS_16m,
-	terminator: COLORS_16m,
-	"xterm-kitty": COLORS_16m
-};
-var CI_ENVS_MAP = new Map(Object.entries({
-	APPVEYOR: COLORS_256,
-	BUILDKITE: COLORS_256,
-	CIRCLECI: COLORS_16m,
-	DRONE: COLORS_256,
-	GITEA_ACTIONS: COLORS_16m,
-	GITHUB_ACTIONS: COLORS_16m,
-	GITLAB_CI: COLORS_256,
-	TRAVIS: COLORS_256
-}));
-var TERM_ENVS_REG_EXP = [
-	/ansi/,
-	/color/,
-	/linux/,
-	/direct/,
-	/^con[0-9]*x[0-9]/,
-	/^rxvt/,
-	/^screen/,
-	/^xterm/,
-	/^vt100/,
-	/^vt220/
-];
-function getColorDepth() {
-	if (getEnvVar("FORCE_COLOR") !== void 0) switch (getEnvVar("FORCE_COLOR")) {
-		case "":
-		case "1":
-		case "true": return COLORS_16;
-		case "2": return COLORS_256;
-		case "3": return COLORS_16m;
-		default: return COLORS_2;
-	}
-	if (getEnvVar("NODE_DISABLE_COLORS") !== void 0 && getEnvVar("NODE_DISABLE_COLORS") !== "" || getEnvVar("NO_COLOR") !== void 0 && getEnvVar("NO_COLOR") !== "" || getEnvVar("TERM") === "dumb") return COLORS_2;
-	if (getEnvVar("TMUX")) return COLORS_16m;
-	if ("TF_BUILD" in env && "AGENT_NAME" in env) return COLORS_16;
-	if ("CI" in env) {
-		for (const { 0: envName, 1: colors } of CI_ENVS_MAP) if (envName in env) return colors;
-		if (getEnvVar("CI_NAME") === "codeship") return COLORS_256;
-		return COLORS_2;
-	}
-	if ("TEAMCITY_VERSION" in env) return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.exec(getEnvVar("TEAMCITY_VERSION")) !== null ? COLORS_16 : COLORS_2;
-	switch (getEnvVar("TERM_PROGRAM")) {
-		case "iTerm.app":
-			if (!getEnvVar("TERM_PROGRAM_VERSION") || /^[0-2]\./.exec(getEnvVar("TERM_PROGRAM_VERSION")) !== null) return COLORS_256;
-			return COLORS_16m;
-		case "HyperTerm":
-		case "MacTerm": return COLORS_16m;
-		case "Apple_Terminal": return COLORS_256;
-	}
-	if (getEnvVar("COLORTERM") === "truecolor" || getEnvVar("COLORTERM") === "24bit") return COLORS_16m;
-	if (getEnvVar("TERM")) {
-		if (/truecolor/.exec(getEnvVar("TERM")) !== null) return COLORS_16m;
-		if (/^xterm-256/.exec(getEnvVar("TERM")) !== null) return COLORS_256;
-		const termEnv = getEnvVar("TERM").toLowerCase();
-		if (TERM_ENVS[termEnv]) return TERM_ENVS[termEnv];
-		if (TERM_ENVS_REG_EXP.some((term) => term.exec(termEnv) !== null)) return COLORS_16;
-	}
-	if (getEnvVar("COLORTERM")) return COLORS_16;
-	return COLORS_2;
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/env/logger.mjs
-var TTY_COLORS = {
-	reset: "\x1B[0m",
-	bright: "\x1B[1m",
-	dim: "\x1B[2m",
-	undim: "\x1B[22m",
-	underscore: "\x1B[4m",
-	blink: "\x1B[5m",
-	reverse: "\x1B[7m",
-	hidden: "\x1B[8m",
-	fg: {
-		black: "\x1B[30m",
-		red: "\x1B[31m",
-		green: "\x1B[32m",
-		yellow: "\x1B[33m",
-		blue: "\x1B[34m",
-		magenta: "\x1B[35m",
-		cyan: "\x1B[36m",
-		white: "\x1B[37m"
-	},
-	bg: {
-		black: "\x1B[40m",
-		red: "\x1B[41m",
-		green: "\x1B[42m",
-		yellow: "\x1B[43m",
-		blue: "\x1B[44m",
-		magenta: "\x1B[45m",
-		cyan: "\x1B[46m",
-		white: "\x1B[47m"
-	}
-};
-var levels = [
-	"debug",
-	"info",
-	"success",
-	"warn",
-	"error"
-];
-function shouldPublishLog(currentLogLevel, logLevel) {
-	return levels.indexOf(logLevel) >= levels.indexOf(currentLogLevel);
-}
-var levelColors = {
-	info: TTY_COLORS.fg.blue,
-	success: TTY_COLORS.fg.green,
-	warn: TTY_COLORS.fg.yellow,
-	error: TTY_COLORS.fg.red,
-	debug: TTY_COLORS.fg.magenta
-};
-var formatMessage = (level, message, colorsEnabled) => {
-	const timestamp = (/* @__PURE__ */ new Date()).toISOString();
-	if (colorsEnabled) return `${TTY_COLORS.dim}${timestamp}${TTY_COLORS.reset} ${levelColors[level]}${level.toUpperCase()}${TTY_COLORS.reset} ${TTY_COLORS.bright}[Better Auth]:${TTY_COLORS.reset} ${message}`;
-	return `${timestamp} ${level.toUpperCase()} [Better Auth]: ${message}`;
-};
-var createLogger = (options) => {
-	const enabled = options?.disabled !== true;
-	const logLevel = options?.level ?? "warn";
-	const colorsEnabled = options?.disableColors !== void 0 ? !options.disableColors : getColorDepth() !== 1;
-	const LogFunc = (level, message, args = []) => {
-		if (!enabled || !shouldPublishLog(logLevel, level)) return;
-		const formattedMessage = formatMessage(level, message, colorsEnabled);
-		if (!options || typeof options.log !== "function") {
-			if (level === "error") console.error(formattedMessage, ...args);
-			else if (level === "warn") console.warn(formattedMessage, ...args);
-			else console.log(formattedMessage, ...args);
-			return;
-		}
-		options.log(level === "success" ? "info" : level, message, ...args);
-	};
-	return {
-		...Object.fromEntries(levels.map((level) => [level, (...[message, ...args]) => LogFunc(level, message, args)])),
-		get level() {
-			return logLevel;
-		}
-	};
-};
-var defaultLogger = createLogger();
-var getCurrentLogger = () => {
-	const currentLogger = __getCurrentEndpointContext()?.context.logger;
-	return currentLogger && currentLogger !== logger ? currentLogger : defaultLogger;
-};
-var logger = {
-	debug: (...params) => getCurrentLogger().debug(...params),
-	info: (...params) => getCurrentLogger().info(...params),
-	success: (...params) => getCurrentLogger().success(...params),
-	warn: (...params) => getCurrentLogger().warn(...params),
-	error: (...params) => getCurrentLogger().error(...params),
-	get level() {
-		return getCurrentLogger().level;
-	}
-};
-//#endregion
-//#region node_modules/@better-auth/utils/dist/random.mjs
-function expandAlphabet(alphabet) {
-	switch (alphabet) {
-		case "a-z": return "abcdefghijklmnopqrstuvwxyz";
-		case "A-Z": return "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-		case "0-9": return "0123456789";
-		case "-_": return "-_";
-		default: throw new Error(`Unsupported alphabet: ${alphabet}`);
-	}
-}
-function createRandomStringGenerator(...baseAlphabets) {
-	const baseCharSet = baseAlphabets.map(expandAlphabet).join("");
-	if (baseCharSet.length === 0) throw new Error("No valid characters provided for random string generation.");
-	const baseCharSetLength = baseCharSet.length;
-	return (length, ...alphabets) => {
-		if (length <= 0) throw new Error("Length must be a positive integer.");
-		let charSet = baseCharSet;
-		let charSetLength = baseCharSetLength;
-		if (alphabets.length > 0) {
-			charSet = alphabets.map(expandAlphabet).join("");
-			charSetLength = charSet.length;
-		}
-		const maxValid = Math.floor(256 / charSetLength) * charSetLength;
-		const buf = new Uint8Array(length * 2);
-		const bufLength = buf.length;
-		let result = "";
-		let bufIndex = bufLength;
-		let rand;
-		while (result.length < length) {
-			if (bufIndex >= bufLength) {
-				crypto.getRandomValues(buf);
-				bufIndex = 0;
-			}
-			rand = buf[bufIndex++];
-			if (rand < maxValid) result += charSet[rand % charSetLength];
-		}
-		return result;
-	};
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/utils/id.mjs
-var generateId = (size) => {
-	return createRandomStringGenerator("a-z", "A-Z", "0-9")(size || 32);
-};
-//#endregion
-//#region node_modules/@better-auth/utils/dist/bytes.mjs
-function toBufferSource(data) {
-	if (typeof data === "string") return new TextEncoder().encode(data);
-	if (!ArrayBuffer.isView(data)) return data;
-	if (data.buffer instanceof ArrayBuffer) return data;
-	return new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice();
-}
-/**
-* Converts strings and binary data into a `Uint8Array`.
-*
-* `ArrayBuffer` inputs share memory with the returned view, while number-based
-* `TypedArray` inputs are copied according to native constructor semantics.
-*
-* @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray#buffer | ArrayBuffer constructor behavior}
-* @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray#typedarray | TypedArray constructor behavior}
-*/
-function toUint8Array(data) {
-	if (typeof data === "string") return new TextEncoder().encode(data);
-	return new Uint8Array(data);
-}
-//#endregion
-//#region node_modules/@better-auth/utils/dist/base64.mjs
-function getAlphabet(urlSafe) {
-	return urlSafe ? "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" : "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-}
-function base64Encode(data, alphabet, padding) {
-	let result = "";
-	let buffer = 0;
-	let shift = 0;
-	for (const byte of data) {
-		buffer = buffer << 8 | byte;
-		shift += 8;
-		while (shift >= 6) {
-			shift -= 6;
-			result += alphabet[buffer >> shift & 63];
-		}
-	}
-	if (shift > 0) result += alphabet[buffer << 6 - shift & 63];
-	if (padding) {
-		const padCount = (4 - result.length % 4) % 4;
-		result += "=".repeat(padCount);
-	}
-	return result;
-}
-function base64Decode(data, alphabet) {
-	const decodeMap = /* @__PURE__ */ new Map();
-	for (let i = 0; i < alphabet.length; i++) decodeMap.set(alphabet[i], i);
-	const result = [];
-	let buffer = 0;
-	let bitsCollected = 0;
-	for (const char of data) {
-		if (char === "=") break;
-		const value = decodeMap.get(char);
-		if (value === void 0) throw new Error(`Invalid Base64 character: ${char}`);
-		buffer = buffer << 6 | value;
-		bitsCollected += 6;
-		if (bitsCollected >= 8) {
-			bitsCollected -= 8;
-			result.push(buffer >> bitsCollected & 255);
-		}
-	}
-	return Uint8Array.from(result);
-}
-var base64 = {
-	encode(data, options = {}) {
-		const alphabet = getAlphabet(false);
-		return base64Encode(toUint8Array(data), alphabet, options.padding ?? true);
-	},
-	decode(data) {
-		if (typeof data !== "string") data = new TextDecoder().decode(data);
-		const alphabet = getAlphabet(data.includes("-") || data.includes("_"));
-		return base64Decode(data, alphabet);
-	}
-};
-var base64Url = {
-	encode(data, options = {}) {
-		const alphabet = getAlphabet(true);
-		return base64Encode(toUint8Array(data), alphabet, options.padding ?? true);
-	},
-	decode(data) {
-		return base64Decode(data, getAlphabet(data.includes("-") || data.includes("_")));
-	}
-};
-//#endregion
-//#region node_modules/@noble/hashes/utils.js
-/**
-* Checks if something is Uint8Array. Be careful: nodejs Buffer will return true.
-* @param a - value to test
-* @returns `true` when the value is a Uint8Array-compatible view.
-* @example
-* Check whether a value is a Uint8Array-compatible view.
-* ```ts
-* isBytes(new Uint8Array([1, 2, 3]));
-* ```
-*/
-function isBytes(a) {
-	return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
-}
-var atitle = (title) => title ? `"${title}" ` : "";
-/**
-* Asserts something is a non-negative integer.
-* @param n - number to validate
-* @param title - label included in thrown errors
-* @returns The validated number.
-* @throws On wrong argument types. {@link TypeError}
-* @throws On wrong argument ranges or values. {@link RangeError}
-* @example
-* Validate a non-negative integer option.
-* ```ts
-* anumber(32, 'length');
-* ```
-*/
-function anumber(n, title = "") {
-	if (typeof n !== "number") throw new TypeError(atitle(title) + "expected number, got " + typeof n);
-	if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(atitle(title) + "expected integer >= 0, got " + n);
-	return n;
-}
-/**
-* Asserts something is Uint8Array.
-* @param value - value to validate
-* @param length - optional exact length constraint
-* @param title - label included in thrown errors
-* @returns The validated byte array.
-* @throws On wrong argument types. {@link TypeError}
-* @throws On wrong argument ranges or values. {@link RangeError}
-* @example
-* Validate that a value is a byte array.
-* ```ts
-* abytes(new Uint8Array([1, 2, 3]));
-* ```
-*/
-function abytes(value, length, title = "") {
-	if (isBytes(value) && (length === void 0 || value.length === length)) return value;
-	if (length !== void 0) anumber(length, "length");
-	const bytes = isBytes(value);
-	const ofLen = length !== void 0 ? ` of length ${length}` : "";
-	const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-	const message = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
-	if (!bytes) throw new TypeError(message);
-	throw new RangeError(message);
-}
-/**
-* Asserts something is a wrapped hash constructor.
-* @param h - hash constructor to validate
-* @throws On wrong argument types or invalid hash wrapper shape. {@link TypeError}
-* @throws On invalid hash metadata ranges or values. {@link RangeError}
-* @throws If the hash metadata allows empty outputs or block sizes. {@link Error}
-* @example
-* Validate a callable hash wrapper.
-* ```ts
-* import { ahash } from '@noble/hashes/utils.js';
-* import { sha256 } from '@noble/hashes/sha2.js';
-* ahash(sha256);
-* ```
-*/
-function ahash(h) {
-	if (typeof h !== "function" || typeof h.create !== "function") throw new TypeError("expected hash wrapped by utils.createHasher");
-	anumber(h.outputLen);
-	anumber(h.blockLen);
-	if (h.outputLen < 1 || h.blockLen < 1) throw new Error("hash blockLen / outputLen must be >= 1");
-}
-var aobject = (value, label) => {
-	if (value === null || typeof value !== "object" || Array.isArray(value)) throw new TypeError((label === "object" ? "" : `"${label}" `) + "expected object, got type=" + typeof value);
-};
-var aopts = (value, label) => {
-	aobject(value, label);
-	const proto = Object.getPrototypeOf(value);
-	if (proto !== Object.prototype && proto !== null) throw new TypeError(`"${label}" expected plain object`);
-	if (Object.hasOwn(value, "__proto__")) throw new TypeError(`"${label}.__proto__" is not allowed`);
-};
-/**
-* Asserts a hash instance has not been destroyed or finished.
-* @param instance - hash instance to validate
-* @param checkFinished - whether to reject finalized instances
-* @throws If the hash instance has already been destroyed or finalized. {@link Error}
-* @example
-* Validate that a hash instance is still usable.
-* ```ts
-* import { aexists } from '@noble/hashes/utils.js';
-* import { sha256 } from '@noble/hashes/sha2.js';
-* const hash = sha256.create();
-* aexists(hash);
-* ```
-*/
-function aexists(instance, checkFinished = true) {
-	if (instance.destroyed) throw new Error("hash was destroyed");
-	if (checkFinished && instance.finished) throw new Error("digest() was already called");
-}
-/**
-* Asserts output is a sufficiently-sized byte array.
-* @param out - destination buffer
-* @param instance - hash instance providing output length
-* Oversized buffers are allowed; downstream code only promises to fill the first `outputLen` bytes.
-* @throws On wrong argument types. {@link TypeError}
-* @throws On wrong argument ranges or values. {@link RangeError}
-* @example
-* Validate a caller-provided digest buffer.
-* ```ts
-* import { aoutput } from '@noble/hashes/utils.js';
-* import { sha256 } from '@noble/hashes/sha2.js';
-* const hash = sha256.create();
-* aoutput(new Uint8Array(hash.outputLen), hash);
-* ```
-*/
-function aoutput(out, instance) {
-	abytes(out, void 0, "output");
-	const min = instance.outputLen;
-	if (!(out.length >= min)) throw new RangeError("\"output\" expected length >= " + min);
-}
-/**
-* Zeroizes typed arrays in place. Warning: JS provides no guarantees.
-* @param arrays - arrays to overwrite with zeros
-* @example
-* Zeroize sensitive buffers in place.
-* ```ts
-* clean(new Uint8Array([1, 2, 3]));
-* ```
-*/
-function clean(...arrays) {
-	for (let i = 0; i < arrays.length; i++) arrays[i].fill(0);
-}
-/**
-* Creates a DataView for byte-level manipulation.
-* @param arr - source typed array
-* @returns DataView over the same buffer region.
-* @example
-* Create a DataView over an existing buffer.
-* ```ts
-* createView(new Uint8Array(4));
-* ```
-*/
-function createView(arr) {
-	return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
-}
-/**
-* Rotate-right operation for uint32 values.
-* @param word - source word
-* @param shift - shift amount in bits
-* @returns Rotated word.
-* @example
-* Rotate a 32-bit word to the right.
-* ```ts
-* rotr(0x12345678, 8);
-* ```
-*/
-function rotr(word, shift) {
-	return word << 32 - shift | word >>> shift;
-}
-var hasHexBuiltin = /* @__PURE__ */ (() => typeof Uint8Array.from([]).toHex === "function" && typeof Uint8Array.fromHex === "function")();
-var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
-/**
-* Convert byte array to hex string.
-* Uses the built-in function when available and assumes it matches the tested
-* fallback semantics.
-* @param bytes - bytes to encode
-* @returns Lowercase hexadecimal string.
-* @throws On wrong argument types. {@link TypeError}
-* @example
-* Convert bytes to lowercase hexadecimal.
-* ```ts
-* bytesToHex(Uint8Array.from([0xca, 0xfe, 0x01, 0x23])); // 'cafe0123'
-* ```
-*/
-function bytesToHex(bytes) {
-	abytes(bytes);
-	if (hasHexBuiltin) return bytes.toHex();
-	let hex = "";
-	for (let i = 0; i < bytes.length; i++) hex += hexes[bytes[i]];
-	return hex;
-}
-function asciiToBase16(ch) {
-	return ch >= 48 && ch <= 57 ? ch - 48 : ch >= 65 && ch <= 70 ? ch - 55 : ch >= 97 && ch <= 102 ? ch - 87 : void 0;
-}
-/**
-* Convert hex string to byte array. Uses built-in function, when available.
-* @param hex - hexadecimal string to decode
-* @returns Decoded bytes.
-* @throws On wrong argument types. {@link TypeError}
-* @throws On wrong argument ranges or values. {@link RangeError}
-* @example
-* Decode lowercase hexadecimal into bytes.
-* ```ts
-* hexToBytes('cafe0123'); // Uint8Array.from([0xca, 0xfe, 0x01, 0x23])
-* ```
-*/
-function hexToBytes(hex) {
-	if (typeof hex !== "string") throw new TypeError("hex string expected, got " + typeof hex);
-	if (hasHexBuiltin) try {
-		return Uint8Array.fromHex(hex);
-	} catch (error) {
-		if (error instanceof SyntaxError) throw new RangeError(error.message);
-		throw error;
-	}
-	const hl = hex.length;
-	const al = hl / 2;
-	if (hl % 2) throw new RangeError("hex string expected, got unpadded hex of length " + hl);
-	const array = new Uint8Array(al);
-	for (let ai = 0, hi = 0; ai < al; ai++, hi += 2) {
-		const n1 = asciiToBase16(hex.charCodeAt(hi));
-		const n2 = asciiToBase16(hex.charCodeAt(hi + 1));
-		if (n1 === void 0 || n2 === void 0) {
-			const char = hex[hi] + hex[hi + 1];
-			throw new RangeError("hex string expected, got non-hex character \"" + char + "\" at index " + hi);
-		}
-		array[ai] = n1 * 16 + n2;
-	}
-	return array;
-}
-/**
-* Converts string to bytes using UTF8 encoding.
-* Built-in doesn't validate input to be string: we do the check.
-* Non-ASCII details are delegated to the platform `TextEncoder`.
-* @param str - string to encode
-* @returns UTF-8 encoded bytes.
-* @throws On wrong argument types. {@link TypeError}
-* @example
-* Encode a string as UTF-8 bytes.
-* ```ts
-* utf8ToBytes('abc'); // Uint8Array.from([97, 98, 99])
-* ```
-*/
-function utf8ToBytes(str) {
-	if (typeof str !== "string") throw new TypeError("string expected");
-	const encoded = new TextEncoder().encode(str);
-	try {
-		return new Uint8Array(encoded);
-	} finally {
-		clean(encoded);
-	}
-}
-/**
-* Merges default options and passed options.
-* @param defaults - base option object
-* @param opts - user overrides
-* @param title - label included in thrown override errors
-* @returns Fresh merged option object with a null prototype.
-* @throws On wrong argument types. {@link TypeError}
-* @example
-* Merge user overrides onto default options.
-* ```ts
-* checkOpts({ dkLen: 32 }, { asyncTick: 10 });
-* ```
-*/
-function checkOpts(defaults, opts, title = "opts") {
-	aopts(defaults, "defaults");
-	if (opts !== void 0) aopts(opts, title);
-	return Object.assign(Object.create(null), defaults, opts);
-}
-/**
-* Creates a callable hash function from a stateful class constructor.
-* @param hashCons - hash constructor or factory
-* @param info - optional metadata such as DER OID
-* @returns Frozen callable hash wrapper with `.create()`.
-*   Wrapper construction eagerly calls `hashCons(undefined)` once to read
-*   `outputLen` / `blockLen`, so constructor side effects happen at module
-*   init time.
-* @throws On wrong argument types. {@link TypeError}
-* @example
-* Wrap a stateful hash constructor into a callable helper.
-* ```ts
-* import { createHasher } from '@noble/hashes/utils.js';
-* import { sha256 } from '@noble/hashes/sha2.js';
-* const wrapped = createHasher(sha256.create, { oid: sha256.oid });
-* wrapped(new Uint8Array([1]));
-* ```
-*/
-function createHasher(hashCons, info = {}) {
-	if (typeof hashCons !== "function") throw new TypeError("\"hashCons\" expected function, got type=" + typeof hashCons);
-	info = checkOpts({}, info, "info");
-	const hashC = (msg, opts) => hashCons(opts).update(msg).digest();
-	const tmp = hashCons(void 0);
-	hashC.outputLen = tmp.outputLen;
-	hashC.blockLen = tmp.blockLen;
-	hashC.canXOF = tmp.canXOF;
-	hashC.create = (opts) => hashCons(opts);
-	Object.assign(hashC, info);
-	return Object.freeze(hashC);
-}
-/**
-* Creates OID metadata for NIST hashes with prefix `06 09 60 86 48 01 65 03 04 02`.
-* @param suffix - final OID byte for the selected hash.
-*   The helper accepts any byte even though only the documented NIST hash
-*   suffixes are meaningful downstream.
-* @returns Object containing the DER-encoded OID.
-* @example
-* Build OID metadata for a NIST hash.
-* ```ts
-* oidNist(0x01);
-* ```
-*/
-var oidNist = (suffix) => ({ oid: Uint8Array.from([
-	6,
-	9,
-	96,
-	134,
-	72,
-	1,
-	101,
-	3,
-	4,
-	2,
-	suffix
-]) });
-//#endregion
-//#region node_modules/@better-auth/utils/dist/hex.mjs
-var toBytes = (data) => hexToBytes(data);
-var hex = {
-	encode: (data) => {
-		const buffer = toUint8Array(data);
-		if (buffer.byteLength === 0) return "";
-		let result = "";
-		for (const byte of buffer) result += byte.toString(16).padStart(2, "0");
-		return result;
-	},
-	decode: (data) => {
-		if (!data) return "";
-		if (typeof data === "string") return new TextDecoder().decode(toBytes(data));
-		return new TextDecoder().decode(data);
-	},
-	toBytes
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/get-id-field.mjs
-var warnedSerialDeterministicId = false;
-/**
-* Encodes a digest as a primary key that the configured
-* `advanced.database.generateId` strategy keeps when the record is created
-* with `forceAllowId`.
-*
-* Single-use records key their row by an id derived from the value they
-* guard, so a duplicate insert is the first-writer-wins gate. The id field
-* replaces a forced id that does not fit the strategy with a fresh one, which
-* would let every insert win. Under `"uuid"` the first 16 bytes are formatted
-* with version 5 and RFC 9562 variant bits, the shape the id field accepts.
-* Other string strategies get the base64url digest. Under `"serial"` the
-* base64url digest is still replaced by a database number, so the record is
-* not single use; this logs a warning once per process.
-*
-* When the adapter reports an ObjectId id column for `model` (Prisma with
-* `@db.ObjectId`), the first 12 bytes become 24 hex characters, the only id
-* that column accepts. Every other column keeps the base64url digest.
-*
-* @internal Shared by Better Auth packages; not a supported public API.
-* @param digest - A hash of the guarded value, at least 16 bytes long.
-* @param target - The adapter the record is written through and its model.
-* Optional so plugins built against an older core keep working.
-*/
-function encodeDeterministicId(digest, options, target) {
-	const generateId = options.advanced?.database?.generateId;
-	if (generateId === "serial" && !warnedSerialDeterministicId) {
-		warnedSerialDeterministicId = true;
-		logger.warn("Single-use checks (such as SAML assertion IDs, DPoP proofs, and private_key_jwt assertions) need string ids and are not enforced with `advanced.database.generateId: \"serial\"`.");
-	}
-	const usesObjectIdKey = target?.adapter.options?.usesObjectIdKey;
-	if (typeof usesObjectIdKey === "function" && usesObjectIdKey(target?.model)) return hex.encode(digest.slice(0, 12));
-	if (generateId !== "uuid") return base64Url.encode(digest, { padding: false });
-	const bytes = digest.slice(0, 16);
-	bytes[6] = bytes[6] & 15 | 80;
-	bytes[8] = bytes[8] & 63 | 128;
-	const value = hex.encode(bytes);
-	return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
-}
-var initGetIdField = ({ usePlural, schema, disableIdGeneration, options, customIdGenerator, supportsUUIDs }) => {
-	const getDefaultModelName = initGetDefaultModelName({
-		usePlural,
-		schema
-	});
-	const idField = ({ customModelName, forceAllowId }) => {
-		const useNumberId = options.advanced?.database?.generateId === "serial";
-		const useUUIDs = options.advanced?.database?.generateId === "uuid";
-		const shouldGenerateId = (() => {
-			if (disableIdGeneration) return false;
-			else if (useNumberId && !forceAllowId) return false;
-			else if (useUUIDs) return !supportsUUIDs;
-			else return true;
-		})();
-		const model = getDefaultModelName(customModelName ?? "id");
-		return {
-			type: useNumberId ? "number" : "string",
-			required: shouldGenerateId ? true : false,
-			...shouldGenerateId ? { defaultValue() {
-				if (disableIdGeneration) return void 0;
-				const generateId$1 = options.advanced?.database?.generateId;
-				if (generateId$1 === false || generateId$1 === "serial") return void 0;
-				if (typeof generateId$1 === "function") return generateId$1({ model });
-				if (generateId$1 === "uuid") return crypto.randomUUID();
-				if (customIdGenerator) return customIdGenerator({ model });
-				return generateId();
-			} } : {},
-			transform: {
-				input: (value) => {
-					if (!value) return void 0;
-					if (useNumberId) {
-						const numberValue = Number(value);
-						if (isNaN(numberValue)) return;
-						return numberValue;
-					}
-					if (useUUIDs) {
-						if (shouldGenerateId && !forceAllowId) return value;
-						if (disableIdGeneration) return void 0;
-						if (forceAllowId && typeof value === "string") if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return value;
-						else {
-							const stack = (/* @__PURE__ */ new Error()).stack?.split("\n").filter((_, i) => i !== 1).join("\n").replace("Error:", "");
-							logger.warn("[Adapter Factory] - Invalid UUID value for field `id` provided when `forceAllowId` is true. Generating a new UUID.", stack);
-						}
-						if (supportsUUIDs) return void 0;
-						if (typeof value !== "string" && !supportsUUIDs) return crypto.randomUUID();
-						return;
-					}
-					return value;
-				},
-				output: (value) => {
-					if (!value) return void 0;
-					return String(value);
-				}
-			}
-		};
-	};
-	return idField;
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/get-default-field-name.mjs
-var initGetDefaultFieldName = ({ schema, usePlural }) => {
-	const getDefaultModelName = initGetDefaultModelName({
-		schema,
-		usePlural
-	});
-	/**
-	* This function helps us get the default field name from the schema defined by devs.
-	* Often times, the user will be using the `fieldName` which could had been customized by the users.
-	* This function helps us get the actual field name useful to match against the schema. (eg: schema[model].fields[field])
-	*
-	* If it's still unclear what this does:
-	*
-	* 1. User can define a custom fieldName.
-	* 2. When using a custom fieldName, doing something like `schema[model].fields[field]` will not work.
-	*/
-	const getDefaultFieldName = ({ field, model: inputModel }) => {
-		if (field === "id" || field === "_id") return "id";
-		const modelKey = getDefaultModelName(inputModel);
-		let f = schema[modelKey]?.fields[field];
-		if (!f) {
-			const result = Object.entries(schema[modelKey].fields).find(([_, f]) => f.fieldName === field);
-			if (result) {
-				f = result[1];
-				field = result[0];
-			}
-		}
-		if (!f) throw new BetterAuthError(`Field ${field} not found in model ${modelKey}`);
-		return field;
-	};
-	return getDefaultFieldName;
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/get-field-attributes.mjs
-var initGetFieldAttributes = ({ usePlural, schema, options, customIdGenerator, disableIdGeneration }) => {
-	const getDefaultModelName = initGetDefaultModelName({
-		usePlural,
-		schema
-	});
-	const getDefaultFieldName = initGetDefaultFieldName({
-		usePlural,
-		schema
-	});
-	const idField = initGetIdField({
-		usePlural,
-		schema,
-		options,
-		customIdGenerator,
-		disableIdGeneration
-	});
-	const getFieldAttributes = ({ model, field }) => {
-		const defaultModelName = getDefaultModelName(model);
-		const defaultFieldName = getDefaultFieldName({
-			field,
-			model: defaultModelName
-		});
-		const fields = schema[defaultModelName].fields;
-		fields.id = idField({ customModelName: defaultModelName });
-		const fieldAttributes = fields[defaultFieldName];
-		if (!fieldAttributes) throw new BetterAuthError(`Field ${field} not found in model ${model}`);
-		return fieldAttributes;
-	};
-	return getFieldAttributes;
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/get-field-name.mjs
-var initGetFieldName = ({ schema, usePlural }) => {
-	const getDefaultModelName = initGetDefaultModelName({
-		schema,
-		usePlural
-	});
-	const getDefaultFieldName = initGetDefaultFieldName({
-		schema,
-		usePlural
-	});
-	/**
-	* Get the field name which is expected to be saved in the database based on the user's schema.
-	*
-	* This function is useful if you need to save the field name to the database.
-	*
-	* For example, if the user has defined a custom field name for the `user` model, then you can use this function to get the actual field name from the schema.
-	*/
-	function getFieldName({ model: modelName, field: fieldName }) {
-		const model = getDefaultModelName(modelName);
-		const field = getDefaultFieldName({
-			model,
-			field: fieldName
-		});
-		return schema[model]?.fields[field]?.fieldName || field;
-	}
-	return getFieldName;
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/get-model-name.mjs
-var initGetModelName = ({ usePlural, schema }) => {
-	const getDefaultModelName = initGetDefaultModelName({
-		schema,
-		usePlural
-	});
-	/**
-	* Users can overwrite the default model of some tables. This function helps find the correct model name.
-	* Furthermore, if the user passes `usePlural` as true in their adapter config,
-	* then we should return the model name ending with an `s`.
-	*/
-	const getModelName = (model) => {
-		const defaultModelKey = getDefaultModelName(model);
-		if (schema && schema[defaultModelKey] && schema[defaultModelKey].modelName !== model) return usePlural ? `${schema[defaultModelKey].modelName}s` : schema[defaultModelKey].modelName;
-		return usePlural ? `${model}s` : model;
-	};
-	return getModelName;
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/utils/json.mjs
-var iso8601Regex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
-function reviveDate(value) {
-	if (typeof value === "string" && iso8601Regex.test(value)) {
-		const date = new Date(value);
-		if (!isNaN(date.getTime())) return date;
-	}
-	return value;
-}
-/**
-* Recursively walk a pre-parsed object and convert ISO 8601 date strings
-* to Date instances. This handles the case where a Redis client (or similar)
-* returns already-parsed JSON objects whose date fields are still strings.
-*/
-function reviveDates(value) {
-	if (value === null || value === void 0) return value;
-	if (typeof value === "string") return reviveDate(value);
-	if (value instanceof Date) return value;
-	if (Array.isArray(value)) return value.map(reviveDates);
-	if (typeof value === "object") {
-		const result = {};
-		for (const key of Object.keys(value)) result[key] = reviveDates(value[key]);
-		return result;
-	}
-	return value;
-}
-function safeJSONParse(data) {
-	try {
-		if (typeof data !== "string") {
-			if (data === null || data === void 0) return null;
-			return reviveDates(data);
-		}
-		return JSON.parse(data, (_, value) => reviveDate(value));
-	} catch (e) {
-		logger.error("Error parsing JSON", { error: e });
-		return null;
-	}
-}
-//#endregion
 //#region node_modules/@better-auth/core/dist/db/database-index.mjs
 var MAX_DATABASE_INDEX_NAME_BYTES = 63;
 var MAX_DATABASE_INDEX_FIELDS = 16;
@@ -7393,28 +6331,6 @@ function resolveDatabaseTableIndexes({ fields, indexes, tableName }) {
 		deduplicatedIndexes.push(index);
 	}
 	return deduplicatedIndexes;
-}
-/**
-* Returns a safe generated string length for a column across all of its table
-* indexes in byte-limited SQL dialects.
-*/
-function getDatabaseIndexStringLength({ columnName, dialect, fields, indexes }) {
-	const fieldsByColumn = new Map(Object.entries(fields).map(([fieldName, field]) => [field.fieldName || fieldName, field]));
-	const containingIndexes = indexes.filter((index) => index.columns.includes(columnName));
-	if (containingIndexes.length === 0) return void 0;
-	const byteBudget = dialect === "mysql" ? 3072 : 1700;
-	const bytesPerCharacter = dialect === "mysql" ? 4 : 1;
-	const defaultLength = dialect === "mysql" ? 191 : 255;
-	return containingIndexes.reduce((length, index) => {
-		const stringColumnCount = index.columns.filter((column) => {
-			const type = fieldsByColumn.get(column)?.type;
-			return type === "string" || Array.isArray(type);
-		}).length;
-		if (stringColumnCount === 0) return length;
-		const nonStringColumnBytes = (index.columns.length - stringColumnCount) * 16;
-		const safeLength = Math.floor(Math.max(1, byteBudget - nonStringColumnBytes) / bytesPerCharacter / stringColumnCount);
-		return Math.min(length, safeLength);
-	}, defaultLength);
 }
 /**
 * Resolves and validates every table index as one portable database schema.
@@ -7766,1774 +6682,2089 @@ function getAuthTablesWithResolvedIndexes(options) {
 }
 var getAuthTables = (options) => getAuthTablesWithResolvedIndexes(options).tables;
 //#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/atomic-fallback.mjs
-var MAX_ATTEMPTS = 5;
-var scalar = union([
-	string$1(),
-	number(),
-	boolean$1(),
-	date()
-]).nullable();
-var readSchema = record(string$1(), unknown()).nullish();
-var setSchema = record(string$1(), unknown()).transform((values) => {
-	const assignments = {};
-	for (const [field, value] of Object.entries(values)) if (value !== void 0) assignments[field] = value;
-	return assignments;
+//#region node_modules/@better-auth/core/dist/db/schema/shared.mjs
+var coreSchema = object({
+	id: string$1(),
+	createdAt: date().default(() => /* @__PURE__ */ new Date()),
+	updatedAt: date().default(() => /* @__PURE__ */ new Date())
 });
-var mutationSchema = object({
-	increment: record(string$1(), number()),
-	set: setSchema.optional()
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/schema/session.mjs
+var sessionSchema = coreSchema.extend({
+	userId: string(),
+	expiresAt: date(),
+	token: string$1(),
+	ipAddress: string$1().nullish(),
+	userAgent: string$1().nullish()
 });
-var counterSchema = number().nullish();
-function createAtomicFallbacks(context) {
-	const { adapter, adapterId } = context;
-	const outputId = Object.entries(context.mapKeysTransformOutput ?? {}).find(([, field]) => field === "id")?.[0] ?? "id";
-	async function idWhere(row, model, action) {
-		const mappedId = context.mapKeysTransformInput?.id || context.getFieldName({
-			model,
-			field: "id"
-		});
-		if (row[mappedId] === void 0 || row[mappedId] === null) throw new BetterAuthError(`Adapter "${context.adapterId}" must return the row id for atomic fallbacks.`);
-		const id = (await context.transformOutput(row, model, [outputId], void 0))?.id;
-		if (typeof id !== "string" && typeof id !== "number") throw new BetterAuthError(`Adapter "${context.adapterId}" must expose a logical string or number id through its output transform.`);
-		const [condition] = context.transformWhereClause({
-			model,
-			where: [{
-				field: "id",
-				value: id
-			}],
-			action
-		});
-		if (!condition) throw new BetterAuthError("The atomic fallback id condition was transformed away.");
-		return condition;
-	}
-	async function readRow({ model, modelKey, where }) {
-		const result = readSchema.safeParse(await adapter.findOne({
-			model,
-			modelKey,
-			where
-		}));
-		if (!result.success) throw new BetterAuthError(`Adapter "${adapterId}" must return a row snapshot or null.`);
-		return result.data ?? null;
-	}
-	async function snapshotGuard(row, fields, request, action) {
-		const id = await idWhere(row, request.modelKey, action);
-		const hasOr = request.where.some((clause) => clause.connector === "OR");
-		const guard = hasOr ? [id] : [...request.where, id];
-		const keys = new Set(fields);
-		for (const field of keys) {
-			if (field === id.field) continue;
-			const value = scalar.safeParse(row[field] ?? null);
-			if (!value.success) {
-				if (hasOr && request.where.some((clause) => clause.field === field)) throw new BetterAuthError(`Adapter "${adapterId}" must implement native atomic methods for OR predicates on structured values.`);
-				continue;
-			}
-			guard.push({
-				field,
-				value: value.data,
-				operator: "eq",
-				connector: "AND",
-				mode: "sensitive"
-			});
-		}
-		return guard;
-	}
-	function changedOne(count) {
-		if (count !== 0 && count !== 1) throw new BetterAuthError(`Adapter "${adapterId}" must return an affected row count of 0 or 1 from an atomic fallback.`);
-		return count === 1;
-	}
-	async function consumeOne(request) {
-		const { model, where } = request;
-		const row = await readRow(request);
-		if (row === null) return null;
-		const guard = await snapshotGuard(row, [...Object.keys(row), ...where.map(({ field }) => field)], request, "consumeOne");
-		return changedOne(await adapter.deleteMany({
-			model,
-			modelKey: request.modelKey,
-			where: guard
-		})) ? row : null;
-	}
-	async function incrementOne(request) {
-		const { model, where } = request;
-		const mutation = mutationSchema.safeParse(request);
-		if (!mutation.success) throw new BetterAuthError("incrementOne requires finite increments and a set object for the atomic fallback.");
-		const { increment, set } = mutation.data;
-		const deltas = Object.entries(increment);
-		const fields = [
-			...where.map(({ field }) => field),
-			...Object.keys(increment),
-			...Object.keys(set ?? {})
-		];
-		for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-			const row = await readRow(request);
-			if (row === null) return null;
-			const update = { ...set };
-			for (const [field, delta] of deltas) {
-				const previous = counterSchema.safeParse(row[field]);
-				if (!previous.success) throw new BetterAuthError(`Adapter "${adapterId}" must return finite numeric counter values or null for atomic increments.`);
-				const current = previous.data ?? 0;
-				const next = current + delta;
-				if (!Number.isFinite(next) || delta !== 0 && next === current) throw new BetterAuthError(`Adapter "${adapterId}" cannot represent the requested counter increment safely.`);
-				update[field] = next;
-			}
-			const guard = await snapshotGuard(row, fields, request, "incrementOne");
-			if (Object.entries(update).every(([field, value]) => {
-				const previous = row[field];
-				if (previous instanceof Date && value instanceof Date) return previous.getTime() === value.getTime();
-				return Object.is(previous, value);
-			})) return row;
-			if (changedOne(await adapter.updateMany({
-				model,
-				modelKey: request.modelKey,
-				where: guard,
-				update
-			}))) return {
-				...row,
-				...update
-			};
-		}
-		throw new BetterAuthError(`Adapter "${adapterId}" could not complete an atomic increment due to contention. Retry the operation or implement incrementOne natively.`);
-	}
-	return {
-		consumeOne,
-		incrementOne
-	};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/schema/user.mjs
+var userSchema = coreSchema.extend({
+	email: string$1().transform((val) => val.toLowerCase()),
+	emailVerified: boolean$1().default(false),
+	name: string$1(),
+	image: string$1().nullish()
+});
+//#endregion
+//#region node_modules/@better-auth/core/dist/env/runtime.mjs
+/**
+* @see https://developers.cloudflare.com/workers/runtime-apis/web-standards/#navigatoruseragent
+*/
+var isWorkerd = () => globalThis.navigator?.userAgent === "Cloudflare-Workers";
+var isDeno = () => "Deno" in globalThis;
+var isBun = () => "Bun" in globalThis;
+/**
+* Also true on runtimes with Node.js compatibility, such as Deno, Bun, and
+* Workers with `nodejs_compat`. Use {@link getRuntimeName} to tell them apart.
+*/
+var isNode = () => Boolean(globalThis.process?.versions?.node);
+/**
+* The current runtime, or `undefined` for a runtime Better Auth does not
+* detect.
+*/
+function getRuntimeName() {
+	if (isWorkerd()) return "workerd";
+	if (isDeno()) return "deno";
+	if (isBun()) return "bun";
+	if (isNode()) return "node";
 }
 //#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/utils.mjs
-function withApplyDefault(value, field, action) {
-	if (action === "update") {
-		if (value === void 0 && field.onUpdate !== void 0) {
-			if (typeof field.onUpdate === "function") return field.onUpdate();
-			return field.onUpdate;
-		}
-		return value;
+//#region node_modules/@better-auth/core/dist/env/env-impl.mjs
+var _envShim = Object.create(null);
+var _getEnv = (useShim) => globalThis.process?.env || globalThis.Deno?.env.toObject() || globalThis.__env__ || (useShim ? _envShim : globalThis);
+var env$1 = new Proxy(_envShim, {
+	get(_, prop) {
+		return _getEnv()[prop] ?? _envShim[prop];
+	},
+	has(_, prop) {
+		return prop in _getEnv() || prop in _envShim;
+	},
+	set(_, prop, value) {
+		const env = _getEnv(true);
+		env[prop] = value;
+		return true;
+	},
+	deleteProperty(_, prop) {
+		if (!prop) return false;
+		const env = _getEnv(true);
+		delete env[prop];
+		return true;
+	},
+	ownKeys() {
+		const env = _getEnv(true);
+		return Object.keys(env);
 	}
-	if (action === "create") {
-		if (value === void 0 || field.required === true && value === null) {
-			if (field.defaultValue !== void 0) {
-				if (typeof field.defaultValue === "function") return field.defaultValue();
-				return field.defaultValue;
-			}
-		}
-	}
-	return value;
+});
+function toBoolean(val) {
+	return val ? val !== "false" : false;
 }
-//#endregion
-//#region node_modules/@better-auth/core/dist/instrumentation/noop.mjs
-function createNoopSpan() {
-	const span = {
-		end() {},
-		setAttribute(_key, _value) {},
-		setStatus(_status) {},
-		recordException(_exception) {},
-		updateName(_name) {
-			return span;
-		}
-	};
-	return span;
-}
-function createNoopTracer(noopSpan) {
-	function startActiveSpan(_name, ...rest) {
-		const fn = rest[rest.length - 1];
-		return fn(noopSpan);
-	}
-	return { startActiveSpan };
-}
-function createNoopTraceAPI() {
-	const noopTracer = createNoopTracer(createNoopSpan());
-	return {
-		getTracer(_name, _version) {
-			return noopTracer;
-		},
-		getActiveSpan() {}
-	};
-}
-function createNoopOpenTelemetryAPI() {
-	return {
-		SpanStatusCode: {
-			UNSET: 0,
-			OK: 1,
-			ERROR: 2
-		},
-		trace: createNoopTraceAPI()
-	};
-}
-createNoopOpenTelemetryAPI();
-function noopWithSpan(_name, _attributes, fn) {
-	return fn();
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/instrumentation/attributes.mjs
-/** Database collection accessed by the operation. */
-var ATTR_DB_COLLECTION_NAME = "db.collection.name";
-/** Database operation performed by the span. */
-var ATTR_DB_OPERATION_NAME = "db.operation.name";
-/** HTTP response status code. */
-var ATTR_HTTP_RESPONSE_STATUS_CODE = "http.response.status_code";
-/** Matched HTTP route template. */
-var ATTR_HTTP_ROUTE = "http.route";
-/** Operation identifier (e.g. getSession, signUpWithEmailAndPassword). Uses endpoint operationId when set, otherwise the endpoint key. */
-var ATTR_OPERATION_ID = "better_auth.operation_id";
-/** Hook type (e.g. before, after, create.before). */
-var ATTR_HOOK_TYPE = "better_auth.hook.type";
-/** Execution context (e.g. user, plugin:id). */
-var ATTR_CONTEXT = "better_auth.context";
-//#endregion
-//#region node_modules/@better-auth/core/dist/instrumentation/pure.index.mjs
+var nodeENV = env$1.NODE_ENV ?? "";
+/** Detect if `NODE_ENV` environment variable is `production` */
+var isProduction = nodeENV === "production";
+/** Detect if `NODE_ENV` environment variable is `dev` or `development` */
+var isDevelopment = () => nodeENV === "dev" || nodeENV === "development";
+/** Detect if `NODE_ENV` environment variable is `test` */
+var isTest = () => nodeENV === "test" || toBoolean(env$1.TEST);
 /**
-* Selects the span runner for an auth instance.
+* Get environment variable with fallback
 */
-function createWithSpan(_options) {
-	return noopWithSpan;
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/adapter/factory.mjs
-var debugLogs = [];
-var transactionId = -1;
-var createAsIsTransaction = (adapter) => (fn) => fn(adapter);
-var createAdapterFactory = ({ adapter: customAdapter, config: cfg }) => (options) => {
-	const withSpan = createWithSpan(options);
-	const uniqueAdapterFactoryInstanceId = Math.random().toString(36).substring(2, 15);
-	const config = {
-		...cfg,
-		supportsBooleans: cfg.supportsBooleans ?? true,
-		supportsDates: cfg.supportsDates ?? true,
-		supportsJSON: cfg.supportsJSON ?? false,
-		adapterName: cfg.adapterName ?? cfg.adapterId,
-		supportsNumericIds: cfg.supportsNumericIds ?? true,
-		supportsUUIDs: cfg.supportsUUIDs ?? false,
-		supportsArrays: cfg.supportsArrays ?? false,
-		transaction: cfg.transaction ?? false,
-		disableTransformInput: cfg.disableTransformInput ?? false,
-		disableTransformOutput: cfg.disableTransformOutput ?? false,
-		disableTransformJoin: cfg.disableTransformJoin ?? false
-	};
-	if (options.advanced?.database?.generateId === "serial" && config.supportsNumericIds === false) throw new BetterAuthError(`[${config.adapterName}] Your database or database adapter does not support numeric ids. Please disable "useNumberId" in your config.`);
-	const schema = getAuthTables(options);
-	const debugLog = (...args) => {
-		if (config.debugLogs === true || typeof config.debugLogs === "object") {
-			const logger = createLogger({ level: "info" });
-			if (typeof config.debugLogs === "object" && "isRunningAdapterTests" in config.debugLogs) {
-				if (config.debugLogs.isRunningAdapterTests) {
-					args.shift();
-					debugLogs.push({
-						instance: uniqueAdapterFactoryInstanceId,
-						args
-					});
-				}
-				return;
-			}
-			if (typeof config.debugLogs === "object" && config.debugLogs.logCondition && !config.debugLogs.logCondition?.()) return;
-			if (typeof args[0] === "object" && "method" in args[0]) {
-				const method = args.shift().method;
-				if (typeof config.debugLogs === "object") {
-					if (method === "create" && !config.debugLogs.create) return;
-					else if (method === "update" && !config.debugLogs.update) return;
-					else if (method === "updateMany" && !config.debugLogs.updateMany) return;
-					else if (method === "findOne" && !config.debugLogs.findOne) return;
-					else if (method === "findMany" && !config.debugLogs.findMany) return;
-					else if (method === "delete" && !config.debugLogs.delete) return;
-					else if (method === "deleteMany" && !config.debugLogs.deleteMany) return;
-					else if (method === "consumeOne" && !config.debugLogs.consumeOne) return;
-					else if (method === "incrementOne" && !config.debugLogs.incrementOne) return;
-					else if (method === "count" && !config.debugLogs.count) return;
-				}
-				logger.info(`[${config.adapterName}]`, ...args);
-			} else logger.info(`[${config.adapterName}]`, ...args);
-		}
-	};
-	const logger = createLogger(options.logger);
-	const getDefaultModelName = initGetDefaultModelName({
-		usePlural: config.usePlural,
-		schema
-	});
-	const getDefaultFieldName = initGetDefaultFieldName({
-		usePlural: config.usePlural,
-		schema
-	});
-	const getModelName = initGetModelName({
-		usePlural: config.usePlural,
-		schema
-	});
-	const getFieldName = initGetFieldName({
-		schema,
-		usePlural: config.usePlural
-	});
-	const idField = initGetIdField({
-		schema,
-		options,
-		usePlural: config.usePlural,
-		disableIdGeneration: config.disableIdGeneration,
-		customIdGenerator: config.customIdGenerator,
-		supportsUUIDs: config.supportsUUIDs
-	});
-	const getFieldAttributes = initGetFieldAttributes({
-		schema,
-		options,
-		usePlural: config.usePlural,
-		disableIdGeneration: config.disableIdGeneration,
-		customIdGenerator: config.customIdGenerator
-	});
-	const transformInput = async (data, defaultModelName, action, forceAllowId) => {
-		const transformedData = {};
-		const fields = schema[defaultModelName].fields;
-		const newMappedKeys = config.mapKeysTransformInput ?? {};
-		const useNumberId = options.advanced?.database?.generateId === "serial";
-		fields.id = idField({
-			customModelName: defaultModelName,
-			forceAllowId: forceAllowId && "id" in data
-		});
-		for (const field in fields) {
-			const fieldAttributes = fields[field];
-			if (!fieldAttributes) continue;
-			let value = data[field];
-			const newFieldName = newMappedKeys[field] || fieldAttributes.fieldName || field;
-			if (value === void 0 && (fieldAttributes.defaultValue === void 0 && !fieldAttributes.transform?.input && !(action === "update" && fieldAttributes.onUpdate) || action === "update" && !fieldAttributes.onUpdate)) continue;
-			if (fieldAttributes.type === "date" && !(value instanceof Date) && typeof value === "string") try {
-				value = new Date(value);
-			} catch {
-				logger.error("[Adapter Factory] Failed to convert string to date", {
-					value,
-					field
-				});
-			}
-			let newValue = withApplyDefault(value, fieldAttributes, action);
-			if (fieldAttributes.transform?.input) newValue = await fieldAttributes.transform.input(newValue);
-			if (fieldAttributes.references?.field === "id" && useNumberId) if (Array.isArray(newValue)) newValue = newValue.map((x) => x !== null ? Number(x) : null);
-			else newValue = newValue !== null ? Number(newValue) : null;
-			else if (config.supportsJSON === false && typeof newValue === "object" && fieldAttributes.type === "json") newValue = JSON.stringify(newValue);
-			else if (config.supportsArrays === false && Array.isArray(newValue) && (fieldAttributes.type === "string[]" || fieldAttributes.type === "number[]")) newValue = JSON.stringify(newValue);
-			else if (config.supportsDates === false && newValue instanceof Date && fieldAttributes.type === "date") newValue = newValue.toISOString();
-			else if (config.supportsBooleans === false && typeof newValue === "boolean") newValue = newValue ? 1 : 0;
-			if (config.customTransformInput) newValue = config.customTransformInput({
-				data: newValue,
-				action,
-				field: newFieldName,
-				fieldAttributes,
-				model: getModelName(defaultModelName),
-				schema,
-				options
-			});
-			if (newValue !== void 0) transformedData[newFieldName] = newValue;
-		}
-		return transformedData;
-	};
-	const transformOutput = async (data, inputModel, select = [], join) => {
-		const transformSingleOutput = async (data, inputModel, select = []) => {
-			if (!data) return null;
-			const modelKey = getDefaultModelName(inputModel);
-			const newMappedKeys = config.mapKeysTransformOutput ?? {};
-			const transformedData = {};
-			const tableSchema = schema[modelKey].fields;
-			const idKey = Object.entries(newMappedKeys).find(([_, v]) => v === "id")?.[0];
-			const useNumberId = options.advanced?.database?.generateId === "serial";
-			tableSchema[idKey ?? "id"] = { type: useNumberId ? "number" : "string" };
-			for (const key in tableSchema) {
-				if (select.length && !select.includes(key)) continue;
-				const field = tableSchema[key];
-				if (field) {
-					const originalKey = field.fieldName || key;
-					let newValue = data[Object.entries(newMappedKeys).find(([_, v]) => v === originalKey)?.[0] || originalKey];
-					if (field.transform?.output) newValue = await field.transform.output(newValue);
-					const newFieldName = newMappedKeys[key] || key;
-					if (originalKey === "id" || field.references?.field === "id") {
-						if (typeof newValue !== "undefined" && newValue !== null) newValue = String(newValue);
-					} else if (config.supportsJSON === false && typeof newValue === "string" && field.type === "json") newValue = safeJSONParse(newValue);
-					else if (config.supportsArrays === false && typeof newValue === "string" && (field.type === "string[]" || field.type === "number[]")) newValue = safeJSONParse(newValue);
-					else if (config.supportsDates === false && typeof newValue === "string" && field.type === "date") newValue = new Date(newValue);
-					else if (config.supportsBooleans === false && typeof newValue === "number" && field.type === "boolean") newValue = newValue === 1;
-					if (config.customTransformOutput) newValue = config.customTransformOutput({
-						data: newValue,
-						field: newFieldName,
-						fieldAttributes: field,
-						select,
-						model: getModelName(modelKey),
-						schema,
-						options
-					});
-					transformedData[newFieldName] = newValue;
-				}
-			}
-			return transformedData;
-		};
-		if (!join || Object.keys(join).length === 0) return await transformSingleOutput(data, inputModel, select);
-		const modelKey = getDefaultModelName(inputModel);
-		const transformedData = await transformSingleOutput(data, modelKey, select);
-		const requiredModels = Object.entries(join).map(([model, joinConfig]) => ({
-			modelName: model,
-			defaultModelName: joinConfig.modelKey ?? getDefaultModelName(model),
-			joinConfig
-		}));
-		if (!data) return null;
-		for (const { modelName, defaultModelName, joinConfig } of requiredModels) {
-			let joinedData = await (async () => {
-				if (options.advanced?.database?.joins) {
-					if (modelName in data) return data[modelName];
-				}
-				return await handleFallbackJoin({
-					baseModel: modelKey,
-					baseData: transformedData,
-					joinModel: modelName,
-					specificJoinConfig: joinConfig
-				});
-			})();
-			if (joinedData === void 0 || joinedData === null) joinedData = joinConfig.relation === "one-to-one" ? null : [];
-			if (joinConfig.relation === "one-to-many" && !Array.isArray(joinedData)) joinedData = [joinedData];
-			const transformed = [];
-			if (Array.isArray(joinedData)) for (const item of joinedData) {
-				const transformedItem = await transformSingleOutput(item, defaultModelName, []);
-				transformed.push(transformedItem);
-			}
-			else {
-				const transformedItem = await transformSingleOutput(joinedData, defaultModelName, []);
-				transformed.push(transformedItem);
-			}
-			transformedData[defaultModelName] = (joinConfig.relation === "one-to-one" ? transformed[0] : transformed) ?? null;
-		}
-		return transformedData;
-	};
-	const transformWhereClause = ({ model, where, action }) => {
-		if (!where) return void 0;
-		const newMappedKeys = config.mapKeysTransformInput ?? {};
-		return where.map((w) => {
-			const { field: unsafe_field, value, operator = "eq", connector = "AND", mode = "sensitive" } = w;
-			if (operator === "in") {
-				if (!Array.isArray(value)) throw new BetterAuthError("Value must be an array");
-			}
-			let newValue = value;
-			const defaultModelName = getDefaultModelName(model);
-			const defaultFieldName = getDefaultFieldName({
-				field: unsafe_field,
-				model
-			});
-			const fieldName = newMappedKeys[defaultFieldName] || getFieldName({
-				field: defaultFieldName,
-				model: defaultModelName
-			});
-			const fieldAttr = getFieldAttributes({
-				field: defaultFieldName,
-				model: defaultModelName
-			});
-			const useNumberId = options.advanced?.database?.generateId === "serial";
-			if (defaultFieldName === "id" || fieldAttr.references?.field === "id") {
-				if (useNumberId) {
-					if (Array.isArray(value)) newValue = value.map(Number);
-					else if (value !== null) newValue = Number(value);
-				}
-			}
-			if (fieldAttr.type === "date" && value instanceof Date && !config.supportsDates) newValue = value.toISOString();
-			if (fieldAttr.type === "boolean" && typeof newValue === "string") newValue = newValue === "true";
-			if (fieldAttr.type === "number") {
-				if (typeof newValue === "string" && newValue.trim() !== "") {
-					const parsed = Number(newValue);
-					if (!Number.isNaN(parsed)) newValue = parsed;
-				} else if (Array.isArray(newValue)) {
-					const parsed = newValue.map((v) => typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
-					if (parsed.every((n) => !Number.isNaN(n))) newValue = parsed;
-				}
-			}
-			if (fieldAttr.type === "boolean" && typeof newValue === "boolean" && !config.supportsBooleans) newValue = newValue ? 1 : 0;
-			if (fieldAttr.type === "json" && typeof value === "object" && !config.supportsJSON) try {
-				newValue = JSON.stringify(value);
-			} catch (error) {
-				throw new Error(`Failed to stringify JSON value for field ${fieldName}`, { cause: error });
-			}
-			if (config.customTransformInput) newValue = config.customTransformInput({
-				data: newValue,
-				fieldAttributes: fieldAttr,
-				field: fieldName,
-				model: getModelName(model),
-				schema,
-				options,
-				action
-			});
-			return {
-				operator,
-				connector,
-				field: fieldName,
-				value: newValue,
-				mode
-			};
-		});
-	};
-	const transformJoinClause = (baseModel, unsanitizedJoin, select) => {
-		if (!unsanitizedJoin) return void 0;
-		if (Object.keys(unsanitizedJoin).length === 0) return void 0;
-		const transformedJoin = {};
-		for (const [model, join] of Object.entries(unsanitizedJoin)) {
-			if (!join) continue;
-			const defaultModelName = getDefaultModelName(model);
-			const defaultBaseModelName = getDefaultModelName(baseModel);
-			let foreignKeys = Object.entries(schema[defaultModelName].fields).filter(([field, fieldAttributes]) => fieldAttributes.references?.model === defaultBaseModelName);
-			let isForwardJoin = true;
-			if (!foreignKeys.length) {
-				foreignKeys = Object.entries(schema[defaultBaseModelName].fields).filter(([field, fieldAttributes]) => fieldAttributes.references?.model === defaultModelName);
-				isForwardJoin = false;
-			}
-			if (!foreignKeys.length) throw new BetterAuthError(`No foreign key found for model ${model} and base model ${baseModel} while performing join operation.`);
-			else if (foreignKeys.length > 1) throw new BetterAuthError(`Multiple foreign keys found for model ${model} and base model ${baseModel} while performing join operation. Only one foreign key is supported.`);
-			const [foreignKey, foreignKeyAttributes] = foreignKeys[0];
-			if (!foreignKeyAttributes.references) throw new BetterAuthError(`No references found for foreign key ${foreignKey} on model ${model} while performing join operation.`);
-			let from;
-			let to;
-			let requiredSelectField;
-			if (isForwardJoin) {
-				requiredSelectField = foreignKeyAttributes.references.field;
-				from = getFieldName({
-					model: baseModel,
-					field: requiredSelectField
-				});
-				to = getFieldName({
-					model,
-					field: foreignKey
-				});
-			} else {
-				requiredSelectField = foreignKey;
-				from = getFieldName({
-					model: baseModel,
-					field: requiredSelectField
-				});
-				to = getFieldName({
-					model,
-					field: foreignKeyAttributes.references.field
-				});
-			}
-			if (select && !select.includes(requiredSelectField)) select.push(requiredSelectField);
-			const isUnique = to === "id" ? true : foreignKeyAttributes.unique ?? false;
-			let limit = options.advanced?.database?.defaultFindManyLimit ?? 100;
-			if (isUnique) limit = 1;
-			else if (typeof join === "object" && typeof join.limit === "number") limit = join.limit;
-			transformedJoin[getModelName(model)] = {
-				modelKey: model,
-				on: {
-					from,
-					to
-				},
-				limit,
-				relation: isUnique ? "one-to-one" : "one-to-many"
-			};
-		}
-		return {
-			join: transformedJoin,
-			select
-		};
-	};
-	/**
-	* Handle joins by making separate queries and combining results (fallback for adapters that don't support native joins).
-	*/
-	const handleFallbackJoin = async ({ baseModel, baseData, joinModel, specificJoinConfig: joinConfig }) => {
-		if (!baseData) return baseData;
-		const modelKey = joinConfig.modelKey ?? getDefaultModelName(joinModel);
-		const modelName = getModelName(modelKey);
-		const field = joinConfig.on.to;
-		const value = baseData[getDefaultFieldName({
-			field: joinConfig.on.from,
-			model: baseModel
-		})];
-		if (value === null || value === void 0) return joinConfig.relation === "one-to-one" ? null : [];
-		let result;
-		const where = transformWhereClause({
-			model: modelKey,
-			where: [{
-				field,
-				value,
-				operator: "eq",
-				connector: "AND"
-			}],
-			action: "findOne"
-		});
-		try {
-			if (joinConfig.relation === "one-to-one") result = await withSpan(`db findOne ${modelName}`, {
-				[ATTR_DB_OPERATION_NAME]: "findOne",
-				[ATTR_DB_COLLECTION_NAME]: modelName
-			}, () => adapterInstance.findOne({
-				model: modelName,
-				modelKey,
-				where
-			}));
-			else {
-				const limit = joinConfig.limit ?? options.advanced?.database?.defaultFindManyLimit ?? 100;
-				result = await withSpan(`db findMany ${modelName}`, {
-					[ATTR_DB_OPERATION_NAME]: "findMany",
-					[ATTR_DB_COLLECTION_NAME]: modelName
-				}, () => adapterInstance.findMany({
-					model: modelName,
-					modelKey,
-					where,
-					limit
-				}));
-			}
-		} catch (error) {
-			logger.error(`Failed to query fallback join for model ${modelName}:`, {
-				where,
-				limit: joinConfig.limit
-			});
-			throw error;
-		}
-		return result;
-	};
-	const adapterInstance = customAdapter({
-		options,
-		schema,
-		debugLog,
-		getFieldName,
-		getModelName,
-		getDefaultModelName,
-		getDefaultFieldName,
-		getFieldAttributes,
-		transformInput,
-		transformOutput,
-		transformWhereClause
-	});
-	let lazyLoadTransaction = null;
-	const atomicFallbacks = createAtomicFallbacks({
-		adapter: adapterInstance,
-		adapterId: config.adapterId,
-		mapKeysTransformInput: config.mapKeysTransformInput,
-		mapKeysTransformOutput: config.mapKeysTransformOutput,
-		getFieldName,
-		transformOutput,
-		transformWhereClause
-	});
-	const adapter = {
-		transaction: async (cb) => {
-			if (!lazyLoadTransaction) if (!config.transaction) lazyLoadTransaction = createAsIsTransaction(adapter);
-			else {
-				logger.debug(`[${config.adapterName}] - Using provided transaction implementation.`);
-				lazyLoadTransaction = config.transaction;
-			}
-			return lazyLoadTransaction(cb);
-		},
-		create: async ({ data: unsafeData, model: inputModel, select, forceAllowId = false }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			if ("id" in unsafeData && typeof unsafeData.id !== "undefined" && !forceAllowId) {
-				logger.warn(`[${config.adapterName}] - You are trying to create a record with an id. This is not allowed as we handle id generation for you, unless you pass in the \`forceAllowId\` parameter. The id will be ignored.`);
-				const stack = (/* @__PURE__ */ new Error()).stack?.split("\n").filter((_, i) => i !== 1).join("\n").replace("Error:", "Create method with `id` being called at:");
-				console.log(stack);
-				unsafeData.id = void 0;
-			}
-			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 4)}`, `${formatMethod("create")} ${formatAction("Unsafe Input")}:`, {
-				model,
-				data: unsafeData
-			});
-			let data = unsafeData;
-			if (!config.disableTransformInput) data = await transformInput(unsafeData, modelKey, "create", forceAllowId);
-			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 4)}`, `${formatMethod("create")} ${formatAction("Parsed Input")}:`, {
-				model,
-				data
-			});
-			const res = await withSpan(`db create ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "create",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.create({
-				data,
-				model,
-				modelKey
-			}));
-			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 4)}`, `${formatMethod("create")} ${formatAction("DB Result")}:`, {
-				model,
-				res
-			});
-			let transformed = res;
-			if (!config.disableTransformOutput) transformed = await transformOutput(res, modelKey, select, void 0);
-			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(4, 4)}`, `${formatMethod("create")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: transformed
-			});
-			return transformed;
-		},
-		update: async ({ model: inputModel, where: unsafeWhere, update: unsafeData }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "update"
-			});
-			if (where.length === 0) return null;
-			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 4)}`, `${formatMethod("update")} ${formatAction("Unsafe Input")}:`, {
-				model,
-				data: unsafeData
-			});
-			let data = unsafeData;
-			if (!config.disableTransformInput) data = await transformInput(unsafeData, modelKey, "update");
-			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 4)}`, `${formatMethod("update")} ${formatAction("Parsed Input")}:`, {
-				model,
-				data
-			});
-			const res = await withSpan(`db update ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "update",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.update({
-				model,
-				modelKey,
-				where,
-				update: data
-			}));
-			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 4)}`, `${formatMethod("update")} ${formatAction("DB Result")}:`, {
-				model,
-				data: res
-			});
-			let transformed = res;
-			if (!config.disableTransformOutput) transformed = await transformOutput(res, modelKey, void 0, void 0);
-			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(4, 4)}`, `${formatMethod("update")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: transformed
-			});
-			return transformed;
-		},
-		updateMany: async ({ model: inputModel, where: unsafeWhere, update: unsafeData }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "updateMany"
-			});
-			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 4)}`, `${formatMethod("updateMany")} ${formatAction("Unsafe Input")}:`, {
-				model,
-				data: unsafeData
-			});
-			let data = unsafeData;
-			if (!config.disableTransformInput) data = await transformInput(unsafeData, modelKey, "update");
-			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 4)}`, `${formatMethod("updateMany")} ${formatAction("Parsed Input")}:`, {
-				model,
-				data
-			});
-			const updatedCount = await withSpan(`db updateMany ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "updateMany",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.updateMany({
-				model,
-				modelKey,
-				where,
-				update: data
-			}));
-			if (typeof updatedCount !== "number" || !Number.isFinite(updatedCount)) throw new BetterAuthError(`Adapter "${config.adapterId}" updateMany must return a finite number affected row count.`);
-			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 4)}`, `${formatMethod("updateMany")} ${formatAction("DB Result")}:`, {
-				model,
-				data: updatedCount
-			});
-			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(4, 4)}`, `${formatMethod("updateMany")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: updatedCount
-			});
-			return updatedCount;
-		},
-		findOne: async ({ model: inputModel, where: unsafeWhere, select, join: unsafeJoin }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "findOne"
-			});
-			let join;
-			let passJoinToAdapter = true;
-			if (!config.disableTransformJoin) {
-				const result = transformJoinClause(modelKey, unsafeJoin, select);
-				if (result) {
-					join = result.join;
-					select = result.select;
-				}
-				if (!options.advanced?.database?.joins && join && Object.keys(join).length > 0) passJoinToAdapter = false;
-			} else join = unsafeJoin;
-			debugLog({ method: "findOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("findOne")}:`, {
-				model,
-				where,
-				select,
-				join
-			});
-			const res = await withSpan(`db findOne ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "findOne",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.findOne({
-				model,
-				modelKey,
-				where,
-				select,
-				join: passJoinToAdapter ? join : void 0
-			}));
-			debugLog({ method: "findOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("findOne")} ${formatAction("DB Result")}:`, {
-				model,
-				data: res
-			});
-			let transformed = res;
-			if (!config.disableTransformOutput) transformed = await transformOutput(res, modelKey, select, join);
-			debugLog({ method: "findOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("findOne")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: transformed
-			});
-			return transformed;
-		},
-		findMany: async ({ model: inputModel, where: unsafeWhere, limit: unsafeLimit, select, sortBy, offset, join: unsafeJoin }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const limit = unsafeLimit ?? options.advanced?.database?.defaultFindManyLimit ?? 100;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "findMany"
-			});
-			let join;
-			let passJoinToAdapter = true;
-			if (!config.disableTransformJoin) {
-				const result = transformJoinClause(modelKey, unsafeJoin, select);
-				if (result) {
-					join = result.join;
-					select = result.select;
-				}
-				if (!options.advanced?.database?.joins && join && Object.keys(join).length > 0) passJoinToAdapter = false;
-			} else join = unsafeJoin;
-			debugLog({ method: "findMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("findMany")}:`, {
-				model,
-				where,
-				limit,
-				sortBy,
-				offset,
-				join
-			});
-			const res = await withSpan(`db findMany ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "findMany",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.findMany({
-				model,
-				modelKey,
-				where,
-				limit,
-				select,
-				sortBy,
-				offset,
-				join: passJoinToAdapter ? join : void 0
-			}));
-			debugLog({ method: "findMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("findMany")} ${formatAction("DB Result")}:`, {
-				model,
-				data: res
-			});
-			let transformed = res;
-			if (!config.disableTransformOutput) transformed = await Promise.all(res.map(async (r) => {
-				return await transformOutput(r, modelKey, void 0, join);
-			}));
-			debugLog({ method: "findMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("findMany")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: transformed
-			});
-			return transformed;
-		},
-		delete: async ({ model: inputModel, where: unsafeWhere }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "delete"
-			});
-			debugLog({ method: "delete" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 2)}`, `${formatMethod("delete")}:`, {
-				model,
-				where
-			});
-			await withSpan(`db delete ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "delete",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.delete({
-				model,
-				modelKey,
-				where
-			}));
-			debugLog({ method: "delete" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 2)}`, `${formatMethod("delete")} ${formatAction("DB Result")}:`, { model });
-		},
-		deleteMany: async ({ model: inputModel, where: unsafeWhere }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "deleteMany"
-			});
-			debugLog({ method: "deleteMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 2)}`, `${formatMethod("deleteMany")} ${formatAction("DeleteMany")}:`, {
-				model,
-				where
-			});
-			const res = await withSpan(`db deleteMany ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "deleteMany",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.deleteMany({
-				model,
-				modelKey,
-				where
-			}));
-			debugLog({ method: "deleteMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 2)}`, `${formatMethod("deleteMany")} ${formatAction("DB Result")}:`, {
-				model,
-				data: res
-			});
-			return res;
-		},
-		consumeOne: async ({ model: inputModel, where: unsafeWhere }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "consumeOne"
-			});
-			debugLog({ method: "consumeOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("consumeOne")} ${formatAction("ConsumeOne")}:`, {
-				model,
-				where
-			});
-			const res = await withSpan(`db consumeOne ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "consumeOne",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.consumeOne ? adapterInstance.consumeOne({
-				model,
-				modelKey,
-				where
-			}) : atomicFallbacks.consumeOne({
-				model,
-				modelKey,
-				where
-			}));
-			debugLog({ method: "consumeOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("consumeOne")} ${formatAction("DB Result")}:`, {
-				model,
-				data: res
-			});
-			let transformed = res;
-			if (!config.disableTransformOutput && res) transformed = await transformOutput(res, modelKey, void 0, void 0);
-			debugLog({ method: "consumeOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("consumeOne")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: transformed
-			});
-			return transformed;
-		},
-		incrementOne: async ({ model: inputModel, where: unsafeWhere, increment: unsafeIncrement, set: unsafeSet }) => {
-			const hasIncrement = Object.keys(unsafeIncrement).length > 0;
-			const hasSet = !!unsafeSet && Object.keys(unsafeSet).length > 0;
-			if (!hasIncrement && !hasSet) throw new BetterAuthError("incrementOne requires a non-empty `increment` or `set`; both were empty.");
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "incrementOne"
-			});
-			debugLog({ method: "incrementOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("incrementOne")} ${formatAction("IncrementOne")}:`, {
-				model,
-				where,
-				increment: unsafeIncrement,
-				set: unsafeSet
-			});
-			const mappedKeys = config.mapKeysTransformInput ?? {};
-			const increment = {};
-			for (const [field, delta] of Object.entries(unsafeIncrement)) increment[mappedKeys[field] || getFieldName({
-				model: modelKey,
-				field
-			})] = delta;
-			let set;
-			if (unsafeSet && !config.disableTransformInput) set = await transformInput(unsafeSet, modelKey, "update");
-			else set = unsafeSet;
-			if (Object.keys(increment).length === 0 && (!set || Object.keys(set).length === 0)) throw new BetterAuthError("incrementOne resolved to an empty update: every increment/set field was unknown to the schema or transformed away.");
-			const res = await withSpan(`db incrementOne ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "incrementOne",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.incrementOne ? adapterInstance.incrementOne({
-				model,
-				modelKey,
-				where,
-				increment,
-				set
-			}) : atomicFallbacks.incrementOne({
-				model,
-				modelKey,
-				where,
-				increment,
-				set
-			}));
-			debugLog({ method: "incrementOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("incrementOne")} ${formatAction("DB Result")}:`, {
-				model,
-				data: res
-			});
-			let transformed = res;
-			if (!config.disableTransformOutput && res) transformed = await transformOutput(res, modelKey, void 0, void 0);
-			debugLog({ method: "incrementOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("incrementOne")} ${formatAction("Parsed Result")}:`, {
-				model,
-				data: transformed
-			});
-			return transformed;
-		},
-		count: async ({ model: inputModel, where: unsafeWhere }) => {
-			transactionId++;
-			const thisTransactionId = transactionId;
-			const modelKey = getDefaultModelName(inputModel);
-			const model = getModelName(modelKey);
-			const where = transformWhereClause({
-				model: modelKey,
-				where: unsafeWhere,
-				action: "count"
-			});
-			debugLog({ method: "count" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 2)}`, `${formatMethod("count")}:`, {
-				model,
-				where
-			});
-			const res = await withSpan(`db count ${model}`, {
-				[ATTR_DB_OPERATION_NAME]: "count",
-				[ATTR_DB_COLLECTION_NAME]: model
-			}, () => adapterInstance.count({
-				model,
-				modelKey,
-				where
-			}));
-			debugLog({ method: "count" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 2)}`, `${formatMethod("count")}:`, {
-				model,
-				data: res
-			});
-			return res;
-		},
-		createSchema: adapterInstance.createSchema ? async (_, file) => {
-			const tables = getAuthTables(options);
-			if (options.secondaryStorage && !options.session?.storeSessionInDatabase) delete tables.session;
-			return adapterInstance.createSchema({
-				file,
-				tables
-			});
-		} : void 0,
-		options: {
-			adapterConfig: config,
-			...adapterInstance.options ?? {}
-		},
-		id: config.adapterId,
-		...config.debugLogs?.isRunningAdapterTests ? { adapterTestDebugLogs: {
-			resetDebugLogs() {
-				debugLogs = debugLogs.filter((log) => log.instance !== uniqueAdapterFactoryInstanceId);
-			},
-			printDebugLogs() {
-				const separator = `─`.repeat(80);
-				const logs = debugLogs.filter((log) => log.instance === uniqueAdapterFactoryInstanceId);
-				if (logs.length === 0) return;
-				const log = logs.reverse().map((log) => {
-					log.args[0] = `\n${log.args[0]}`;
-					return [...log.args, "\n"];
-				}).reduce((prev, curr) => {
-					return [...curr, ...prev];
-				}, [`\n${separator}`]);
-				console.log(...log);
-			}
-		} } : {}
-	};
-	return adapter;
-};
-function formatTransactionId(transactionId) {
-	if (getColorDepth() < 8) return `#${transactionId}`;
-	return `${TTY_COLORS.fg.magenta}#${transactionId}${TTY_COLORS.reset}`;
-}
-function formatStep(step, total) {
-	return `${TTY_COLORS.bg.black}${TTY_COLORS.fg.yellow}[${step}/${total}]${TTY_COLORS.reset}`;
-}
-function formatMethod(method) {
-	return `${TTY_COLORS.bright}${method}${TTY_COLORS.reset}`;
-}
-function formatAction(action) {
-	return `${TTY_COLORS.dim}(${action})${TTY_COLORS.reset}`;
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/schema-diff.mjs
-/**
-* The tables this configuration writes, keyed the way the adapter addresses
-* them. Tables that share a physical name are merged into one entry.
-*/
-function getExpectedSchema(options, { usePlural = false } = {}) {
-	const expected = {};
-	for (const table of Object.values(getAuthTables(options))) {
-		const name = usePlural ? `${table.modelName}s` : table.modelName;
-		const entry = expected[name] ??= {
-			fields: {},
-			disableMigrations: true
-		};
-		for (const [key, field] of Object.entries(table.fields)) entry.fields[field.fieldName || key] = field;
-		entry.disableMigrations = entry.disableMigrations && !!table.disableMigrations;
-	}
-	return expected;
-}
-/**
-* Compares the tables Better Auth writes with what the store holds.
-*
-* A table or column Better Auth writes must exist. A column Better Auth does
-* not write must accept an insert that omits it, so it is nullable or carries
-* a default. Otherwise every insert into that table fails with a constraint
-* error that says nothing about why the schema drifted.
-*/
-function diffSchema(expected, actual) {
-	const findings = [];
-	for (const [tableName, table] of Object.entries(expected)) {
-		if (table.disableMigrations) continue;
-		const actualTable = actual.find((candidate) => candidate.name === tableName && (table.schema === void 0 || candidate.schema === table.schema));
-		if (!actualTable) {
-			findings.push({
-				kind: "missing-table",
-				table: tableName
-			});
-			continue;
-		}
-		const written = /* @__PURE__ */ new Set([table.idColumn ?? "id", ...Object.keys(table.fields)]);
-		for (const column of written) if (!actualTable.columns.some((candidate) => candidate.name === column)) findings.push({
-			kind: "missing-column",
-			table: tableName,
-			column
-		});
-		for (const column of actualTable.columns) {
-			if (written.has(column.name) || column.nullable || column.hasDefault) continue;
-			findings.push({
-				kind: "unexpected-required-column",
-				table: tableName,
-				column: column.name
-			});
-		}
-	}
-	return findings;
-}
-var applyHint = {
-	database: "Run `npx auth migrate` to add it.",
-	drizzle: "Run `npx auth generate` to refresh the Drizzle schema, then apply it with your migration tool.",
-	prisma: "Run `npx auth generate` to refresh the Prisma schema, then run `prisma migrate`."
-};
-var relaxHint = {
-	database: "Drop the column, make it nullable, or give it a database default.",
-	drizzle: "Remove it from the Drizzle schema, make it nullable, or give it a default, then apply the change with your migration tool.",
-	prisma: "Remove it from the Prisma schema, make it optional, or give it a default, then run `prisma migrate`."
-};
-var sourceLabel = {
-	database: "Database",
-	drizzle: "Drizzle",
-	prisma: "Prisma"
-};
-/**
-* One finding as a sentence that names the change resolving it.
-*/
-function formatSchemaFinding(finding, source) {
-	switch (finding.kind) {
-		case "missing-table": return `Table "${finding.table}" is missing. ${applyHint[source]}`;
-		case "missing-column": return `Column "${finding.column}" is missing from table "${finding.table}". ${applyHint[source]}`;
-		case "unexpected-required-column": {
-			const issuer = finding.column === "issuer" ? " If this column came from Better Auth 1.7.0 through 1.7.2, follow the upgrade guide before removing it: https://www.better-auth.com/docs/guides/1-7-upgrade-guide" : "";
-			return `Column "${finding.column}" on table "${finding.table}" is required but Better Auth never writes it, so every insert into "${finding.table}" fails. ${relaxHint[source]}${issuer}`;
-		}
-	}
-}
-var repairHint = {
-	database: "Make the listed columns nullable, give them defaults, or remove them.",
-	drizzle: "Make the listed columns nullable in your Drizzle schema, give them defaults, or remove them.",
-	prisma: "Make the listed fields optional in your Prisma schema, give them defaults, or remove them."
-};
-var migrationHint = {
-	...applyHint,
-	database: "Run `npx auth migrate` to add the missing tables and columns."
-};
-function formatSchemaMismatch(findings, source) {
-	const tables = [];
-	const columns = [];
-	const required = [];
-	const affectedTables = /* @__PURE__ */ new Set();
-	let hasIssuer = false;
-	for (const finding of findings) switch (finding.kind) {
-		case "missing-table":
-			tables.push(finding.table);
-			break;
-		case "missing-column":
-			columns.push(`${finding.table}.${finding.column}`);
-			break;
-		case "unexpected-required-column":
-			required.push(`${finding.table}.${finding.column}`);
-			affectedTables.add(finding.table);
-			hasIssuer ||= finding.column === "issuer";
-	}
-	const sections = [`${sourceLabel[source]} schema mismatch`];
-	if (tables.length) sections.push(`  Missing tables\n    ${tables.join(", ")}`);
-	if (columns.length) sections.push(`  Missing columns\n    ${columns.join("\n    ")}`);
-	if (required.length) {
-		sections.push(`  Required columns Better Auth never writes\n    ${required.join("\n    ")}`);
-		sections.push(`  Inserts into ${[...affectedTables].join(", ")} will fail.`);
-	}
-	const help = [];
-	if (required.length) help.push(repairHint[source]);
-	if (tables.length || columns.length || required.length && source !== "database") help.push(migrationHint[source]);
-	if (help.length) sections.push(`  help: ${help.join("\n        ")}`);
-	if (hasIssuer) sections.push("  note: If this column came from Better Auth 1.7.0 through 1.7.2,\n        follow the upgrade guide before removing it:\n        https://www.better-auth.com/docs/guides/1-7-upgrade-guide");
-	return sections.join("\n\n");
-}
-/**
-* The store cannot hold what this configuration writes.
-*
-* `findings` carries every problem as data; `message` lists each one with the
-* change that resolves it. Reported during initialization and thrown when
-* requests await validation, in every environment. Also thrown by
-* `auth migrate` before it changes anything.
-*
-* @example
-* ```ts
-* try {
-*   await auth.api.getSession({ headers });
-* } catch (error) {
-*   if (error instanceof SchemaMismatchError) console.error(error.findings);
-* }
-* ```
-*/
-var SchemaMismatchError = class extends BetterAuthError {
-	findings;
-	source;
-	code = "SCHEMA_MISMATCH";
-	constructor(findings, source) {
-		super(formatSchemaMismatch(findings, source));
-		this.findings = findings;
-		this.source = source;
-	}
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/schema-check.mjs
-/**
-* Internal schema validation infrastructure for built-in adapters.
-*
-* Intended to become a public core extension point for community database
-* adapter authors once the registration and lifecycle contracts are stabilized.
-*/
-/**
-* Whether the adapter validates its schema. Enabled in every environment
-* unless explicitly disabled.
-*/
-function checksSchema(options) {
-	return options.advanced?.database?.validateSchema !== false;
-}
-/**
-* Package managers can resolve several copies of `@better-auth/core`, such as
-* one per `better-call` peer. The adapter registers in one copy and the
-* runtime reads another, so the registry lives on the shared global.
-*/
-function schemaRegistry() {
-	const shared = __getBetterAuthGlobal();
-	shared.schemaRegistry ??= {
-		checks: /* @__PURE__ */ new WeakMap(),
-		revisions: /* @__PURE__ */ new WeakMap()
-	};
-	return {
-		checks: shared.schemaRegistry.checks,
-		revisions: shared.schemaRegistry.revisions
-	};
-}
-/** Invalidates cached checks after Better Auth changes this database's schema. */
-function invalidateSchemaChecks(database) {
-	const revision = schemaRegistry().revisions.get(database);
-	if (revision) revision.value++;
-}
-/**
-* Attaches a check to the adapter it verifies. The adapter object itself is
-* left untouched, so this works for adapters Better Auth does not own.
-*/
-function registerSchemaCheck(adapter, check, options = {}) {
-	const runtimeEnabled = options.runtimeEnabled ?? true;
-	schemaRegistry().checks.set(adapter, {
-		check,
-		runtimeEnabled
-	});
-}
-/**
-* The registered check, regardless of whether runtime validation is enabled.
-*/
-function schemaCheckFor(adapter) {
-	return schemaRegistry().checks.get(adapter)?.check;
-}
-/**
-* The check used by runtime paths, when runtime validation is enabled.
-*/
-function runtimeSchemaCheckFor(adapter) {
-	const registration = schemaRegistry().checks.get(adapter);
-	return registration?.runtimeEnabled ? registration.check : void 0;
-}
-/**
-* Turns a schema comparison into a check shared by one adapter instance.
-*
-* Concurrent calls share one `find` until a completed result is available. On
-* Cloudflare Workers each call runs its own, and a newer lookup's result
-* replaces an older one's. A
-* clean result is cached until invalidation. A mismatch is kept as one
-* {@link SchemaMismatchError} and rethrown on every later call without asking
-* the store again, until a migration invalidates it. When a database identity is supplied,
-* checks for that identity share its schema revision. Pending callers follow
-* the new check if their revision is invalidated. A failure to reach
-* the store is not kept, so the next call asks again.
-*
-* @example
-* ```ts
-* const checkSchema = createSchemaCheck(
-*   () => findSchemaProblems(db, "postgres", expected),
-*   "database",
-* );
-* const pending = checkSchema();
-* if (pending) await pending;
-* ```
-*/
-function createSchemaCheck(find, source, database) {
-	const revisions = schemaRegistry().revisions;
-	const revision = database ? revisions.get(database) ?? { value: 0 } : void 0;
-	if (database && revision) revisions.set(database, revision);
-	const sharesLookups = !isWorkerd();
-	let verdict;
-	let pending;
-	let lookupSequence = 0;
-	const runLookup = (currentRevision) => {
-		const sequence = ++lookupSequence;
-		return Promise.resolve().then(find).then((findings) => {
-			if (revision?.value !== currentRevision || verdict && sequence < verdict.sequence) return checkSchema();
-			const error = findings.length ? new SchemaMismatchError(findings, source) : void 0;
-			verdict = {
-				revision: currentRevision,
-				sequence,
-				error
-			};
-			if (error) throw error;
-		}, (error) => {
-			if (revision?.value !== currentRevision) return checkSchema();
-			throw error;
-		});
-	};
-	const checkSchema = () => {
-		const currentRevision = revision?.value;
-		if (verdict && verdict.revision === currentRevision) return verdict.error ? Promise.reject(verdict.error) : void 0;
-		if (!sharesLookups) return runLookup(currentRevision);
-		if (pending && pending.revision === currentRevision) return pending.lookup;
-		const lookup = runLookup(currentRevision).finally(() => {
-			if (pending?.lookup === lookup) pending = void 0;
-		});
-		pending = {
-			revision: currentRevision,
-			lookup
-		};
-		return lookup;
-	};
-	checkSchema.source = source;
-	return checkSchema;
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/secondary-storage-errors.mjs
-var REDACTED = "[redacted]";
-var FALLBACK_MESSAGE = "Secondary storage operation failed";
-/**
-* Arguments shorter than this, such as a counter value of `"1"`, are redacted
-* where a string equals them or where they appear quoted in a JSON-encoded
-* command, but not as substrings, so they cannot mangle unrelated text such as
-* an IP address or a stack trace.
-*/
-var MIN_SUBSTRING_LENGTH = 8;
-/** How deep errors are rewritten in place. */
-var MAX_REWRITE_DEPTH = 10;
-/** How many values the final check reads before it assumes a secret remains. */
-var MAX_SCANNED_VALUES = 1e4;
-/** How much text the final check reads before it assumes a secret remains. */
-var MAX_SCANNED_CHARACTERS = 1e6;
-var INSPECT_CUSTOM = Symbol.for("nodejs.util.inspect.custom");
-var STORAGE_METHODS = /* @__PURE__ */ new Set([
-	"get",
-	"getAndDelete",
-	"increment",
-	"set",
-	"delete"
-]);
-var redactedStorages = /* @__PURE__ */ new WeakSet();
-var proxies = /* @__PURE__ */ new WeakMap();
-function urlEncoded(value) {
-	try {
-		return encodeURIComponent(value);
-	} catch {
-		return;
-	}
-}
-/**
-* The strings a storage error must not carry: every string argument, as given,
-* as it appears inside a JSON-encoded command, and URL-encoded.
-*/
-function secretsOf(args) {
-	const exact = /* @__PURE__ */ new Set();
-	const substrings = /* @__PURE__ */ new Set();
-	for (const arg of args) {
-		if (typeof arg !== "string" || !arg) continue;
-		const encoded = urlEncoded(arg);
-		const forms = encoded ? [arg, encoded] : [arg];
-		for (const form of forms) {
-			exact.add(form);
-			if (form.length < MIN_SUBSTRING_LENGTH) substrings.add(JSON.stringify(form));
-			else {
-				substrings.add(form);
-				substrings.add(JSON.stringify(form).slice(1, -1));
-			}
-		}
-	}
-	return {
-		exact,
-		substrings: [...substrings].sort((a, b) => b.length - a.length)
-	};
-}
-function redactString(value, secrets) {
-	if (secrets.exact.has(value)) return REDACTED;
-	let result = value;
-	for (const secret of secrets.substrings) result = result.split(secret).join(REDACTED);
-	return result;
-}
-function stringHasSecret(value, secrets) {
-	return secrets.exact.has(value) || secrets.substrings.some((secret) => value.includes(secret));
-}
-/**
-* Returns the redacted text of a byte array that holds a secret, such as an
-* ioredis key sent as a Buffer, or the original value when it holds none.
-*/
-function redactBytes(value, secrets) {
-	const text = new TextDecoder().decode(value);
-	const redacted = redactString(text, secrets);
-	return redacted === text ? value : redacted;
-}
-function tagOf(value) {
-	return Object.prototype.toString.call(value);
-}
-/** Detects errors from any realm, which `instanceof Error` misses. */
-function isErrorLike(value) {
-	return value instanceof Error || tagOf(value) === "[object Error]";
-}
-function isPlain(value) {
-	if (Array.isArray(value) || isErrorLike(value)) return true;
-	const prototype = Object.getPrototypeOf(value);
-	return prototype === Object.prototype || prototype === null;
-}
-function ownKeysOf(value) {
-	const keys = new Set(Reflect.ownKeys(value));
-	if (isErrorLike(value)) {
-		keys.add("message");
-		keys.add("stack");
-	}
-	return [...keys];
-}
-function isErrorText(value, key) {
-	return (key === "message" || key === "stack") && isErrorLike(value);
-}
-/**
-* Finds a property on an object or its prototypes without running getters.
-* Returns `"accessor"` for a getter, since its value cannot be known safely.
-*/
-function lookup(value, key) {
-	for (let current = value; current; current = Object.getPrototypeOf(current)) {
-		const descriptor = Reflect.getOwnPropertyDescriptor(current, key);
-		if (descriptor) return "value" in descriptor ? descriptor.value : "accessor";
-	}
-}
-/**
-* Whether serializing a value runs code the check does not run: a custom
-* `util.inspect` hook, or any `toJSON` other than the one dates use.
-*/
-function runsCodeWhenPrinted(value) {
-	if (lookup(value, INSPECT_CUSTOM) !== void 0) return true;
-	const toJSON = lookup(value, "toJSON");
-	return toJSON !== void 0 && toJSON !== Date.prototype.toJSON;
-}
-/**
-* Rewrites secrets in an error's own properties and in the plain objects,
-* arrays, and errors it holds, such as `command` and `cause`. Class instances,
-* maps, and other objects are left untouched, since they may be live client
-* state; the check that follows decides whether they still hold a secret.
-*/
-function rewriteInPlace(target, secrets, seen, depth) {
-	if (depth > MAX_REWRITE_DEPTH || seen.has(target)) return;
-	seen.add(target);
-	try {
-		if (!isPlain(target)) return;
-		if (Array.isArray(target) && target.length > MAX_SCANNED_VALUES) return;
-		for (const key of ownKeysOf(target)) {
-			const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
-			if (descriptor && !("value" in descriptor) && !isErrorText(target, key)) continue;
-			try {
-				const current = descriptor?.value ?? Reflect.get(target, key);
-				let redacted = current;
-				if (typeof current === "string") redacted = redactString(current, secrets);
-				else if (ArrayBuffer.isView(current)) redacted = redactBytes(current, secrets);
-				else if (current !== null && typeof current === "object") rewriteInPlace(current, secrets, seen, depth + 1);
-				if (redacted !== current) Reflect.set(target, key, redacted);
-			} catch {}
-		}
-	} catch {}
-}
-/**
-* Reports whether a value may still expose a secret to `util.inspect`,
-* `JSON.stringify`, or an error serializer. It reads own data properties,
-* symbol keys, and map and set entries without running getters, and it reports
-* a possible secret for what it cannot read: enumerable getters, custom
-* serialization hooks, objects that throw when read, and values beyond its
-* size bounds.
-*/
-function hasSecret(value, secrets) {
-	const seen = /* @__PURE__ */ new WeakSet();
-	const pending = [value];
-	let values = 0;
-	let characters = 0;
-	const enqueue = (entry) => {
-		pending.push(entry);
-		return ++values <= MAX_SCANNED_VALUES;
-	};
-	while (pending.length) {
-		const current = pending.pop();
-		if (typeof current === "string") {
-			characters += current.length;
-			if (characters > MAX_SCANNED_CHARACTERS) return true;
-			if (stringHasSecret(current, secrets)) return true;
-			continue;
-		}
-		if (ArrayBuffer.isView(current)) {
-			characters += current.byteLength;
-			if (characters > MAX_SCANNED_CHARACTERS) return true;
-			if (redactBytes(current, secrets) !== current) return true;
-			continue;
-		}
-		if (current === null || typeof current !== "object" && typeof current !== "function" || seen.has(current)) continue;
-		seen.add(current);
-		try {
-			if (runsCodeWhenPrinted(current)) return true;
-			const tag = tagOf(current);
-			const collection = tag === "[object Map]" ? Map.prototype : tag === "[object Set]" ? Set.prototype : void 0;
-			if (collection) {
-				const size = Reflect.getOwnPropertyDescriptor(collection, "size")?.get?.call(current);
-				if (typeof size !== "number" || values + size * 2 > MAX_SCANNED_VALUES) return true;
-				Reflect.apply(collection.forEach, current, [(entry, key) => {
-					enqueue(key);
-					enqueue(entry);
-				}]);
-			}
-			if (Array.isArray(current) && values + current.length > MAX_SCANNED_VALUES) return true;
-			for (const key of ownKeysOf(current)) {
-				const keyText = String(key);
-				if (keyText.length >= MIN_SUBSTRING_LENGTH && stringHasSecret(keyText, secrets)) return true;
-				const descriptor = Reflect.getOwnPropertyDescriptor(current, key);
-				let entry;
-				if (!descriptor || isErrorText(current, key)) entry = Reflect.get(current, key);
-				else if ("value" in descriptor) entry = descriptor.value;
-				else if (descriptor.enumerable) return true;
-				else continue;
-				if (!enqueue(entry)) return true;
-			}
-		} catch {
-			return true;
-		}
-	}
-	return false;
-}
-function readString(value, key) {
-	try {
-		const descriptor = Reflect.getOwnPropertyDescriptor(value, key);
-		const result = descriptor && "value" in descriptor ? descriptor.value : isErrorText(value, key) ? Reflect.get(value, key) : lookup(value, key);
-		return typeof result === "string" ? result : void 0;
-	} catch {
-		return;
-	}
-}
-function dataProperty(value, key) {
-	try {
-		const descriptor = Reflect.getOwnPropertyDescriptor(value, key);
-		return descriptor && "value" in descriptor ? descriptor.value : void 0;
-	} catch {
-		return;
-	}
-}
-/**
-* Builds an error that keeps the diagnostics of one that may still expose a
-* secret: its redacted message, name, and stack, its primitive properties such
-* as `code`, its command name, and its cause.
-*/
-function replacementFor(error, secrets, depth) {
-	const replacement = new Error(redactString(readString(error, "message") ?? "", secrets));
-	const name = readString(error, "name");
-	if (name) replacement.name = redactString(name, secrets);
-	const stack = readString(error, "stack");
-	if (stack) replacement.stack = redactString(stack, secrets);
-	let keys = [];
-	try {
-		keys = Object.keys(error);
-	} catch {}
-	for (const key of keys) {
-		if ([
-			"message",
-			"name",
-			"stack",
-			"cause",
-			"command"
-		].includes(key)) continue;
-		const value = dataProperty(error, key);
-		if (typeof value === "string") Reflect.set(replacement, key, redactString(value, secrets));
-		else if ([
-			"number",
-			"boolean",
-			"bigint"
-		].includes(typeof value)) Reflect.set(replacement, key, value);
-	}
-	const command = dataProperty(error, "command");
-	if (command !== null && typeof command === "object") {
-		const commandName = readString(command, "name");
-		if (commandName) Reflect.set(replacement, "command", { name: redactString(commandName, secrets) });
-	}
-	const cause = dataProperty(error, "cause");
-	if (typeof cause === "string") replacement.cause = redactString(cause, secrets);
-	else if (cause !== null && typeof cause === "object") {
-		if (!hasSecret(cause, secrets)) replacement.cause = cause;
-		else if (depth < MAX_REWRITE_DEPTH) replacement.cause = replacementFor(cause, secrets, depth + 1);
-	}
-	return replacement;
-}
-function fallbackFor(error, secrets) {
-	const fallback = /* @__PURE__ */ new Error(FALLBACK_MESSAGE);
-	if (error !== null && typeof error === "object") {
-		const name = readString(error, "name");
-		if (name) fallback.name = redactString(name, secrets);
-	}
+function getEnvVar(key, fallback) {
+	if (typeof processModule !== "undefined" && processModule.env) return processModule.env[key] ?? fallback;
+	if (isDeno()) return Deno.env.get(key) ?? fallback;
+	if (isBun()) return Bun.env[key] ?? fallback;
 	return fallback;
 }
-function redactStorageError(error, args) {
-	const secrets = secretsOf(args);
-	if (!secrets.exact.size) return error;
-	try {
-		if (typeof error === "string") return redactString(error, secrets);
-		if (error === null || typeof error !== "object") return error;
-		rewriteInPlace(error, secrets, /* @__PURE__ */ new WeakSet(), 0);
-		if (!hasSecret(error, secrets)) return error;
-		const replacement = replacementFor(error, secrets, 0);
-		return hasSecret(replacement, secrets) ? fallbackFor(error, secrets) : replacement;
-	} catch {
-		return fallbackFor(error, secrets);
-	}
-}
-function isPromiseLike(value) {
-	return value !== null && (typeof value === "object" || typeof value === "function") && typeof Reflect.get(value, "then") === "function";
+/**
+* Get boolean environment variable
+*/
+function getBooleanEnvVar(key, fallback = true) {
+	const value = getEnvVar(key);
+	if (!value) return fallback;
+	return value !== "0" && value.toLowerCase() !== "false" && value !== "";
 }
 /**
-* Wraps a secondary storage so the errors it throws never carry the keys or
-* values it was called with.
-*
-* Keys include session tokens, and values hold cached sessions. Redis clients
-* attach them to errors: ioredis sets `error.command.args`, and Upstash writes
-* the whole command into `error.message`. Those errors reach the logger, user
-* error hooks, and server callers, so they are redacted where the storage call
-* fails. The error keeps its identity, name, and the rest of its message and
-* properties, except text that equals or contains an argument. When a secret
-* may remain somewhere it cannot be rewritten, such as a class instance or a
-* frozen object, the error is replaced with one that keeps its redacted
-* message, name, stack, primitive properties, command name, and cause.
-*
-* It guards against storage clients that put keys and values into their
-* errors, such as ioredis, node-redis, Upstash, and wrappers around them, not
-* against objects built to show the check something other than what a logger
-* reads.
-*
-* Reads, writes, property definitions, and spies act on the storage. Storage
-* methods cannot be made non-configurable through the wrapper, so freezing it
-* throws, and locking the storage itself keeps its methods redacted. Results,
-* including synchronous ones, are unchanged.
+* Common environment variables used in Better Auth
 */
-function redactSecondaryStorageErrors(storage) {
-	if (redactedStorages.has(storage)) return storage;
-	const existing = proxies.get(storage);
-	if (existing) return existing;
-	const redacting = /* @__PURE__ */ new WeakMap();
-	const forwarding = /* @__PURE__ */ new WeakMap();
-	const originals = /* @__PURE__ */ new WeakMap();
-	const unwrap = (value) => typeof value === "function" && originals.get(value) || value;
-	const target = Object.create(Object.getPrototypeOf(storage), Object.fromEntries(Reflect.ownKeys(storage).map((key) => [key, {
-		...Reflect.getOwnPropertyDescriptor(storage, key),
-		configurable: true
-	}])));
-	const locked = /* @__PURE__ */ new Set();
-	const fixed = /* @__PURE__ */ new Set();
-	const wrap = (property, value) => {
-		if (typeof value !== "function" || property === "constructor" || fixed.has(property)) return value;
-		const isStorageMethod = STORAGE_METHODS.has(property);
-		const cache = isStorageMethod ? redacting : forwarding;
-		const cached = cache.get(value);
-		if (cached) return cached;
-		let wrapper;
-		if (isStorageMethod) {
-			const call = (...args) => {
-				let result;
-				try {
-					result = Reflect.apply(value, storage, args);
-				} catch (error) {
-					throw redactStorageError(error, args);
-				}
-				if (!isPromiseLike(result)) return result;
-				return Promise.resolve(result).catch((error) => {
-					throw redactStorageError(error, args);
-				});
-			};
-			Object.setPrototypeOf(call, value);
-			wrapper = call;
-		} else wrapper = new Proxy(value, { apply: (fn, thisArg, args) => Reflect.apply(fn, thisArg === proxy ? storage : thisArg, args) });
-		cache.set(value, wrapper);
-		originals.set(wrapper, value);
-		return wrapper;
-	};
-	const proxy = new Proxy(target, {
-		get: (_, property) => wrap(property, Reflect.get(storage, property)),
-		set: (_, property, value) => Reflect.set(storage, property, unwrap(value)),
-		has: (_, property) => Reflect.has(storage, property),
-		ownKeys: () => Reflect.ownKeys(storage),
-		getPrototypeOf: () => Reflect.getPrototypeOf(storage),
-		getOwnPropertyDescriptor(_, property) {
-			const descriptor = Reflect.getOwnPropertyDescriptor(storage, property);
-			if (!descriptor) return void 0;
-			const reported = locked.has(property) ? descriptor : {
-				...descriptor,
-				configurable: true
-			};
-			return "value" in reported ? {
-				...reported,
-				value: wrap(property, reported.value)
-			} : reported;
-		},
-		defineProperty(_, property, descriptor) {
-			const definition = "value" in descriptor ? {
-				...descriptor,
-				value: unwrap(descriptor.value)
-			} : descriptor;
-			const locks = definition.configurable === false;
-			if (locks && STORAGE_METHODS.has(property)) return false;
-			if (!Reflect.defineProperty(storage, property, definition)) return false;
-			if (locks) {
-				const resulting = Reflect.getOwnPropertyDescriptor(storage, property);
-				if (!resulting || !Reflect.defineProperty(target, property, resulting)) return false;
-				locked.add(property);
-				if ("value" in resulting && !resulting.writable) fixed.add(property);
-			}
-			return true;
-		},
-		deleteProperty: (_, property) => Reflect.deleteProperty(storage, property) && (locked.has(property) || Reflect.deleteProperty(target, property)),
-		preventExtensions: () => false
-	});
-	redactedStorages.add(proxy);
-	proxies.set(storage, proxy);
-	return proxy;
+var ENV = Object.freeze({
+	get BETTER_AUTH_SECRET() {
+		return getEnvVar("BETTER_AUTH_SECRET");
+	},
+	get AUTH_SECRET() {
+		return getEnvVar("AUTH_SECRET");
+	},
+	get BETTER_AUTH_TELEMETRY() {
+		return getEnvVar("BETTER_AUTH_TELEMETRY");
+	},
+	get BETTER_AUTH_TELEMETRY_ID() {
+		return getEnvVar("BETTER_AUTH_TELEMETRY_ID");
+	},
+	get NODE_ENV() {
+		return getEnvVar("NODE_ENV", "development");
+	},
+	get PACKAGE_VERSION() {
+		return getEnvVar("PACKAGE_VERSION", "0.0.0");
+	},
+	get BETTER_AUTH_TELEMETRY_ENDPOINT() {
+		return getEnvVar("BETTER_AUTH_TELEMETRY_ENDPOINT", "");
+	}
+});
+//#endregion
+//#region node_modules/@better-auth/core/dist/env/color-depth.mjs
+var COLORS_2 = 1;
+var COLORS_16 = 4;
+var COLORS_256 = 8;
+var COLORS_16m = 24;
+var TERM_ENVS = {
+	eterm: COLORS_16,
+	cons25: COLORS_16,
+	console: COLORS_16,
+	cygwin: COLORS_16,
+	dtterm: COLORS_16,
+	gnome: COLORS_16,
+	hurd: COLORS_16,
+	jfbterm: COLORS_16,
+	konsole: COLORS_16,
+	kterm: COLORS_16,
+	mlterm: COLORS_16,
+	mosh: COLORS_16m,
+	putty: COLORS_16,
+	st: COLORS_16,
+	"rxvt-unicode-24bit": COLORS_16m,
+	terminator: COLORS_16m,
+	"xterm-kitty": COLORS_16m
+};
+var CI_ENVS_MAP = new Map(Object.entries({
+	APPVEYOR: COLORS_256,
+	BUILDKITE: COLORS_256,
+	CIRCLECI: COLORS_16m,
+	DRONE: COLORS_256,
+	GITEA_ACTIONS: COLORS_16m,
+	GITHUB_ACTIONS: COLORS_16m,
+	GITLAB_CI: COLORS_256,
+	TRAVIS: COLORS_256
+}));
+var TERM_ENVS_REG_EXP = [
+	/ansi/,
+	/color/,
+	/linux/,
+	/direct/,
+	/^con[0-9]*x[0-9]/,
+	/^rxvt/,
+	/^screen/,
+	/^xterm/,
+	/^vt100/,
+	/^vt220/
+];
+function getColorDepth() {
+	if (getEnvVar("FORCE_COLOR") !== void 0) switch (getEnvVar("FORCE_COLOR")) {
+		case "":
+		case "1":
+		case "true": return COLORS_16;
+		case "2": return COLORS_256;
+		case "3": return COLORS_16m;
+		default: return COLORS_2;
+	}
+	if (getEnvVar("NODE_DISABLE_COLORS") !== void 0 && getEnvVar("NODE_DISABLE_COLORS") !== "" || getEnvVar("NO_COLOR") !== void 0 && getEnvVar("NO_COLOR") !== "" || getEnvVar("TERM") === "dumb") return COLORS_2;
+	if (getEnvVar("TMUX")) return COLORS_16m;
+	if ("TF_BUILD" in env$1 && "AGENT_NAME" in env$1) return COLORS_16;
+	if ("CI" in env$1) {
+		for (const { 0: envName, 1: colors } of CI_ENVS_MAP) if (envName in env$1) return colors;
+		if (getEnvVar("CI_NAME") === "codeship") return COLORS_256;
+		return COLORS_2;
+	}
+	if ("TEAMCITY_VERSION" in env$1) return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.exec(getEnvVar("TEAMCITY_VERSION")) !== null ? COLORS_16 : COLORS_2;
+	switch (getEnvVar("TERM_PROGRAM")) {
+		case "iTerm.app":
+			if (!getEnvVar("TERM_PROGRAM_VERSION") || /^[0-2]\./.exec(getEnvVar("TERM_PROGRAM_VERSION")) !== null) return COLORS_256;
+			return COLORS_16m;
+		case "HyperTerm":
+		case "MacTerm": return COLORS_16m;
+		case "Apple_Terminal": return COLORS_256;
+	}
+	if (getEnvVar("COLORTERM") === "truecolor" || getEnvVar("COLORTERM") === "24bit") return COLORS_16m;
+	if (getEnvVar("TERM")) {
+		if (/truecolor/.exec(getEnvVar("TERM")) !== null) return COLORS_16m;
+		if (/^xterm-256/.exec(getEnvVar("TERM")) !== null) return COLORS_256;
+		const termEnv = getEnvVar("TERM").toLowerCase();
+		if (TERM_ENVS[termEnv]) return TERM_ENVS[termEnv];
+		if (TERM_ENVS_REG_EXP.some((term) => term.exec(termEnv) !== null)) return COLORS_16;
+	}
+	if (getEnvVar("COLORTERM")) return COLORS_16;
+	return COLORS_2;
 }
 //#endregion
-//#region node_modules/@better-auth/core/dist/utils/string.mjs
-function capitalizeFirstLetter(str) {
-	return str.charAt(0).toUpperCase() + str.slice(1);
+//#region node_modules/@better-auth/core/dist/context/global.mjs
+var symbol = Symbol.for("better-auth:global");
+var bind = null;
+var __context = {};
+var __betterAuthVersion = "1.7.29";
+/**
+* We store context instance in the globalThis.
+*
+* The reason we do this is that some bundlers, web framework, or package managers might
+* create multiple copies of BetterAuth in the same process intentionally or unintentionally.
+*
+* For example, yarn v1, Next.js, SSR, Vite...
+*
+* @internal
+*/
+function __getBetterAuthGlobal() {
+	if (!globalThis[symbol]) {
+		globalThis[symbol] = {
+			version: __betterAuthVersion,
+			epoch: 1,
+			context: __context
+		};
+		bind = globalThis[symbol];
+	}
+	bind = globalThis[symbol];
+	if (bind.version !== __betterAuthVersion) {
+		bind.version = __betterAuthVersion;
+		bind.epoch++;
+	}
+	return globalThis[symbol];
 }
+function __getCurrentEndpointContext() {
+	return __getBetterAuthGlobal().context.endpointContextAsyncStorage?.getStore();
+}
+function getBetterAuthVersion() {
+	return __getBetterAuthGlobal().version;
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/env/logger.mjs
+var TTY_COLORS = {
+	reset: "\x1B[0m",
+	bright: "\x1B[1m",
+	dim: "\x1B[2m",
+	undim: "\x1B[22m",
+	underscore: "\x1B[4m",
+	blink: "\x1B[5m",
+	reverse: "\x1B[7m",
+	hidden: "\x1B[8m",
+	fg: {
+		black: "\x1B[30m",
+		red: "\x1B[31m",
+		green: "\x1B[32m",
+		yellow: "\x1B[33m",
+		blue: "\x1B[34m",
+		magenta: "\x1B[35m",
+		cyan: "\x1B[36m",
+		white: "\x1B[37m"
+	},
+	bg: {
+		black: "\x1B[40m",
+		red: "\x1B[41m",
+		green: "\x1B[42m",
+		yellow: "\x1B[43m",
+		blue: "\x1B[44m",
+		magenta: "\x1B[45m",
+		cyan: "\x1B[46m",
+		white: "\x1B[47m"
+	}
+};
+var levels = [
+	"debug",
+	"info",
+	"success",
+	"warn",
+	"error"
+];
+function shouldPublishLog(currentLogLevel, logLevel) {
+	return levels.indexOf(logLevel) >= levels.indexOf(currentLogLevel);
+}
+var levelColors = {
+	info: TTY_COLORS.fg.blue,
+	success: TTY_COLORS.fg.green,
+	warn: TTY_COLORS.fg.yellow,
+	error: TTY_COLORS.fg.red,
+	debug: TTY_COLORS.fg.magenta
+};
+var formatMessage = (level, message, colorsEnabled) => {
+	const timestamp = (/* @__PURE__ */ new Date()).toISOString();
+	if (colorsEnabled) return `${TTY_COLORS.dim}${timestamp}${TTY_COLORS.reset} ${levelColors[level]}${level.toUpperCase()}${TTY_COLORS.reset} ${TTY_COLORS.bright}[Better Auth]:${TTY_COLORS.reset} ${message}`;
+	return `${timestamp} ${level.toUpperCase()} [Better Auth]: ${message}`;
+};
+var createLogger = (options) => {
+	const enabled = options?.disabled !== true;
+	const logLevel = options?.level ?? "warn";
+	const colorsEnabled = options?.disableColors !== void 0 ? !options.disableColors : getColorDepth() !== 1;
+	const LogFunc = (level, message, args = []) => {
+		if (!enabled || !shouldPublishLog(logLevel, level)) return;
+		const formattedMessage = formatMessage(level, message, colorsEnabled);
+		if (!options || typeof options.log !== "function") {
+			if (level === "error") console.error(formattedMessage, ...args);
+			else if (level === "warn") console.warn(formattedMessage, ...args);
+			else console.log(formattedMessage, ...args);
+			return;
+		}
+		options.log(level === "success" ? "info" : level, message, ...args);
+	};
+	return {
+		...Object.fromEntries(levels.map((level) => [level, (...[message, ...args]) => LogFunc(level, message, args)])),
+		get level() {
+			return logLevel;
+		}
+	};
+};
+var defaultLogger = createLogger();
+var getCurrentLogger = () => {
+	const currentLogger = __getCurrentEndpointContext()?.context.logger;
+	return currentLogger && currentLogger !== logger ? currentLogger : defaultLogger;
+};
+var logger = {
+	debug: (...params) => getCurrentLogger().debug(...params),
+	info: (...params) => getCurrentLogger().info(...params),
+	success: (...params) => getCurrentLogger().success(...params),
+	warn: (...params) => getCurrentLogger().warn(...params),
+	error: (...params) => getCurrentLogger().error(...params),
+	get level() {
+		return getCurrentLogger().level;
+	}
+};
+//#endregion
+//#region node_modules/@better-auth/utils/dist/index.mjs
+function getWebcryptoSubtle() {
+	const cr = typeof globalThis !== "undefined" && globalThis.crypto;
+	if (cr && typeof cr.subtle === "object" && cr.subtle != null) return cr.subtle;
+	throw new Error("crypto.subtle must be defined");
+}
+//#endregion
+//#region node_modules/better-call/dist/crypto.mjs
+var algorithm = {
+	name: "HMAC",
+	hash: "SHA-256"
+};
+var getCryptoKey = async (secret) => {
+	const secretBuf = typeof secret === "string" ? new TextEncoder().encode(secret) : secret;
+	return await getWebcryptoSubtle().importKey("raw", secretBuf, algorithm, false, ["sign", "verify"]);
+};
+var verifySignature$1 = async (base64Signature, value, secret) => {
+	try {
+		const signatureBinStr = atob(base64Signature);
+		const signature = new Uint8Array(signatureBinStr.length);
+		for (let i = 0, len = signatureBinStr.length; i < len; i++) signature[i] = signatureBinStr.charCodeAt(i);
+		return await getWebcryptoSubtle().verify(algorithm, secret, signature, new TextEncoder().encode(value));
+	} catch {
+		return false;
+	}
+};
+var makeSignature = async (value, secret) => {
+	const key = await getCryptoKey(secret);
+	const signature = await getWebcryptoSubtle().sign(algorithm.name, key, new TextEncoder().encode(value));
+	return btoa(String.fromCharCode(...new Uint8Array(signature)));
+};
+var signCookieValue = async (value, secret) => {
+	const signature = await makeSignature(value, secret);
+	value = `${value}.${signature}`;
+	value = encodeURIComponent(value);
+	return value;
+};
+//#endregion
+//#region node_modules/better-call/dist/utils.mjs
+var jsonContentTypeRegex = /^application\/([a-z0-9.+-]*\+)?json/i;
+async function getBody$1(request, allowedMediaTypes) {
+	const contentType = request.headers.get("content-type") || "";
+	const normalizedContentType = contentType.toLowerCase();
+	if (!request.body) return;
+	if (allowedMediaTypes && allowedMediaTypes.length > 0) {
+		if (!allowedMediaTypes.some((allowed) => {
+			return normalizedContentType.split(";")[0].trim() === allowed.toLowerCase().trim();
+		})) {
+			if (!normalizedContentType) {
+				const reader = request.body.getReader();
+				const first = await reader.read().catch(() => null);
+				reader.releaseLock();
+				if (first?.done) return;
+				throw new APIError$1(415, {
+					message: `Content-Type is required. Allowed types: ${allowedMediaTypes.join(", ")}`,
+					code: "UNSUPPORTED_MEDIA_TYPE"
+				});
+			}
+			throw new APIError$1(415, {
+				message: `Content-Type "${contentType}" is not allowed. Allowed types: ${allowedMediaTypes.join(", ")}`,
+				code: "UNSUPPORTED_MEDIA_TYPE"
+			});
+		}
+	}
+	if (jsonContentTypeRegex.test(normalizedContentType)) try {
+		return await request.json();
+	} catch (e) {
+		if (e instanceof SyntaxError) throw new APIError$1(400, {
+			message: "Invalid JSON in request body",
+			code: "BAD_REQUEST"
+		});
+		throw e;
+	}
+	if (normalizedContentType.includes("application/x-www-form-urlencoded")) {
+		const formData = await request.formData();
+		const result = {};
+		formData.forEach((value, key) => {
+			result[key] = value.toString();
+		});
+		return result;
+	}
+	if (normalizedContentType.includes("multipart/form-data")) {
+		const formData = await request.formData();
+		const result = {};
+		formData.forEach((value, key) => {
+			result[key] = value;
+		});
+		return result;
+	}
+	if (normalizedContentType.includes("text/plain")) return await request.text();
+	if (normalizedContentType.includes("application/octet-stream")) return await request.arrayBuffer();
+	if (normalizedContentType.includes("application/pdf") || normalizedContentType.includes("image/") || normalizedContentType.includes("video/")) return await request.blob();
+	if (normalizedContentType.includes("application/stream") || request.body instanceof ReadableStream) return request.body;
+	return await request.text();
+}
+function isAPIError$1(error) {
+	return error instanceof APIError$1 || error?.name === "APIError";
+}
+function tryDecode(str) {
+	try {
+		return str.includes("%") ? decodeURIComponent(str) : str;
+	} catch {
+		return str;
+	}
+}
+async function tryCatch(promise) {
+	try {
+		return {
+			data: await promise,
+			error: null
+		};
+	} catch (error) {
+		return {
+			data: null,
+			error
+		};
+	}
+}
+/**
+* Check if an object is a `Request`
+* - `instanceof`: works for native Request instances
+* - `toString`: handles where instanceof check fails but the object is still a valid Request
+*/
+function isRequest(obj) {
+	return obj instanceof Request || Object.prototype.toString.call(obj) === "[object Request]";
+}
+//#endregion
+//#region node_modules/better-call/dist/cookies.mjs
+var COOKIE_PREFIXES = {
+	secure: "__Secure-",
+	host: "__Host-"
+};
+var getCookieKey = (key, prefix) => {
+	if (!prefix) return key;
+	if (prefix !== "secure" && prefix !== "host") return void 0;
+	return COOKIE_PREFIXES[prefix] + key;
+};
+/**
+* Parse an HTTP Cookie header string and returning an object of all cookie
+* name-value pairs.
+*
+* Inspired by https://github.com/unjs/cookie-es/blob/main/src/cookie/parse.ts
+*
+* @param str the string representing a `Cookie` header value
+*/
+function parseCookies(str) {
+	if (typeof str !== "string") throw new TypeError("argument str must be a string");
+	const cookies = /* @__PURE__ */ new Map();
+	let index = 0;
+	while (index < str.length) {
+		const eqIdx = str.indexOf("=", index);
+		if (eqIdx === -1) break;
+		let endIdx = str.indexOf(";", index);
+		if (endIdx === -1) endIdx = str.length;
+		else if (endIdx < eqIdx) {
+			index = str.lastIndexOf(";", eqIdx - 1) + 1;
+			continue;
+		}
+		const key = str.slice(index, eqIdx).trim();
+		if (!cookies.has(key)) {
+			let val = str.slice(eqIdx + 1, endIdx).trim();
+			if (val.codePointAt(0) === 34) val = val.slice(1, -1);
+			cookies.set(key, tryDecode(val));
+		}
+		index = endIdx + 1;
+	}
+	return cookies;
+}
+function resolveCookie(name, value, options = {}) {
+	const resolvedName = getCookieKey(name, options.prefix) ?? name;
+	const resolvedOptions = { ...options };
+	const lowerName = resolvedName.toLowerCase();
+	if (lowerName.startsWith("__host-")) {
+		resolvedOptions.secure = true;
+		resolvedOptions.path = "/";
+		resolvedOptions.domain = void 0;
+	} else if (lowerName.startsWith("__secure-")) resolvedOptions.secure = true;
+	if (resolvedOptions.partitioned === true || resolvedOptions.sameSite?.toLowerCase() === "none") resolvedOptions.secure = true;
+	return {
+		name: resolvedName,
+		value,
+		options: resolvedOptions
+	};
+}
+function serializeCookieValue({ name, value, options }) {
+	let cookie = `${name}=${value}`;
+	if (typeof options.maxAge === "number" && options.maxAge >= 0) {
+		if (options.maxAge > 3456e4) throw new Error("Cookies Max-Age SHOULD NOT be greater than 400 days (34560000 seconds) in duration.");
+		cookie += `; Max-Age=${Math.floor(options.maxAge)}`;
+	}
+	if (options.domain) cookie += `; Domain=${options.domain}`;
+	if (options.path) cookie += `; Path=${options.path}`;
+	if (options.expires) {
+		if (options.expires.getTime() - Date.now() > 3456e7) throw new Error("Cookies Expires SHOULD NOT be greater than 400 days (34560000 seconds) in the future.");
+		cookie += `; Expires=${options.expires.toUTCString()}`;
+	}
+	if (options.httpOnly) cookie += "; HttpOnly";
+	if (options.secure) cookie += "; Secure";
+	if (options.sameSite) cookie += `; SameSite=${options.sameSite.charAt(0).toUpperCase() + options.sameSite.slice(1)}`;
+	if (options.partitioned) cookie += "; Partitioned";
+	return cookie;
+}
+var serializeCookie = (key, value, opt) => {
+	value = encodeURIComponent(value);
+	return serializeCookieValue(resolveCookie(key, value, opt));
+};
+var serializeSignedCookie = async (key, value, secret, opt) => {
+	value = await signCookieValue(value, secret);
+	return serializeCookieValue(resolveCookie(key, value, opt));
+};
+//#endregion
+//#region node_modules/better-call/dist/to-response.mjs
+function isJSONSerializable$1(value) {
+	if (value === void 0) return false;
+	const t = typeof value;
+	if (t === "string" || t === "number" || t === "boolean" || t === null) return true;
+	if (t !== "object") return false;
+	if (Array.isArray(value)) return true;
+	if (value.buffer) return false;
+	return value.constructor && value.constructor.name === "Object" || typeof value.toJSON === "function";
+}
+function safeStringify(obj) {
+	const parents = /* @__PURE__ */ new WeakMap();
+	const ids = /* @__PURE__ */ new WeakMap();
+	let id = 0;
+	const isAncestor = (value, holder) => {
+		let curr = holder;
+		while (curr) {
+			if (curr === value) return true;
+			curr = parents.get(curr);
+		}
+		return false;
+	};
+	return JSON.stringify(obj, function(_key, value) {
+		if (typeof value === "bigint") return value.toString();
+		if (typeof value === "object" && value !== null) {
+			if (isAncestor(value, this)) return `[Circular ref-${ids.get(value)}]`;
+			parents.set(value, this);
+			if (!ids.has(value)) ids.set(value, id++);
+		}
+		return value;
+	});
+}
+function isJSONResponse(value) {
+	if (!value || typeof value !== "object") return false;
+	return "_flag" in value && value._flag === "json";
+}
+/**
+* Headers that MUST be stripped when building an HTTP response from
+* arbitrary header input. These are request-only, hop-by-hop, or
+* transport-managed headers that cause protocol violations when present
+* on responses (e.g. Content-Length mismatch → net::ERR_CONTENT_LENGTH_MISMATCH).
+*
+* Sources:
+*   - RFC 9110 §10.1   (Request Context Fields)
+*   - RFC 9110 §7.6.1  (Connection / hop-by-hop)
+*   - RFC 9110 §11.6-7 (Authentication credentials)
+*   - RFC 9110 §12.5   (Content negotiation)
+*   - RFC 9110 §13.1   (Conditional request headers)
+*   - RFC 9110 §14.2   (Range requests)
+*   - RFC 6265 §5.4    (Cookie)
+*   - RFC 6454         (Origin)
+*/
+var REQUEST_ONLY_HEADERS = /* @__PURE__ */ new Set([
+	"host",
+	"user-agent",
+	"referer",
+	"from",
+	"expect",
+	"authorization",
+	"proxy-authorization",
+	"cookie",
+	"origin",
+	"accept-charset",
+	"accept-encoding",
+	"accept-language",
+	"if-match",
+	"if-none-match",
+	"if-modified-since",
+	"if-unmodified-since",
+	"if-range",
+	"range",
+	"max-forwards",
+	"connection",
+	"keep-alive",
+	"transfer-encoding",
+	"te",
+	"upgrade",
+	"trailer",
+	"proxy-connection",
+	"content-length"
+]);
+function stripRequestOnlyHeaders(headers) {
+	for (const name of REQUEST_ONLY_HEADERS) headers.delete(name);
+}
+/**
+* Copy headers from `source` into `target`. `Set-Cookie` is appended (one
+* header per cookie) because RFC 9110 §5.3 notes it cannot be combined
+* into a single comma-separated value; other headers are set (replace).
+*/
+function copyHeaders(target, source) {
+	if (!source) return;
+	for (const [key, value] of new Headers(source).entries()) if (key.toLowerCase() === "set-cookie") target.append(key, value);
+	else target.set(key, value);
+}
+function toResponse(data, init) {
+	if (data instanceof Response) {
+		if (init?.headers) {
+			const safeHeaders = new Headers(init.headers);
+			stripRequestOnlyHeaders(safeHeaders);
+			copyHeaders(data.headers, safeHeaders);
+		}
+		return data;
+	}
+	if (isJSONResponse(data)) {
+		const body = data.body;
+		const routerResponse = data.routerResponse;
+		if (routerResponse instanceof Response) return routerResponse;
+		const headers = new Headers();
+		copyHeaders(headers, routerResponse?.headers);
+		copyHeaders(headers, data.headers);
+		if (init?.headers) {
+			const safeHeaders = new Headers(init.headers);
+			stripRequestOnlyHeaders(safeHeaders);
+			copyHeaders(headers, safeHeaders);
+		}
+		headers.set("Content-Type", "application/json");
+		const status = data.status ?? init?.status ?? routerResponse?.status;
+		const statusText = init?.statusText ?? routerResponse?.statusText;
+		return new Response(JSON.stringify(body), {
+			...routerResponse,
+			headers,
+			...status === void 0 ? {} : { status },
+			...statusText === void 0 ? {} : { statusText }
+		});
+	}
+	if (isAPIError$1(data)) return toResponse(data.body, {
+		status: init?.status ?? data.statusCode,
+		statusText: data.status.toString(),
+		headers: init?.headers || data.headers
+	});
+	let body = data;
+	const headers = new Headers(init?.headers);
+	stripRequestOnlyHeaders(headers);
+	if (!data) {
+		if (data === null) body = JSON.stringify(null);
+		headers.set("content-type", "application/json");
+	} else if (typeof data === "string") {
+		body = data;
+		headers.set("Content-Type", "text/plain");
+	} else if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+		body = data;
+		headers.set("Content-Type", "application/octet-stream");
+	} else if (data instanceof Blob) {
+		body = data;
+		headers.set("Content-Type", data.type || "application/octet-stream");
+	} else if (data instanceof FormData) body = data;
+	else if (data instanceof URLSearchParams) {
+		body = data;
+		headers.set("Content-Type", "application/x-www-form-urlencoded");
+	} else if (data instanceof ReadableStream) {
+		body = data;
+		headers.set("Content-Type", "application/octet-stream");
+	} else if (isJSONSerializable$1(data)) {
+		body = safeStringify(data);
+		headers.set("Content-Type", "application/json");
+	}
+	return new Response(body, {
+		...init,
+		headers
+	});
+}
+//#endregion
+//#region node_modules/better-call/dist/validator.mjs
+/**
+* Runs validation on body and query
+* @returns error and data object
+*/
+async function runValidation(options, context = {}) {
+	const request = {
+		body: context.body,
+		query: context.query
+	};
+	if (options.body) {
+		const result = await options.body["~standard"].validate(context.body);
+		if (result.issues) return {
+			data: null,
+			error: fromError(result.issues, "body")
+		};
+		request.body = result.value;
+	}
+	if (options.query) {
+		const result = await options.query["~standard"].validate(context.query);
+		if (result.issues) return {
+			data: null,
+			error: fromError(result.issues, "query")
+		};
+		request.query = result.value;
+	}
+	if (options.requireHeaders && !context.headers) return {
+		data: null,
+		error: {
+			message: "Headers is required",
+			issues: []
+		}
+	};
+	if (options.requireRequest && !context.request) return {
+		data: null,
+		error: {
+			message: "Request is required",
+			issues: []
+		}
+	};
+	return {
+		data: request,
+		error: null
+	};
+}
+function fromError(error, validating) {
+	return {
+		message: error.map((e) => {
+			return `[${e.path?.length ? `${validating}.` + e.path.map((x) => typeof x === "object" ? x.key : x).join(".") : validating}] ${e.message}`;
+		}).join("; "),
+		issues: error
+	};
+}
+//#endregion
+//#region node_modules/better-call/dist/context.mjs
+var createInternalContext = async (context, { options, path }) => {
+	const headers = new Headers();
+	let responseStatus = void 0;
+	const { data, error } = await runValidation(options, context);
+	if (error) throw new ValidationError$1(error.message, error.issues);
+	const requestHeaders = context.headers !== void 0 ? context.headers instanceof Headers ? context.headers : new Headers(context.headers) : "request" in context && isRequest(context.request) ? context.request.headers : null;
+	const requestCookies = requestHeaders?.get("cookie");
+	const parsedCookies = requestCookies ? parseCookies(requestCookies) : void 0;
+	const internalContext = {
+		...context,
+		body: data.body,
+		query: data.query,
+		path: context.path || path || "virtual:",
+		context: "context" in context && context.context ? context.context : {},
+		returned: void 0,
+		headers: context?.headers,
+		request: context?.request,
+		params: "params" in context ? context.params : void 0,
+		method: context.method ?? (Array.isArray(options.method) ? options.method[0] : options.method === "*" ? "GET" : options.method),
+		setHeader: (key, value) => {
+			headers.set(key, value);
+		},
+		getHeader: (key) => {
+			if (!requestHeaders) return null;
+			return requestHeaders.get(key);
+		},
+		getCookie: (key, prefix) => {
+			const finalKey = getCookieKey(key, prefix);
+			if (!finalKey) return null;
+			return parsedCookies?.get(finalKey) || null;
+		},
+		getSignedCookie: async (key, secret, prefix) => {
+			const finalKey = getCookieKey(key, prefix);
+			if (!finalKey) return null;
+			const value = parsedCookies?.get(finalKey);
+			if (!value) return null;
+			const signatureStartPos = value.lastIndexOf(".");
+			if (signatureStartPos < 1) return null;
+			const signedValue = value.substring(0, signatureStartPos);
+			const signature = value.substring(signatureStartPos + 1);
+			if (signature.length !== 44 || !signature.endsWith("=")) return null;
+			return await verifySignature$1(signature, signedValue, await getCryptoKey(secret)) ? signedValue : false;
+		},
+		setCookie: (key, value, options) => {
+			const cookie = serializeCookie(key, value, options);
+			headers.append("set-cookie", cookie);
+			return cookie;
+		},
+		setSignedCookie: async (key, value, secret, options) => {
+			const cookie = await serializeSignedCookie(key, value, secret, options);
+			headers.append("set-cookie", cookie);
+			return cookie;
+		},
+		redirect: (url) => {
+			headers.set("location", url);
+			return new APIError$1("FOUND", void 0, headers);
+		},
+		error: (status, body, headers) => {
+			return new APIError$1(status, body, headers);
+		},
+		setStatus: (status) => {
+			responseStatus = status;
+		},
+		json: (json, routerResponse) => {
+			if (!context.asResponse) return json;
+			return {
+				body: routerResponse?.body || json,
+				routerResponse,
+				_flag: "json"
+			};
+		},
+		responseHeaders: headers,
+		get responseStatus() {
+			return responseStatus;
+		}
+	};
+	for (const middleware of options.use || []) {
+		const response = await middleware({
+			...internalContext,
+			returnHeaders: true,
+			asResponse: false
+		});
+		if (response.response) Object.assign(internalContext.context, response.response);
+		/**
+		* Apply headers from the middleware to the endpoint headers
+		*/
+		copyHeaders(internalContext.responseHeaders, response.headers);
+	}
+	return internalContext;
+};
+//#endregion
+//#region node_modules/better-call/dist/endpoint.mjs
+function createEndpoint(pathOrOptions, handlerOrOptions, handlerOrNever) {
+	const path = typeof pathOrOptions === "string" ? pathOrOptions : void 0;
+	const options = typeof handlerOrOptions === "object" ? handlerOrOptions : pathOrOptions;
+	const handler = typeof handlerOrOptions === "function" ? handlerOrOptions : handlerOrNever;
+	if ((options.method === "GET" || options.method === "HEAD") && options.body) throw new BetterCallError("Body is not allowed with GET or HEAD methods");
+	if (path && /\/{2,}/.test(path)) throw new BetterCallError("Path cannot contain consecutive slashes");
+	const internalHandler = async (...inputCtx) => {
+		const context = inputCtx[0] || {};
+		const { data: internalContext, error: validationError } = await tryCatch(createInternalContext(context, {
+			options,
+			path
+		}));
+		if (validationError) {
+			if (!(validationError instanceof ValidationError$1)) throw validationError;
+			if (options.onValidationError) await options.onValidationError({
+				message: validationError.message,
+				issues: validationError.issues
+			});
+			throw new APIError$1(400, {
+				message: validationError.message,
+				code: "VALIDATION_ERROR"
+			});
+		}
+		const response = await handler(internalContext).catch(async (e) => {
+			if (isAPIError$1(e)) {
+				const onAPIError = options.onAPIError;
+				if (onAPIError) await onAPIError(e);
+				if (context.asResponse) return e;
+			}
+			throw e;
+		});
+		const headers = internalContext.responseHeaders;
+		const status = internalContext.responseStatus;
+		return context.asResponse ? toResponse(response, status === void 0 ? { headers } : {
+			headers,
+			status
+		}) : context.returnHeaders ? context.returnStatus ? {
+			headers,
+			response,
+			status
+		} : {
+			headers,
+			response
+		} : context.returnStatus ? {
+			response,
+			status
+		} : response;
+	};
+	internalHandler.options = options;
+	internalHandler.path = path;
+	return internalHandler;
+}
+function combineMiddleware(local, configured) {
+	return [...local ?? [], ...configured ?? []];
+}
+createEndpoint.create = (opts) => {
+	function createConfiguredEndpoint(...args) {
+		if (args.length === 3) {
+			const [path, options, handler] = args;
+			return createEndpoint(path, {
+				...options,
+				use: combineMiddleware(options.use, opts?.use)
+			}, handler);
+		}
+		const [options, handler] = args;
+		return createEndpoint({
+			...options,
+			use: combineMiddleware(options.use, opts?.use)
+		}, handler);
+	}
+	return createConfiguredEndpoint;
+};
+//#endregion
+//#region node_modules/better-call/dist/middleware.mjs
+function createMiddleware(optionsOrHandler, handler) {
+	const internalHandler = async (inputCtx) => {
+		const context = inputCtx;
+		const _handler = typeof optionsOrHandler === "function" ? optionsOrHandler : handler;
+		const internalContext = await createInternalContext(context, {
+			options: typeof optionsOrHandler === "function" ? {} : optionsOrHandler,
+			path: "/"
+		});
+		if (!_handler) throw new Error("handler must be defined");
+		try {
+			const response = await _handler(internalContext);
+			const headers = internalContext.responseHeaders;
+			return context.returnHeaders ? {
+				headers,
+				response
+			} : response;
+		} catch (e) {
+			if (isAPIError$1(e)) Object.defineProperty(e, kAPIErrorHeaderSymbol, {
+				enumerable: false,
+				configurable: true,
+				get() {
+					return internalContext.responseHeaders;
+				}
+			});
+			throw e;
+		}
+	};
+	internalHandler.options = typeof optionsOrHandler === "function" ? {} : optionsOrHandler;
+	return internalHandler;
+}
+createMiddleware.create = (opts) => {
+	function fn(optionsOrHandler, handler) {
+		if (typeof optionsOrHandler === "function") return createMiddleware({ use: opts?.use }, optionsOrHandler);
+		if (!handler) throw new Error("Middleware handler is required");
+		return createMiddleware({
+			...optionsOrHandler,
+			method: "*",
+			use: [...opts?.use || [], ...optionsOrHandler.use || []]
+		}, handler);
+	}
+	return fn;
+};
+//#endregion
+//#region node_modules/better-call/dist/openapi.mjs
+var paths = {};
+function getTypeFromZodType(zodType) {
+	switch (zodType.constructor.name) {
+		case "ZodString": return "string";
+		case "ZodNumber": return "number";
+		case "ZodBoolean": return "boolean";
+		case "ZodObject": return "object";
+		case "ZodArray": return "array";
+		default: return "string";
+	}
+}
+function getParameters(options) {
+	const parameters = [];
+	if (options.metadata?.openapi?.parameters) {
+		parameters.push(...options.metadata.openapi.parameters);
+		return parameters;
+	}
+	if (options.query instanceof ZodObject) Object.entries(options.query.shape).forEach(([key, value]) => {
+		if (value instanceof ZodObject) parameters.push({
+			name: key,
+			in: "query",
+			schema: {
+				type: getTypeFromZodType(value),
+				..."minLength" in value && value.minLength ? { minLength: value.minLength } : {},
+				description: value.description
+			}
+		});
+	});
+	return parameters;
+}
+function getRequestBody(options) {
+	if (options.metadata?.openapi?.requestBody) return options.metadata.openapi.requestBody;
+	if (!options.body) return void 0;
+	if (options.body instanceof ZodObject || options.body instanceof ZodOptional) {
+		const shape = options.body.shape;
+		if (!shape) return void 0;
+		const properties = {};
+		const required = [];
+		Object.entries(shape).forEach(([key, value]) => {
+			if (value instanceof ZodObject) {
+				properties[key] = {
+					type: getTypeFromZodType(value),
+					description: value.description
+				};
+				if (!(value instanceof ZodOptional)) required.push(key);
+			}
+		});
+		return {
+			required: options.body instanceof ZodOptional ? false : options.body ? true : false,
+			content: { "application/json": { schema: {
+				type: "object",
+				properties,
+				required
+			} } }
+		};
+	}
+}
+function getResponse(responses) {
+	return {
+		"400": {
+			content: { "application/json": { schema: {
+				type: "object",
+				properties: { message: { type: "string" } },
+				required: ["message"]
+			} } },
+			description: "Bad Request. Usually due to missing parameters, or invalid parameters."
+		},
+		"401": {
+			content: { "application/json": { schema: {
+				type: "object",
+				properties: { message: { type: "string" } },
+				required: ["message"]
+			} } },
+			description: "Unauthorized. Due to missing or invalid authentication."
+		},
+		"403": {
+			content: { "application/json": { schema: {
+				type: "object",
+				properties: { message: { type: "string" } }
+			} } },
+			description: "Forbidden. You do not have permission to access this resource or to perform this action."
+		},
+		"404": {
+			content: { "application/json": { schema: {
+				type: "object",
+				properties: { message: { type: "string" } }
+			} } },
+			description: "Not Found. The requested resource was not found."
+		},
+		"429": {
+			content: { "application/json": { schema: {
+				type: "object",
+				properties: { message: { type: "string" } }
+			} } },
+			description: "Too Many Requests. You have exceeded the rate limit. Try again later."
+		},
+		"500": {
+			content: { "application/json": { schema: {
+				type: "object",
+				properties: { message: { type: "string" } }
+			} } },
+			description: "Internal Server Error. This is a problem with the server that you cannot fix."
+		},
+		...responses
+	};
+}
+async function generator(endpoints, config) {
+	const components = { schemas: {} };
+	Object.entries(endpoints).forEach(([_, value]) => {
+		const options = value.options;
+		if (!value.path || options.metadata?.SERVER_ONLY) return;
+		if (options.method === "GET") paths[value.path] = { get: {
+			tags: ["Default", ...options.metadata?.openapi?.tags || []],
+			description: options.metadata?.openapi?.description,
+			operationId: options.metadata?.openapi?.operationId,
+			security: [{ bearerAuth: [] }],
+			parameters: getParameters(options),
+			responses: getResponse(options.metadata?.openapi?.responses)
+		} };
+		if (options.method === "POST") {
+			const body = getRequestBody(options);
+			paths[value.path] = { post: {
+				tags: ["Default", ...options.metadata?.openapi?.tags || []],
+				description: options.metadata?.openapi?.description,
+				operationId: options.metadata?.openapi?.operationId,
+				security: [{ bearerAuth: [] }],
+				parameters: getParameters(options),
+				...body ? { requestBody: body } : { requestBody: { content: { "application/json": { schema: {
+					type: "object",
+					properties: {}
+				} } } } },
+				responses: getResponse(options.metadata?.openapi?.responses)
+			} };
+		}
+	});
+	return {
+		openapi: "3.1.1",
+		info: {
+			title: "Better Auth",
+			description: "API Reference for your Better Auth Instance",
+			version: "1.1.0"
+		},
+		components,
+		security: [{ apiKeyCookie: [] }],
+		servers: [{ url: config?.url }],
+		tags: [{
+			name: "Default",
+			description: "Default endpoints that are included with Better Auth by default. These endpoints are not part of any plugin."
+		}],
+		paths
+	};
+}
+var getHTML = (apiReference, config) => `<!doctype html>
+<html>
+  <head>
+    <title>Scalar API Reference</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script
+      id="api-reference"
+      type="application/json">
+    ${JSON.stringify(apiReference)}
+    <\/script>
+	 <script>
+      var configuration = {
+	  	favicon: ${config?.logo ? `data:image/svg+xml;utf8,${encodeURIComponent(config.logo)}` : void 0} ,
+	   	theme: ${config?.theme || "saturn"},
+        metaData: {
+			title: ${config?.title || "Open API Reference"},
+			description: ${config?.description || "Better Call Open API"},
+		}
+      }
+      document.getElementById('api-reference').dataset.configuration =
+        JSON.stringify(configuration)
+    <\/script>
+	  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"><\/script>
+  </body>
+</html>`;
+//#endregion
+//#region node_modules/better-call/dist/router.mjs
+var createRouter$1 = (endpoints, config) => {
+	if (!config?.openapi?.disabled) {
+		const openapi = {
+			path: "/api/reference",
+			...config?.openapi
+		};
+		endpoints["openapi"] = createEndpoint(openapi.path, { method: "GET" }, async (c) => {
+			const schema = await generator(endpoints);
+			return new Response(getHTML(schema, openapi.scalar), { headers: { "Content-Type": "text/html" } });
+		});
+	}
+	const router = createRouter();
+	const middlewareRouter = createRouter();
+	for (const endpoint of Object.values(endpoints)) {
+		if (!endpoint.options || !endpoint.path) continue;
+		if (endpoint.options?.metadata?.SERVER_ONLY) continue;
+		const methods = Array.isArray(endpoint.options?.method) ? endpoint.options.method : [endpoint.options?.method];
+		for (const method of methods) addRoute(router, method, endpoint.path, endpoint);
+	}
+	if (config?.routerMiddleware?.length) for (const { path, middleware } of config.routerMiddleware) addRoute(middlewareRouter, "*", path, middleware);
+	const basePath = config?.basePath && config.basePath !== "/" ? config.basePath.replace(/\/+$/, "") : "";
+	const processRequest = async (request) => {
+		const url = new URL(request.url);
+		const pathname = url.pathname;
+		let path;
+		if (basePath) {
+			if (!pathname.startsWith(`${basePath}/`)) return new Response(null, {
+				status: 404,
+				statusText: "Not Found"
+			});
+			path = pathname.slice(basePath.length);
+		} else path = pathname;
+		if (path.length === 0 || /\/{2,}/.test(path)) return new Response(null, {
+			status: 404,
+			statusText: "Not Found"
+		});
+		const route = findRoute(router, request.method, path);
+		if (path.endsWith("/") !== route?.data?.path?.endsWith("/") && !config?.skipTrailingSlashes) return new Response(null, {
+			status: 404,
+			statusText: "Not Found"
+		});
+		if (!route?.data) return new Response(null, {
+			status: 404,
+			statusText: "Not Found"
+		});
+		const query = {};
+		url.searchParams.forEach((value, key) => {
+			if (key in query) if (Array.isArray(query[key])) query[key].push(value);
+			else query[key] = [query[key], value];
+			else query[key] = value;
+		});
+		const handler = route.data;
+		try {
+			const allowedMediaTypes = handler.options.metadata?.allowedMediaTypes || config?.allowedMediaTypes;
+			const context = {
+				path,
+				method: request.method,
+				headers: request.headers,
+				params: route.params ? { ...route.params } : {},
+				request,
+				body: handler.options.disableBody ? void 0 : await getBody$1(handler.options.cloneRequest ? request.clone() : request, allowedMediaTypes),
+				query,
+				_flag: "router",
+				asResponse: true,
+				context: { ...config?.routerContext }
+			};
+			const middlewareRoutes = findAllRoutes(middlewareRouter, "*", path);
+			if (middlewareRoutes?.length) for (const { data: middleware, params } of middlewareRoutes) {
+				const res = await middleware({
+					...context,
+					params: params ? { ...params } : {},
+					asResponse: false
+				});
+				if (res instanceof Response) return res;
+			}
+			return await handler(context);
+		} catch (error) {
+			if (config?.onError) try {
+				const errorResponse = await config.onError(error, request);
+				if (errorResponse instanceof Response) return toResponse(errorResponse);
+			} catch (error) {
+				if (isAPIError$1(error)) return toResponse(error);
+				throw error;
+			}
+			if (config?.throwError) throw error;
+			if (isAPIError$1(error)) return toResponse(error);
+			console.error(`# SERVER_ERROR: `, error);
+			return new Response(null, {
+				status: 500,
+				statusText: "Internal Server Error"
+			});
+		}
+	};
+	return {
+		handler: async (request) => {
+			const onReq = await config?.onRequest?.(request);
+			if (onReq instanceof Response) return onReq;
+			const req = isRequest(onReq) ? onReq : request;
+			const res = await processRequest(req);
+			const onRes = await config?.onResponse?.(res, req);
+			if (onRes instanceof Response) return onRes;
+			return res;
+		},
+		endpoints
+	};
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/utils/is-api-error.mjs
+function isAPIError(error) {
+	return error instanceof APIError$1 || error instanceof APIError || error?.name === "APIError";
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/async_hooks/builtin.mjs
+function getBuiltinAsyncLocalStorage() {
+	try {
+		return globalThis.process?.getBuiltinModule?.("node:async_hooks")?.AsyncLocalStorage;
+	} catch {
+		return;
+	}
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/async_hooks/index.mjs
+var cachedAsyncLocalStorageConstructor;
+var availabilityWarningLogged = false;
+async function getAsyncLocalStorage() {
+	if (cachedAsyncLocalStorageConstructor) return cachedAsyncLocalStorageConstructor;
+	const builtinConstructor = getBuiltinAsyncLocalStorage();
+	if (builtinConstructor) {
+		cachedAsyncLocalStorageConstructor ??= builtinConstructor;
+		return cachedAsyncLocalStorageConstructor;
+	}
+	try {
+		const { AsyncLocalStorage: constructor } = await import(
+			/* @vite-ignore */
+			/* webpackIgnore: true */
+			"node:async_hooks"
+);
+		cachedAsyncLocalStorageConstructor ??= constructor;
+		return cachedAsyncLocalStorageConstructor;
+	} catch (err) {
+		const constructor = globalThis.AsyncLocalStorage;
+		if (typeof constructor === "function") {
+			cachedAsyncLocalStorageConstructor ??= constructor;
+			return cachedAsyncLocalStorageConstructor;
+		}
+		if (typeof window !== "undefined") throw new Error("getAsyncLocalStorage is only available in server code");
+		if (!availabilityWarningLogged) {
+			availabilityWarningLogged = true;
+			console.warn("[better-auth] Warning: AsyncLocalStorage is not available in this environment. Some features may not work as expected.");
+			console.warn("[better-auth] Please read more about this warning at https://better-auth.com/docs/installation#mount-handler");
+			console.warn("[better-auth] If you are using Cloudflare Workers, please see: https://better-auth.com/docs/guides/cloudflare#nodejs-compatibility");
+		}
+		throw err;
+	}
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/context/endpoint-context.mjs
+var getExistingEndpointContextStorage = () => {
+	return __getBetterAuthGlobal().context.endpointContextAsyncStorage;
+};
+var getOrCreateEndpointContextStorage = async () => {
+	const existing = getExistingEndpointContextStorage();
+	if (existing) return existing;
+	const AsyncLocalStorage = await getAsyncLocalStorage();
+	const globalContext = __getBetterAuthGlobal().context;
+	return globalContext.endpointContextAsyncStorage ??= new AsyncLocalStorage();
+};
+/**
+* Returns the current auth endpoint context, or `undefined` when called outside
+* of `runWithEndpointContext`.
+*/
+function tryGetCurrentAuthEndpointContext() {
+	return __getCurrentEndpointContext();
+}
+/**
+* Returns the current auth endpoint context.
+*
+* @throws When called outside of `runWithEndpointContext`.
+*/
+function getCurrentAuthEndpointContext() {
+	const authEndpointContext = tryGetCurrentAuthEndpointContext();
+	if (!authEndpointContext) throw new Error("No auth context found. Please make sure you are calling this function within a `runWithEndpointContext` callback.");
+	return authEndpointContext;
+}
+async function runWithEndpointContext(authEndpointContext, fn) {
+	return (await getOrCreateEndpointContextStorage()).run(authEndpointContext, fn);
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/api/index.mjs
+/**
+* Response headers that forbid any intermediary (proxy, CDN, browser) from
+* caching a response body. Credential-bearing responses (access/refresh tokens,
+* ID tokens, client secrets, device codes) must carry them.
+*
+* Set `metadata: { noStore: true }` on an endpoint and {@link createAuthEndpoint}
+* applies these to the responses its handler produces: the success body and any
+* error the handler throws. A request rejected by schema or media-type
+* validation before the handler runs is not covered, and carries no credentials
+* to protect. Spread them into a hand-built `Response` or `APIError`'s headers
+* for the rare endpoint that constructs its own response.
+*
+* @see https://datatracker.ietf.org/doc/html/rfc6749#section-5.1
+*/
+var NO_STORE_HEADERS = {
+	"Cache-Control": "no-store",
+	Pragma: "no-cache"
+};
+var HIDE_METADATA = { scope: "server" };
+/**
+* Better-call's createEndpoint re-throws APIError without exposing the headers
+* accumulated on ctx.responseHeaders (e.g. Set-Cookie from deleteSessionCookie
+* before throw). Attach them to the error via kAPIErrorHeaderSymbol — matching
+* better-call's createMiddleware contract so the outer pipeline can merge them
+* into the response.
+*/
+function attachResponseHeadersToAPIError(responseHeaders, e) {
+	if (!isAPIError(e) || !responseHeaders) return;
+	Object.defineProperty(e, kAPIErrorHeaderSymbol, {
+		enumerable: false,
+		configurable: true,
+		value: responseHeaders,
+		writable: false
+	});
+}
+var optionsMiddleware = createMiddleware(async () => {
+	/**
+	* This will be passed on the instance of
+	* the context. Used to infer the type
+	* here.
+	*/
+	return {};
+});
+var createAuthMiddleware = createMiddleware.create({ use: [optionsMiddleware, createMiddleware(async () => {
+	return {};
+})] });
+var createEndpointWithAuthContext = createEndpoint.create({ use: [optionsMiddleware] });
+function wrapEndpointHandler(handler, options) {
+	const noStore = options.metadata?.noStore === true;
+	return async (context) => {
+		if (noStore) for (const [name, value] of Object.entries(NO_STORE_HEADERS)) context.setHeader(name, value);
+		try {
+			return await runWithEndpointContext(context, () => handler(context));
+		} catch (error) {
+			attachResponseHeadersToAPIError(context.responseHeaders, error);
+			throw error;
+		}
+	};
+}
+function createAuthEndpoint(...args) {
+	if (args.length === 3) {
+		const [path, options, handler] = args;
+		return createEndpointWithAuthContext(path, options, wrapEndpointHandler(handler, options));
+	}
+	const [options, handler] = args;
+	return createEndpointWithAuthContext(options, wrapEndpointHandler(handler, options));
+}
+/**
+* Set `metadata.SERVER_ONLY` while preserving any existing metadata
+* (`$Infer`, `openapi`, ...).
+*/
+function withServerOnly(options) {
+	return {
+		...options,
+		metadata: {
+			...options.metadata,
+			SERVER_ONLY: true
+		}
+	};
+}
+/**
+* Declare a **server-only** endpoint.
+*
+* The endpoint is callable through `auth.api.*` from trusted server code but is
+* never registered on the HTTP router and never emitted into the OpenAPI
+* schema. It takes no path because it has no URL to be reached at.
+*
+* Prefer this over the path-less `createAuthEndpoint({ ... }, handler)` form.
+* Setting `metadata.SERVER_ONLY` makes the intent explicit at the call site and
+* keeps the endpoint off the HTTP surface even if a path is later added by
+* mistake: better-call's router skips an endpoint when its path is missing *or*
+* when `SERVER_ONLY` is set, so the two together are defense in depth. Relying
+* on path omission alone is invisible and one keystroke away from exposure.
+*
+* @example
+* ```ts
+* viewBackupCodes: createAuthEndpoint.serverOnly(
+* 	{ method: "POST", body: schema },
+* 	async (ctx) => { ... },
+* )
+* ```
+*/
+createAuthEndpoint.serverOnly = (options, handler) => createAuthEndpoint(withServerOnly(options), handler);
+//#endregion
+//#region node_modules/@better-auth/core/dist/utils/url.mjs
+/**
+* Normalizes a request pathname by removing the basePath prefix and trailing slashes.
+* This is useful for matching paths against configured path lists.
+*
+* @param requestUrl - The full request URL
+* @param basePath - The base path of the auth API (e.g., "/api/auth")
+* @returns The normalized path without basePath prefix or trailing slashes,
+*          or "/" if URL parsing fails
+*
+* @example
+* normalizePathname("http://localhost:3000/api/auth/sso/saml2/callback/provider1", "/api/auth")
+* // Returns: "/sso/saml2/callback/provider1"
+*
+* normalizePathname("http://localhost:3000/sso/saml2/callback/provider1/", "/")
+* // Returns: "/sso/saml2/callback/provider1"
+*/
+function normalizePathname(requestUrl, basePath) {
+	let pathname;
+	try {
+		pathname = new URL(requestUrl).pathname.replace(/\/+$/, "") || "/";
+	} catch {
+		return "/";
+	}
+	const normalizedBasePath = basePath.replace(/\/+$/, "");
+	if (normalizedBasePath === "") return pathname;
+	if (pathname === normalizedBasePath) return "/";
+	if (pathname.startsWith(normalizedBasePath + "/")) return pathname.slice(normalizedBasePath.length).replace(/\/+$/, "") || "/";
+	return pathname;
+}
+var URL_REFERENCE_ORIGIN = "https://better-auth.invalid";
+/**
+* Appends query parameters before the fragment of an absolute or root-relative URL.
+* Existing query text is retained without parsing it into name-value pairs.
+*
+* This function only composes URLs. Callers must validate untrusted input.
+*
+* @throws TypeError if parsing fails or a relative input changes authority.
+*/
+function appendQueryParams(input, params) {
+	const relative = input.startsWith("/");
+	if (input.startsWith("//") || input.startsWith("/\\")) throw new TypeError("Expected an absolute or root-relative URL");
+	const parsedURL = relative ? new URL(input, URL_REFERENCE_ORIGIN) : new URL(input);
+	if (relative && parsedURL.origin !== URL_REFERENCE_ORIGIN) throw new TypeError("Expected an absolute or root-relative URL");
+	const query = params.toString();
+	if (!query) return input;
+	const separator = parsedURL.search.endsWith("&") ? "" : "&";
+	parsedURL.search = parsedURL.search ? `${parsedURL.search}${separator}${query}` : query;
+	return relative ? parsedURL.href.slice(parsedURL.origin.length) : parsedURL.href;
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/utils/deprecate.mjs
+/**
+* Wraps a function to log a deprecation warning at once.
+*/
+function deprecate(fn, message, logger) {
+	let warned = false;
+	return function(...args) {
+		if (!warned) {
+			(logger?.warn ?? console.warn)(`[Deprecation] ${message}`);
+			warned = true;
+		}
+		return fn.apply(this, args);
+	};
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/utils/ip.mjs
+var ipv4Schema = ipv4();
+var ipv6Schema = ipv6();
+/**
+* Checks if an IP is valid IPv4 or IPv6
+*/
+function isValidIP(ip) {
+	return isIPv4(ip) || isIPv6(ip);
+}
+function isIPv4(ip) {
+	return validate(ipv4Schema, ip);
+}
+function isIPv6(ip) {
+	return validate(ipv6Schema, ip);
+}
+/**
+* Converts IPv4-mapped IPv6 address to IPv4
+* e.g., "::ffff:192.0.2.1" -> "192.0.2.1"
+*/
+function extractIPv4FromMapped(ipv6) {
+	const lower = ipv6.toLowerCase();
+	if (lower.startsWith("::ffff:")) {
+		const ipv4Part = lower.substring(7);
+		if (isIPv4(ipv4Part)) return ipv4Part;
+	}
+	const parts = ipv6.split(":");
+	if (parts.length === 7 && parts[5]?.toLowerCase() === "ffff") {
+		const ipv4Part = parts[6];
+		if (ipv4Part && isIPv4(ipv4Part)) return ipv4Part;
+	}
+	if (lower.includes("::ffff:") || lower.includes(":ffff:")) {
+		const groups = expandIPv6(ipv6);
+		if (groups.length === 8 && groups[0] === "0000" && groups[1] === "0000" && groups[2] === "0000" && groups[3] === "0000" && groups[4] === "0000" && groups[5] === "ffff" && groups[6] && groups[7]) return `${Number.parseInt(groups[6].substring(0, 2), 16)}.${Number.parseInt(groups[6].substring(2, 4), 16)}.${Number.parseInt(groups[7].substring(0, 2), 16)}.${Number.parseInt(groups[7].substring(2, 4), 16)}`;
+	}
+	return null;
+}
+/**
+* Rewrites a trailing dotted IPv4 (`::ffff:808:127.0.0.1`) as two hex groups
+* (`::ffff:808:7f00:1`), so every group counts as 16 bits.
+*/
+function replaceDottedIPv4Tail(ipv6) {
+	const tailStart = ipv6.lastIndexOf(":") + 1;
+	const tail = ipv6.slice(tailStart);
+	if (!isIPv4(tail)) return ipv6;
+	const [a = 0, b = 0, c = 0, d = 0] = tail.split(".").map(Number);
+	const high = (a << 8 | b).toString(16);
+	const low = (c << 8 | d).toString(16);
+	return `${ipv6.slice(0, tailStart)}${high}:${low}`;
+}
+/**
+* Expands a compressed IPv6 address to full form
+* e.g., "2001:db8::1" -> ["2001", "0db8", "0000", "0000", "0000", "0000", "0000", "0001"]
+*/
+function expandIPv6(input) {
+	const ipv6 = replaceDottedIPv4Tail(input);
+	if (ipv6.includes("::")) {
+		const sides = ipv6.split("::");
+		const left = sides[0] ? sides[0].split(":") : [];
+		const right = sides[1] ? sides[1].split(":") : [];
+		const missingGroups = 8 - left.length - right.length;
+		const zeros = Array(missingGroups).fill("0000");
+		const paddedLeft = left.map((g) => g.padStart(4, "0"));
+		const paddedRight = right.map((g) => g.padStart(4, "0"));
+		return [
+			...paddedLeft,
+			...zeros,
+			...paddedRight
+		];
+	}
+	return ipv6.split(":").map((g) => g.padStart(4, "0"));
+}
+/**
+* Normalizes an IPv6 address to canonical form
+* e.g., "2001:DB8::1" -> "2001:0db8:0000:0000:0000:0000:0000:0001"
+*/
+function normalizeIPv6(ipv6, subnetPrefix) {
+	const groups = expandIPv6(ipv6);
+	if (subnetPrefix !== void 0 && subnetPrefix < 128) {
+		let bitsRemaining = Math.max(0, Math.floor(subnetPrefix));
+		return groups.map((group) => {
+			if (bitsRemaining <= 0) return "0000";
+			if (bitsRemaining >= 16) {
+				bitsRemaining -= 16;
+				return group;
+			}
+			const masked = Number.parseInt(group, 16) & (65535 << 16 - bitsRemaining & 65535);
+			bitsRemaining = 0;
+			return masked.toString(16).padStart(4, "0");
+		}).join(":").toLowerCase();
+	}
+	return groups.join(":").toLowerCase();
+}
+/**
+* Normalizes an IP address (IPv4 or IPv6) for consistent rate limiting.
+*
+* @param ip - The IP address to normalize
+* @param options - Normalization options
+* @returns Normalized IP address
+*
+* @example
+* normalizeIP("2001:DB8::1")
+* // -> "2001:0db8:0000:0000:0000:0000:0000:0000"
+*
+* @example
+* normalizeIP("::ffff:192.0.2.1")
+* // -> "192.0.2.1" (converted to IPv4)
+*
+* @example
+* normalizeIP("2001:db8::1", { ipv6Subnet: 64 })
+* // -> "2001:0db8:0000:0000:0000:0000:0000:0000" (subnet /64)
+*/
+function normalizeIP(ip, options = {}) {
+	if (isIPv4(ip)) return ip.toLowerCase();
+	if (!isIPv6(ip)) return ip.toLowerCase();
+	const ipv4 = extractIPv4FromMapped(ip);
+	if (ipv4) return ipv4.toLowerCase();
+	return normalizeIPv6(ip, options.ipv6Subnet ?? 64);
+}
+/**
+* Raw bytes of an IP for CIDR comparison. Returns `null` for an invalid IP.
+*/
+function ipToBytes(ip) {
+	if (isIPv4(ip)) return Uint8Array.from(ip.split(".").map((octet) => Number(octet)));
+	if (!isIPv6(ip)) return null;
+	const mapped = extractIPv4FromMapped(ip);
+	if (mapped) return Uint8Array.from(mapped.split(".").map((octet) => Number(octet)));
+	const groups = expandIPv6(ip);
+	const bytes = /* @__PURE__ */ new Uint8Array(16);
+	for (let i = 0; i < 8; i++) {
+		const group = Number.parseInt(groups[i] ?? "0", 16);
+		bytes[i * 2] = group >> 8 & 255;
+		bytes[i * 2 + 1] = group & 255;
+	}
+	return bytes;
+}
+var CIDR_PREFIX_PATTERN = /^\d+$/;
+/**
+* Parses an IP or `IP/prefix` string into network bytes and a prefix length.
+* The prefix must be digits only and within the address family. `null` if the
+* value is not a valid IP or CIDR range, which keeps a malformed entry from
+* silently behaving like a non-match.
+*/
+function parseCIDR(value) {
+	const slash = value.lastIndexOf("/");
+	const bytes = ipToBytes(slash === -1 ? value : value.slice(0, slash));
+	if (!bytes) return null;
+	const maxBits = bytes.length * 8;
+	if (slash === -1) return {
+		bytes,
+		prefix: maxBits
+	};
+	const prefixPart = value.slice(slash + 1);
+	if (!CIDR_PREFIX_PATTERN.test(prefixPart)) return null;
+	const prefix = Number(prefixPart);
+	return prefix <= maxBits ? {
+		bytes,
+		prefix
+	} : null;
+}
+/**
+* Whether `ipBytes` falls inside an already-parsed CIDR network.
+*/
+function matchesCIDR(ipBytes, net) {
+	if (ipBytes.length !== net.bytes.length) return false;
+	let bitsRemaining = net.prefix;
+	for (let i = 0; i < ipBytes.length && bitsRemaining > 0; i++) {
+		const take = bitsRemaining >= 8 ? 8 : bitsRemaining;
+		const mask = take === 8 ? 255 : 255 << 8 - take & 255;
+		if (((ipBytes[i] ?? 0) & mask) !== ((net.bytes[i] ?? 0) & mask)) return false;
+		bitsRemaining -= 8;
+	}
+	return true;
+}
+/**
+* Trusted-proxy entries that are not a valid IP address or CIDR range.
+*/
+function findInvalidTrustedProxies(entries) {
+	return entries.filter((entry) => parseCIDR(entry) === null);
+}
+/**
+* Resolves the client IP from a forwarded header. The leftmost token is spoofable,
+* so with `trustedProxies` the chain is stripped from the right to the first
+* untrusted hop. Otherwise only a single-value header is trusted. Returns `null`
+* when no trustworthy client IP can be resolved.
+*/
+function getIPFromHeader(value, options = {}) {
+	const forwardedIps = value.split(",").map((ip) => ip.trim()).filter(Boolean);
+	if (forwardedIps.length === 0) return null;
+	const trustedProxies = (options.trustedProxies ?? []).map(parseCIDR).filter((proxy) => {
+		return proxy !== null;
+	});
+	if (trustedProxies.length > 0) {
+		for (let i = forwardedIps.length - 1; i >= 0; i--) {
+			const ip = forwardedIps[i];
+			const ipBytes = ip ? ipToBytes(ip) : null;
+			if (!ip || !ipBytes) return null;
+			if (trustedProxies.some((proxy) => matchesCIDR(ipBytes, proxy))) continue;
+			return normalizeIP(ip, { ipv6Subnet: options.ipv6Subnet });
+		}
+		return null;
+	}
+	if (forwardedIps.length !== 1) return null;
+	const selectedIp = forwardedIps[0];
+	if (!selectedIp || !isValidIP(selectedIp)) return null;
+	return normalizeIP(selectedIp, { ipv6Subnet: options.ipv6Subnet });
+}
+var LOCALHOST_IP = "127.0.0.1";
+var DEFAULT_IP_HEADERS = ["x-forwarded-for"];
+/**
+* Resolves the client IP for a request from the configured IP headers.
+* Honors `disableIpTracking`, walks `ipAddressHeaders` in order (default
+* `x-forwarded-for`), and falls back to localhost in development and test.
+* Returns `null` when tracking is disabled or no trustworthy IP can be resolved.
+*/
+function getIP(req, options) {
+	if (options.advanced?.ipAddress?.disableIpTracking) return null;
+	const headers = "headers" in req ? req.headers : req;
+	const ipHeaders = options.advanced?.ipAddress?.ipAddressHeaders || DEFAULT_IP_HEADERS;
+	for (const key of ipHeaders) {
+		const value = "get" in headers ? headers.get(key) : headers[key];
+		if (typeof value === "string") {
+			const ip = getIPFromHeader(value, {
+				ipv6Subnet: options.advanced?.ipAddress?.ipv6Subnet,
+				trustedProxies: options.advanced?.ipAddress?.trustedProxies
+			});
+			if (ip) return ip;
+		}
+	}
+	if (isTest() || isDevelopment()) return LOCALHOST_IP;
+	return null;
+}
+/**
+* Creates a rate limit key from IP and path
+* Uses a separator to prevent collision attacks
+*
+* @param ip - The IP address (should be normalized)
+* @param path - The request path
+* @returns Rate limit key
+*/
+function createRateLimitKey(ip, path) {
+	return `${ip}|${path}`;
+}
+//#endregion
+//#region node_modules/@noble/hashes/utils.js
+/**
+* Checks if something is Uint8Array. Be careful: nodejs Buffer will return true.
+* @param a - value to test
+* @returns `true` when the value is a Uint8Array-compatible view.
+* @example
+* Check whether a value is a Uint8Array-compatible view.
+* ```ts
+* isBytes(new Uint8Array([1, 2, 3]));
+* ```
+*/
+function isBytes(a) {
+	return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
+}
+var atitle = (title) => title ? `"${title}" ` : "";
+/**
+* Asserts something is a non-negative integer.
+* @param n - number to validate
+* @param title - label included in thrown errors
+* @returns The validated number.
+* @throws On wrong argument types. {@link TypeError}
+* @throws On wrong argument ranges or values. {@link RangeError}
+* @example
+* Validate a non-negative integer option.
+* ```ts
+* anumber(32, 'length');
+* ```
+*/
+function anumber(n, title = "") {
+	if (typeof n !== "number") throw new TypeError(atitle(title) + "expected number, got " + typeof n);
+	if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(atitle(title) + "expected integer >= 0, got " + n);
+	return n;
+}
+/**
+* Asserts something is Uint8Array.
+* @param value - value to validate
+* @param length - optional exact length constraint
+* @param title - label included in thrown errors
+* @returns The validated byte array.
+* @throws On wrong argument types. {@link TypeError}
+* @throws On wrong argument ranges or values. {@link RangeError}
+* @example
+* Validate that a value is a byte array.
+* ```ts
+* abytes(new Uint8Array([1, 2, 3]));
+* ```
+*/
+function abytes(value, length, title = "") {
+	if (isBytes(value) && (length === void 0 || value.length === length)) return value;
+	if (length !== void 0) anumber(length, "length");
+	const bytes = isBytes(value);
+	const ofLen = length !== void 0 ? ` of length ${length}` : "";
+	const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
+	const message = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
+	if (!bytes) throw new TypeError(message);
+	throw new RangeError(message);
+}
+/**
+* Asserts something is a wrapped hash constructor.
+* @param h - hash constructor to validate
+* @throws On wrong argument types or invalid hash wrapper shape. {@link TypeError}
+* @throws On invalid hash metadata ranges or values. {@link RangeError}
+* @throws If the hash metadata allows empty outputs or block sizes. {@link Error}
+* @example
+* Validate a callable hash wrapper.
+* ```ts
+* import { ahash } from '@noble/hashes/utils.js';
+* import { sha256 } from '@noble/hashes/sha2.js';
+* ahash(sha256);
+* ```
+*/
+function ahash(h) {
+	if (typeof h !== "function" || typeof h.create !== "function") throw new TypeError("expected hash wrapped by utils.createHasher");
+	anumber(h.outputLen);
+	anumber(h.blockLen);
+	if (h.outputLen < 1 || h.blockLen < 1) throw new Error("hash blockLen / outputLen must be >= 1");
+}
+var aobject = (value, label) => {
+	if (value === null || typeof value !== "object" || Array.isArray(value)) throw new TypeError((label === "object" ? "" : `"${label}" `) + "expected object, got type=" + typeof value);
+};
+var aopts = (value, label) => {
+	aobject(value, label);
+	const proto = Object.getPrototypeOf(value);
+	if (proto !== Object.prototype && proto !== null) throw new TypeError(`"${label}" expected plain object`);
+	if (Object.hasOwn(value, "__proto__")) throw new TypeError(`"${label}.__proto__" is not allowed`);
+};
+/**
+* Asserts a hash instance has not been destroyed or finished.
+* @param instance - hash instance to validate
+* @param checkFinished - whether to reject finalized instances
+* @throws If the hash instance has already been destroyed or finalized. {@link Error}
+* @example
+* Validate that a hash instance is still usable.
+* ```ts
+* import { aexists } from '@noble/hashes/utils.js';
+* import { sha256 } from '@noble/hashes/sha2.js';
+* const hash = sha256.create();
+* aexists(hash);
+* ```
+*/
+function aexists(instance, checkFinished = true) {
+	if (instance.destroyed) throw new Error("hash was destroyed");
+	if (checkFinished && instance.finished) throw new Error("digest() was already called");
+}
+/**
+* Asserts output is a sufficiently-sized byte array.
+* @param out - destination buffer
+* @param instance - hash instance providing output length
+* Oversized buffers are allowed; downstream code only promises to fill the first `outputLen` bytes.
+* @throws On wrong argument types. {@link TypeError}
+* @throws On wrong argument ranges or values. {@link RangeError}
+* @example
+* Validate a caller-provided digest buffer.
+* ```ts
+* import { aoutput } from '@noble/hashes/utils.js';
+* import { sha256 } from '@noble/hashes/sha2.js';
+* const hash = sha256.create();
+* aoutput(new Uint8Array(hash.outputLen), hash);
+* ```
+*/
+function aoutput(out, instance) {
+	abytes(out, void 0, "output");
+	const min = instance.outputLen;
+	if (!(out.length >= min)) throw new RangeError("\"output\" expected length >= " + min);
+}
+/**
+* Zeroizes typed arrays in place. Warning: JS provides no guarantees.
+* @param arrays - arrays to overwrite with zeros
+* @example
+* Zeroize sensitive buffers in place.
+* ```ts
+* clean(new Uint8Array([1, 2, 3]));
+* ```
+*/
+function clean(...arrays) {
+	for (let i = 0; i < arrays.length; i++) arrays[i].fill(0);
+}
+/**
+* Creates a DataView for byte-level manipulation.
+* @param arr - source typed array
+* @returns DataView over the same buffer region.
+* @example
+* Create a DataView over an existing buffer.
+* ```ts
+* createView(new Uint8Array(4));
+* ```
+*/
+function createView(arr) {
+	return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+}
+/**
+* Rotate-right operation for uint32 values.
+* @param word - source word
+* @param shift - shift amount in bits
+* @returns Rotated word.
+* @example
+* Rotate a 32-bit word to the right.
+* ```ts
+* rotr(0x12345678, 8);
+* ```
+*/
+function rotr(word, shift) {
+	return word << 32 - shift | word >>> shift;
+}
+var hasHexBuiltin = /* @__PURE__ */ (() => typeof Uint8Array.from([]).toHex === "function" && typeof Uint8Array.fromHex === "function")();
+var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+/**
+* Convert byte array to hex string.
+* Uses the built-in function when available and assumes it matches the tested
+* fallback semantics.
+* @param bytes - bytes to encode
+* @returns Lowercase hexadecimal string.
+* @throws On wrong argument types. {@link TypeError}
+* @example
+* Convert bytes to lowercase hexadecimal.
+* ```ts
+* bytesToHex(Uint8Array.from([0xca, 0xfe, 0x01, 0x23])); // 'cafe0123'
+* ```
+*/
+function bytesToHex(bytes) {
+	abytes(bytes);
+	if (hasHexBuiltin) return bytes.toHex();
+	let hex = "";
+	for (let i = 0; i < bytes.length; i++) hex += hexes[bytes[i]];
+	return hex;
+}
+function asciiToBase16(ch) {
+	return ch >= 48 && ch <= 57 ? ch - 48 : ch >= 65 && ch <= 70 ? ch - 55 : ch >= 97 && ch <= 102 ? ch - 87 : void 0;
+}
+/**
+* Convert hex string to byte array. Uses built-in function, when available.
+* @param hex - hexadecimal string to decode
+* @returns Decoded bytes.
+* @throws On wrong argument types. {@link TypeError}
+* @throws On wrong argument ranges or values. {@link RangeError}
+* @example
+* Decode lowercase hexadecimal into bytes.
+* ```ts
+* hexToBytes('cafe0123'); // Uint8Array.from([0xca, 0xfe, 0x01, 0x23])
+* ```
+*/
+function hexToBytes(hex) {
+	if (typeof hex !== "string") throw new TypeError("hex string expected, got " + typeof hex);
+	if (hasHexBuiltin) try {
+		return Uint8Array.fromHex(hex);
+	} catch (error) {
+		if (error instanceof SyntaxError) throw new RangeError(error.message);
+		throw error;
+	}
+	const hl = hex.length;
+	const al = hl / 2;
+	if (hl % 2) throw new RangeError("hex string expected, got unpadded hex of length " + hl);
+	const array = new Uint8Array(al);
+	for (let ai = 0, hi = 0; ai < al; ai++, hi += 2) {
+		const n1 = asciiToBase16(hex.charCodeAt(hi));
+		const n2 = asciiToBase16(hex.charCodeAt(hi + 1));
+		if (n1 === void 0 || n2 === void 0) {
+			const char = hex[hi] + hex[hi + 1];
+			throw new RangeError("hex string expected, got non-hex character \"" + char + "\" at index " + hi);
+		}
+		array[ai] = n1 * 16 + n2;
+	}
+	return array;
+}
+/**
+* Converts string to bytes using UTF8 encoding.
+* Built-in doesn't validate input to be string: we do the check.
+* Non-ASCII details are delegated to the platform `TextEncoder`.
+* @param str - string to encode
+* @returns UTF-8 encoded bytes.
+* @throws On wrong argument types. {@link TypeError}
+* @example
+* Encode a string as UTF-8 bytes.
+* ```ts
+* utf8ToBytes('abc'); // Uint8Array.from([97, 98, 99])
+* ```
+*/
+function utf8ToBytes(str) {
+	if (typeof str !== "string") throw new TypeError("string expected");
+	const encoded = new TextEncoder().encode(str);
+	try {
+		return new Uint8Array(encoded);
+	} finally {
+		clean(encoded);
+	}
+}
+/**
+* Merges default options and passed options.
+* @param defaults - base option object
+* @param opts - user overrides
+* @param title - label included in thrown override errors
+* @returns Fresh merged option object with a null prototype.
+* @throws On wrong argument types. {@link TypeError}
+* @example
+* Merge user overrides onto default options.
+* ```ts
+* checkOpts({ dkLen: 32 }, { asyncTick: 10 });
+* ```
+*/
+function checkOpts(defaults, opts, title = "opts") {
+	aopts(defaults, "defaults");
+	if (opts !== void 0) aopts(opts, title);
+	return Object.assign(Object.create(null), defaults, opts);
+}
+/**
+* Creates a callable hash function from a stateful class constructor.
+* @param hashCons - hash constructor or factory
+* @param info - optional metadata such as DER OID
+* @returns Frozen callable hash wrapper with `.create()`.
+*   Wrapper construction eagerly calls `hashCons(undefined)` once to read
+*   `outputLen` / `blockLen`, so constructor side effects happen at module
+*   init time.
+* @throws On wrong argument types. {@link TypeError}
+* @example
+* Wrap a stateful hash constructor into a callable helper.
+* ```ts
+* import { createHasher } from '@noble/hashes/utils.js';
+* import { sha256 } from '@noble/hashes/sha2.js';
+* const wrapped = createHasher(sha256.create, { oid: sha256.oid });
+* wrapped(new Uint8Array([1]));
+* ```
+*/
+function createHasher(hashCons, info = {}) {
+	if (typeof hashCons !== "function") throw new TypeError("\"hashCons\" expected function, got type=" + typeof hashCons);
+	info = checkOpts({}, info, "info");
+	const hashC = (msg, opts) => hashCons(opts).update(msg).digest();
+	const tmp = hashCons(void 0);
+	hashC.outputLen = tmp.outputLen;
+	hashC.blockLen = tmp.blockLen;
+	hashC.canXOF = tmp.canXOF;
+	hashC.create = (opts) => hashCons(opts);
+	Object.assign(hashC, info);
+	return Object.freeze(hashC);
+}
+/**
+* Creates OID metadata for NIST hashes with prefix `06 09 60 86 48 01 65 03 04 02`.
+* @param suffix - final OID byte for the selected hash.
+*   The helper accepts any byte even though only the documented NIST hash
+*   suffixes are meaningful downstream.
+* @returns Object containing the DER-encoded OID.
+* @example
+* Build OID metadata for a NIST hash.
+* ```ts
+* oidNist(0x01);
+* ```
+*/
+var oidNist = (suffix) => ({ oid: Uint8Array.from([
+	6,
+	9,
+	96,
+	134,
+	72,
+	1,
+	101,
+	3,
+	4,
+	2,
+	suffix
+]) });
 //#endregion
 //#region node_modules/jose/dist/webapi/lib/buffer_utils.js
 var encoder = new TextEncoder();
@@ -10183,7 +9414,7 @@ function encodeCompactUnencodedPayload(payload) {
 		throw new JWSInvalid("JWS Compact Serialization payload must use only ASCII characters", { cause });
 	}
 }
-async function verifySignature$1(jws, shared, key, encodeUnencodedPayload, parsedProtected) {
+async function verifySignature(jws, shared, key, encodeUnencodedPayload, parsedProtected) {
 	const { protected: encodedProtectedHeader, header, payload: inputPayload } = jws, protectedHeader = parsedProtected ?? parseProtectedHeader(encodedProtectedHeader);
 	if (!isDisjoint(protectedHeader, header)) throw new JWSInvalid("JWS Protected and JWS Unprotected Header Parameter names must be disjoint");
 	const joseHeader = {
@@ -10217,7 +9448,7 @@ async function verifyCompact(jws, shared, key) {
 	if (jws instanceof Uint8Array && (jws = decoder.decode(jws)), typeof jws != "string") throw new JWSInvalid("Compact JWS must be a string or Uint8Array");
 	const { 0: protectedHeader, 1: payload, 2: signature, length } = jws.split(".");
 	if (length !== 3) throw new JWSInvalid("Invalid Compact JWS");
-	return verifySignature$1({
+	return verifySignature({
 		payload,
 		protected: protectedHeader,
 		signature
@@ -10558,30 +9789,6 @@ function decodeJwt(jwt) {
 	return claimsSet;
 }
 //#endregion
-//#region node_modules/@better-auth/core/dist/db/schema/shared.mjs
-var coreSchema = object({
-	id: string$1(),
-	createdAt: date().default(() => /* @__PURE__ */ new Date()),
-	updatedAt: date().default(() => /* @__PURE__ */ new Date())
-});
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/schema/session.mjs
-var sessionSchema = coreSchema.extend({
-	userId: string(),
-	expiresAt: date(),
-	token: string$1(),
-	ipAddress: string$1().nullish(),
-	userAgent: string$1().nullish()
-});
-//#endregion
-//#region node_modules/@better-auth/core/dist/db/schema/user.mjs
-var userSchema = coreSchema.extend({
-	email: string$1().transform((val) => val.toLowerCase()),
-	emailVerified: boolean$1().default(false),
-	name: string$1(),
-	image: string$1().nullish()
-});
-//#endregion
 //#region node_modules/@better-auth/core/dist/utils/db.mjs
 /**
 * Filters output data by removing fields with the `returned: false` attribute.
@@ -10596,1016 +9803,146 @@ function filterOutputFields(data, additionalFields) {
 	}), {});
 }
 //#endregion
-//#region node_modules/@better-auth/utils/dist/index.mjs
-function getWebcryptoSubtle() {
-	const cr = typeof globalThis !== "undefined" && globalThis.crypto;
-	if (cr && typeof cr.subtle === "object" && cr.subtle != null) return cr.subtle;
-	throw new Error("crypto.subtle must be defined");
-}
-//#endregion
-//#region node_modules/better-call/dist/crypto.mjs
-var algorithm = {
-	name: "HMAC",
-	hash: "SHA-256"
-};
-var getCryptoKey = async (secret) => {
-	const secretBuf = typeof secret === "string" ? new TextEncoder().encode(secret) : secret;
-	return await getWebcryptoSubtle().importKey("raw", secretBuf, algorithm, false, ["sign", "verify"]);
-};
-var verifySignature = async (base64Signature, value, secret) => {
-	try {
-		const signatureBinStr = atob(base64Signature);
-		const signature = new Uint8Array(signatureBinStr.length);
-		for (let i = 0, len = signatureBinStr.length; i < len; i++) signature[i] = signatureBinStr.charCodeAt(i);
-		return await getWebcryptoSubtle().verify(algorithm, secret, signature, new TextEncoder().encode(value));
-	} catch {
-		return false;
+//#region node_modules/@better-auth/core/dist/utils/json.mjs
+var iso8601Regex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+function reviveDate(value) {
+	if (typeof value === "string" && iso8601Regex.test(value)) {
+		const date = new Date(value);
+		if (!isNaN(date.getTime())) return date;
 	}
-};
-var makeSignature = async (value, secret) => {
-	const key = await getCryptoKey(secret);
-	const signature = await getWebcryptoSubtle().sign(algorithm.name, key, new TextEncoder().encode(value));
-	return btoa(String.fromCharCode(...new Uint8Array(signature)));
-};
-var signCookieValue = async (value, secret) => {
-	const signature = await makeSignature(value, secret);
-	value = `${value}.${signature}`;
-	value = encodeURIComponent(value);
 	return value;
-};
-//#endregion
-//#region node_modules/better-call/dist/utils.mjs
-var jsonContentTypeRegex = /^application\/([a-z0-9.+-]*\+)?json/i;
-async function getBody$1(request, allowedMediaTypes) {
-	const contentType = request.headers.get("content-type") || "";
-	const normalizedContentType = contentType.toLowerCase();
-	if (!request.body) return;
-	if (allowedMediaTypes && allowedMediaTypes.length > 0) {
-		if (!allowedMediaTypes.some((allowed) => {
-			return normalizedContentType.split(";")[0].trim() === allowed.toLowerCase().trim();
-		})) {
-			if (!normalizedContentType) {
-				const reader = request.body.getReader();
-				const first = await reader.read().catch(() => null);
-				reader.releaseLock();
-				if (first?.done) return;
-				throw new APIError$1(415, {
-					message: `Content-Type is required. Allowed types: ${allowedMediaTypes.join(", ")}`,
-					code: "UNSUPPORTED_MEDIA_TYPE"
-				});
-			}
-			throw new APIError$1(415, {
-				message: `Content-Type "${contentType}" is not allowed. Allowed types: ${allowedMediaTypes.join(", ")}`,
-				code: "UNSUPPORTED_MEDIA_TYPE"
-			});
-		}
+}
+/**
+* Recursively walk a pre-parsed object and convert ISO 8601 date strings
+* to Date instances. This handles the case where a Redis client (or similar)
+* returns already-parsed JSON objects whose date fields are still strings.
+*/
+function reviveDates(value) {
+	if (value === null || value === void 0) return value;
+	if (typeof value === "string") return reviveDate(value);
+	if (value instanceof Date) return value;
+	if (Array.isArray(value)) return value.map(reviveDates);
+	if (typeof value === "object") {
+		const result = {};
+		for (const key of Object.keys(value)) result[key] = reviveDates(value[key]);
+		return result;
 	}
-	if (jsonContentTypeRegex.test(normalizedContentType)) try {
-		return await request.json();
+	return value;
+}
+function safeJSONParse(data) {
+	try {
+		if (typeof data !== "string") {
+			if (data === null || data === void 0) return null;
+			return reviveDates(data);
+		}
+		return JSON.parse(data, (_, value) => reviveDate(value));
 	} catch (e) {
-		if (e instanceof SyntaxError) throw new APIError$1(400, {
-			message: "Invalid JSON in request body",
-			code: "BAD_REQUEST"
-		});
-		throw e;
+		logger.error("Error parsing JSON", { error: e });
+		return null;
 	}
-	if (normalizedContentType.includes("application/x-www-form-urlencoded")) {
-		const formData = await request.formData();
-		const result = {};
-		formData.forEach((value, key) => {
-			result[key] = value.toString();
-		});
+}
+//#endregion
+//#region node_modules/@better-auth/utils/dist/bytes.mjs
+function toBufferSource(data) {
+	if (typeof data === "string") return new TextEncoder().encode(data);
+	if (!ArrayBuffer.isView(data)) return data;
+	if (data.buffer instanceof ArrayBuffer) return data;
+	return new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice();
+}
+/**
+* Converts strings and binary data into a `Uint8Array`.
+*
+* `ArrayBuffer` inputs share memory with the returned view, while number-based
+* `TypedArray` inputs are copied according to native constructor semantics.
+*
+* @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray#buffer | ArrayBuffer constructor behavior}
+* @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray#typedarray | TypedArray constructor behavior}
+*/
+function toUint8Array(data) {
+	if (typeof data === "string") return new TextEncoder().encode(data);
+	return new Uint8Array(data);
+}
+//#endregion
+//#region node_modules/@better-auth/utils/dist/base64.mjs
+function getAlphabet(urlSafe) {
+	return urlSafe ? "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" : "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+}
+function base64Encode(data, alphabet, padding) {
+	let result = "";
+	let buffer = 0;
+	let shift = 0;
+	for (const byte of data) {
+		buffer = buffer << 8 | byte;
+		shift += 8;
+		while (shift >= 6) {
+			shift -= 6;
+			result += alphabet[buffer >> shift & 63];
+		}
+	}
+	if (shift > 0) result += alphabet[buffer << 6 - shift & 63];
+	if (padding) {
+		const padCount = (4 - result.length % 4) % 4;
+		result += "=".repeat(padCount);
+	}
+	return result;
+}
+function base64Decode(data, alphabet) {
+	const decodeMap = /* @__PURE__ */ new Map();
+	for (let i = 0; i < alphabet.length; i++) decodeMap.set(alphabet[i], i);
+	const result = [];
+	let buffer = 0;
+	let bitsCollected = 0;
+	for (const char of data) {
+		if (char === "=") break;
+		const value = decodeMap.get(char);
+		if (value === void 0) throw new Error(`Invalid Base64 character: ${char}`);
+		buffer = buffer << 6 | value;
+		bitsCollected += 6;
+		if (bitsCollected >= 8) {
+			bitsCollected -= 8;
+			result.push(buffer >> bitsCollected & 255);
+		}
+	}
+	return Uint8Array.from(result);
+}
+var base64 = {
+	encode(data, options = {}) {
+		const alphabet = getAlphabet(false);
+		return base64Encode(toUint8Array(data), alphabet, options.padding ?? true);
+	},
+	decode(data) {
+		if (typeof data !== "string") data = new TextDecoder().decode(data);
+		const alphabet = getAlphabet(data.includes("-") || data.includes("_"));
+		return base64Decode(data, alphabet);
+	}
+};
+var base64Url = {
+	encode(data, options = {}) {
+		const alphabet = getAlphabet(true);
+		return base64Encode(toUint8Array(data), alphabet, options.padding ?? true);
+	},
+	decode(data) {
+		return base64Decode(data, getAlphabet(data.includes("-") || data.includes("_")));
+	}
+};
+//#endregion
+//#region node_modules/@better-auth/utils/dist/hex.mjs
+var toBytes = (data) => hexToBytes(data);
+var hex = {
+	encode: (data) => {
+		const buffer = toUint8Array(data);
+		if (buffer.byteLength === 0) return "";
+		let result = "";
+		for (const byte of buffer) result += byte.toString(16).padStart(2, "0");
 		return result;
-	}
-	if (normalizedContentType.includes("multipart/form-data")) {
-		const formData = await request.formData();
-		const result = {};
-		formData.forEach((value, key) => {
-			result[key] = value;
-		});
-		return result;
-	}
-	if (normalizedContentType.includes("text/plain")) return await request.text();
-	if (normalizedContentType.includes("application/octet-stream")) return await request.arrayBuffer();
-	if (normalizedContentType.includes("application/pdf") || normalizedContentType.includes("image/") || normalizedContentType.includes("video/")) return await request.blob();
-	if (normalizedContentType.includes("application/stream") || request.body instanceof ReadableStream) return request.body;
-	return await request.text();
-}
-function isAPIError$1(error) {
-	return error instanceof APIError$1 || error?.name === "APIError";
-}
-function tryDecode(str) {
-	try {
-		return str.includes("%") ? decodeURIComponent(str) : str;
-	} catch {
-		return str;
-	}
-}
-async function tryCatch(promise) {
-	try {
-		return {
-			data: await promise,
-			error: null
-		};
-	} catch (error) {
-		return {
-			data: null,
-			error
-		};
-	}
-}
-/**
-* Check if an object is a `Request`
-* - `instanceof`: works for native Request instances
-* - `toString`: handles where instanceof check fails but the object is still a valid Request
-*/
-function isRequest(obj) {
-	return obj instanceof Request || Object.prototype.toString.call(obj) === "[object Request]";
-}
-//#endregion
-//#region node_modules/better-call/dist/cookies.mjs
-var COOKIE_PREFIXES = {
-	secure: "__Secure-",
-	host: "__Host-"
+	},
+	decode: (data) => {
+		if (!data) return "";
+		if (typeof data === "string") return new TextDecoder().decode(toBytes(data));
+		return new TextDecoder().decode(data);
+	},
+	toBytes
 };
-var getCookieKey = (key, prefix) => {
-	if (!prefix) return key;
-	if (prefix !== "secure" && prefix !== "host") return void 0;
-	return COOKIE_PREFIXES[prefix] + key;
-};
-/**
-* Parse an HTTP Cookie header string and returning an object of all cookie
-* name-value pairs.
-*
-* Inspired by https://github.com/unjs/cookie-es/blob/main/src/cookie/parse.ts
-*
-* @param str the string representing a `Cookie` header value
-*/
-function parseCookies(str) {
-	if (typeof str !== "string") throw new TypeError("argument str must be a string");
-	const cookies = /* @__PURE__ */ new Map();
-	let index = 0;
-	while (index < str.length) {
-		const eqIdx = str.indexOf("=", index);
-		if (eqIdx === -1) break;
-		let endIdx = str.indexOf(";", index);
-		if (endIdx === -1) endIdx = str.length;
-		else if (endIdx < eqIdx) {
-			index = str.lastIndexOf(";", eqIdx - 1) + 1;
-			continue;
-		}
-		const key = str.slice(index, eqIdx).trim();
-		if (!cookies.has(key)) {
-			let val = str.slice(eqIdx + 1, endIdx).trim();
-			if (val.codePointAt(0) === 34) val = val.slice(1, -1);
-			cookies.set(key, tryDecode(val));
-		}
-		index = endIdx + 1;
-	}
-	return cookies;
-}
-function resolveCookie(name, value, options = {}) {
-	const resolvedName = getCookieKey(name, options.prefix) ?? name;
-	const resolvedOptions = { ...options };
-	const lowerName = resolvedName.toLowerCase();
-	if (lowerName.startsWith("__host-")) {
-		resolvedOptions.secure = true;
-		resolvedOptions.path = "/";
-		resolvedOptions.domain = void 0;
-	} else if (lowerName.startsWith("__secure-")) resolvedOptions.secure = true;
-	if (resolvedOptions.partitioned === true || resolvedOptions.sameSite?.toLowerCase() === "none") resolvedOptions.secure = true;
-	return {
-		name: resolvedName,
-		value,
-		options: resolvedOptions
-	};
-}
-function serializeCookieValue({ name, value, options }) {
-	let cookie = `${name}=${value}`;
-	if (typeof options.maxAge === "number" && options.maxAge >= 0) {
-		if (options.maxAge > 3456e4) throw new Error("Cookies Max-Age SHOULD NOT be greater than 400 days (34560000 seconds) in duration.");
-		cookie += `; Max-Age=${Math.floor(options.maxAge)}`;
-	}
-	if (options.domain) cookie += `; Domain=${options.domain}`;
-	if (options.path) cookie += `; Path=${options.path}`;
-	if (options.expires) {
-		if (options.expires.getTime() - Date.now() > 3456e7) throw new Error("Cookies Expires SHOULD NOT be greater than 400 days (34560000 seconds) in the future.");
-		cookie += `; Expires=${options.expires.toUTCString()}`;
-	}
-	if (options.httpOnly) cookie += "; HttpOnly";
-	if (options.secure) cookie += "; Secure";
-	if (options.sameSite) cookie += `; SameSite=${options.sameSite.charAt(0).toUpperCase() + options.sameSite.slice(1)}`;
-	if (options.partitioned) cookie += "; Partitioned";
-	return cookie;
-}
-var serializeCookie = (key, value, opt) => {
-	value = encodeURIComponent(value);
-	return serializeCookieValue(resolveCookie(key, value, opt));
-};
-var serializeSignedCookie = async (key, value, secret, opt) => {
-	value = await signCookieValue(value, secret);
-	return serializeCookieValue(resolveCookie(key, value, opt));
-};
-//#endregion
-//#region node_modules/better-call/dist/to-response.mjs
-function isJSONSerializable$1(value) {
-	if (value === void 0) return false;
-	const t = typeof value;
-	if (t === "string" || t === "number" || t === "boolean" || t === null) return true;
-	if (t !== "object") return false;
-	if (Array.isArray(value)) return true;
-	if (value.buffer) return false;
-	return value.constructor && value.constructor.name === "Object" || typeof value.toJSON === "function";
-}
-function safeStringify(obj) {
-	const parents = /* @__PURE__ */ new WeakMap();
-	const ids = /* @__PURE__ */ new WeakMap();
-	let id = 0;
-	const isAncestor = (value, holder) => {
-		let curr = holder;
-		while (curr) {
-			if (curr === value) return true;
-			curr = parents.get(curr);
-		}
-		return false;
-	};
-	return JSON.stringify(obj, function(_key, value) {
-		if (typeof value === "bigint") return value.toString();
-		if (typeof value === "object" && value !== null) {
-			if (isAncestor(value, this)) return `[Circular ref-${ids.get(value)}]`;
-			parents.set(value, this);
-			if (!ids.has(value)) ids.set(value, id++);
-		}
-		return value;
-	});
-}
-function isJSONResponse(value) {
-	if (!value || typeof value !== "object") return false;
-	return "_flag" in value && value._flag === "json";
-}
-/**
-* Headers that MUST be stripped when building an HTTP response from
-* arbitrary header input. These are request-only, hop-by-hop, or
-* transport-managed headers that cause protocol violations when present
-* on responses (e.g. Content-Length mismatch → net::ERR_CONTENT_LENGTH_MISMATCH).
-*
-* Sources:
-*   - RFC 9110 §10.1   (Request Context Fields)
-*   - RFC 9110 §7.6.1  (Connection / hop-by-hop)
-*   - RFC 9110 §11.6-7 (Authentication credentials)
-*   - RFC 9110 §12.5   (Content negotiation)
-*   - RFC 9110 §13.1   (Conditional request headers)
-*   - RFC 9110 §14.2   (Range requests)
-*   - RFC 6265 §5.4    (Cookie)
-*   - RFC 6454         (Origin)
-*/
-var REQUEST_ONLY_HEADERS = /* @__PURE__ */ new Set([
-	"host",
-	"user-agent",
-	"referer",
-	"from",
-	"expect",
-	"authorization",
-	"proxy-authorization",
-	"cookie",
-	"origin",
-	"accept-charset",
-	"accept-encoding",
-	"accept-language",
-	"if-match",
-	"if-none-match",
-	"if-modified-since",
-	"if-unmodified-since",
-	"if-range",
-	"range",
-	"max-forwards",
-	"connection",
-	"keep-alive",
-	"transfer-encoding",
-	"te",
-	"upgrade",
-	"trailer",
-	"proxy-connection",
-	"content-length"
-]);
-function stripRequestOnlyHeaders(headers) {
-	for (const name of REQUEST_ONLY_HEADERS) headers.delete(name);
-}
-/**
-* Copy headers from `source` into `target`. `Set-Cookie` is appended (one
-* header per cookie) because RFC 9110 §5.3 notes it cannot be combined
-* into a single comma-separated value; other headers are set (replace).
-*/
-function copyHeaders(target, source) {
-	if (!source) return;
-	for (const [key, value] of new Headers(source).entries()) if (key.toLowerCase() === "set-cookie") target.append(key, value);
-	else target.set(key, value);
-}
-function toResponse(data, init) {
-	if (data instanceof Response) {
-		if (init?.headers) {
-			const safeHeaders = new Headers(init.headers);
-			stripRequestOnlyHeaders(safeHeaders);
-			copyHeaders(data.headers, safeHeaders);
-		}
-		return data;
-	}
-	if (isJSONResponse(data)) {
-		const body = data.body;
-		const routerResponse = data.routerResponse;
-		if (routerResponse instanceof Response) return routerResponse;
-		const headers = new Headers();
-		copyHeaders(headers, routerResponse?.headers);
-		copyHeaders(headers, data.headers);
-		if (init?.headers) {
-			const safeHeaders = new Headers(init.headers);
-			stripRequestOnlyHeaders(safeHeaders);
-			copyHeaders(headers, safeHeaders);
-		}
-		headers.set("Content-Type", "application/json");
-		const status = data.status ?? init?.status ?? routerResponse?.status;
-		const statusText = init?.statusText ?? routerResponse?.statusText;
-		return new Response(JSON.stringify(body), {
-			...routerResponse,
-			headers,
-			...status === void 0 ? {} : { status },
-			...statusText === void 0 ? {} : { statusText }
-		});
-	}
-	if (isAPIError$1(data)) return toResponse(data.body, {
-		status: init?.status ?? data.statusCode,
-		statusText: data.status.toString(),
-		headers: init?.headers || data.headers
-	});
-	let body = data;
-	const headers = new Headers(init?.headers);
-	stripRequestOnlyHeaders(headers);
-	if (!data) {
-		if (data === null) body = JSON.stringify(null);
-		headers.set("content-type", "application/json");
-	} else if (typeof data === "string") {
-		body = data;
-		headers.set("Content-Type", "text/plain");
-	} else if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
-		body = data;
-		headers.set("Content-Type", "application/octet-stream");
-	} else if (data instanceof Blob) {
-		body = data;
-		headers.set("Content-Type", data.type || "application/octet-stream");
-	} else if (data instanceof FormData) body = data;
-	else if (data instanceof URLSearchParams) {
-		body = data;
-		headers.set("Content-Type", "application/x-www-form-urlencoded");
-	} else if (data instanceof ReadableStream) {
-		body = data;
-		headers.set("Content-Type", "application/octet-stream");
-	} else if (isJSONSerializable$1(data)) {
-		body = safeStringify(data);
-		headers.set("Content-Type", "application/json");
-	}
-	return new Response(body, {
-		...init,
-		headers
-	});
-}
-//#endregion
-//#region node_modules/better-call/dist/validator.mjs
-/**
-* Runs validation on body and query
-* @returns error and data object
-*/
-async function runValidation(options, context = {}) {
-	const request = {
-		body: context.body,
-		query: context.query
-	};
-	if (options.body) {
-		const result = await options.body["~standard"].validate(context.body);
-		if (result.issues) return {
-			data: null,
-			error: fromError(result.issues, "body")
-		};
-		request.body = result.value;
-	}
-	if (options.query) {
-		const result = await options.query["~standard"].validate(context.query);
-		if (result.issues) return {
-			data: null,
-			error: fromError(result.issues, "query")
-		};
-		request.query = result.value;
-	}
-	if (options.requireHeaders && !context.headers) return {
-		data: null,
-		error: {
-			message: "Headers is required",
-			issues: []
-		}
-	};
-	if (options.requireRequest && !context.request) return {
-		data: null,
-		error: {
-			message: "Request is required",
-			issues: []
-		}
-	};
-	return {
-		data: request,
-		error: null
-	};
-}
-function fromError(error, validating) {
-	return {
-		message: error.map((e) => {
-			return `[${e.path?.length ? `${validating}.` + e.path.map((x) => typeof x === "object" ? x.key : x).join(".") : validating}] ${e.message}`;
-		}).join("; "),
-		issues: error
-	};
-}
-//#endregion
-//#region node_modules/better-call/dist/context.mjs
-var createInternalContext = async (context, { options, path }) => {
-	const headers = new Headers();
-	let responseStatus = void 0;
-	const { data, error } = await runValidation(options, context);
-	if (error) throw new ValidationError$1(error.message, error.issues);
-	const requestHeaders = context.headers !== void 0 ? context.headers instanceof Headers ? context.headers : new Headers(context.headers) : "request" in context && isRequest(context.request) ? context.request.headers : null;
-	const requestCookies = requestHeaders?.get("cookie");
-	const parsedCookies = requestCookies ? parseCookies(requestCookies) : void 0;
-	const internalContext = {
-		...context,
-		body: data.body,
-		query: data.query,
-		path: context.path || path || "virtual:",
-		context: "context" in context && context.context ? context.context : {},
-		returned: void 0,
-		headers: context?.headers,
-		request: context?.request,
-		params: "params" in context ? context.params : void 0,
-		method: context.method ?? (Array.isArray(options.method) ? options.method[0] : options.method === "*" ? "GET" : options.method),
-		setHeader: (key, value) => {
-			headers.set(key, value);
-		},
-		getHeader: (key) => {
-			if (!requestHeaders) return null;
-			return requestHeaders.get(key);
-		},
-		getCookie: (key, prefix) => {
-			const finalKey = getCookieKey(key, prefix);
-			if (!finalKey) return null;
-			return parsedCookies?.get(finalKey) || null;
-		},
-		getSignedCookie: async (key, secret, prefix) => {
-			const finalKey = getCookieKey(key, prefix);
-			if (!finalKey) return null;
-			const value = parsedCookies?.get(finalKey);
-			if (!value) return null;
-			const signatureStartPos = value.lastIndexOf(".");
-			if (signatureStartPos < 1) return null;
-			const signedValue = value.substring(0, signatureStartPos);
-			const signature = value.substring(signatureStartPos + 1);
-			if (signature.length !== 44 || !signature.endsWith("=")) return null;
-			return await verifySignature(signature, signedValue, await getCryptoKey(secret)) ? signedValue : false;
-		},
-		setCookie: (key, value, options) => {
-			const cookie = serializeCookie(key, value, options);
-			headers.append("set-cookie", cookie);
-			return cookie;
-		},
-		setSignedCookie: async (key, value, secret, options) => {
-			const cookie = await serializeSignedCookie(key, value, secret, options);
-			headers.append("set-cookie", cookie);
-			return cookie;
-		},
-		redirect: (url) => {
-			headers.set("location", url);
-			return new APIError$1("FOUND", void 0, headers);
-		},
-		error: (status, body, headers) => {
-			return new APIError$1(status, body, headers);
-		},
-		setStatus: (status) => {
-			responseStatus = status;
-		},
-		json: (json, routerResponse) => {
-			if (!context.asResponse) return json;
-			return {
-				body: routerResponse?.body || json,
-				routerResponse,
-				_flag: "json"
-			};
-		},
-		responseHeaders: headers,
-		get responseStatus() {
-			return responseStatus;
-		}
-	};
-	for (const middleware of options.use || []) {
-		const response = await middleware({
-			...internalContext,
-			returnHeaders: true,
-			asResponse: false
-		});
-		if (response.response) Object.assign(internalContext.context, response.response);
-		/**
-		* Apply headers from the middleware to the endpoint headers
-		*/
-		copyHeaders(internalContext.responseHeaders, response.headers);
-	}
-	return internalContext;
-};
-//#endregion
-//#region node_modules/better-call/dist/endpoint.mjs
-function createEndpoint(pathOrOptions, handlerOrOptions, handlerOrNever) {
-	const path = typeof pathOrOptions === "string" ? pathOrOptions : void 0;
-	const options = typeof handlerOrOptions === "object" ? handlerOrOptions : pathOrOptions;
-	const handler = typeof handlerOrOptions === "function" ? handlerOrOptions : handlerOrNever;
-	if ((options.method === "GET" || options.method === "HEAD") && options.body) throw new BetterCallError("Body is not allowed with GET or HEAD methods");
-	if (path && /\/{2,}/.test(path)) throw new BetterCallError("Path cannot contain consecutive slashes");
-	const internalHandler = async (...inputCtx) => {
-		const context = inputCtx[0] || {};
-		const { data: internalContext, error: validationError } = await tryCatch(createInternalContext(context, {
-			options,
-			path
-		}));
-		if (validationError) {
-			if (!(validationError instanceof ValidationError$1)) throw validationError;
-			if (options.onValidationError) await options.onValidationError({
-				message: validationError.message,
-				issues: validationError.issues
-			});
-			throw new APIError$1(400, {
-				message: validationError.message,
-				code: "VALIDATION_ERROR"
-			});
-		}
-		const response = await handler(internalContext).catch(async (e) => {
-			if (isAPIError$1(e)) {
-				const onAPIError = options.onAPIError;
-				if (onAPIError) await onAPIError(e);
-				if (context.asResponse) return e;
-			}
-			throw e;
-		});
-		const headers = internalContext.responseHeaders;
-		const status = internalContext.responseStatus;
-		return context.asResponse ? toResponse(response, status === void 0 ? { headers } : {
-			headers,
-			status
-		}) : context.returnHeaders ? context.returnStatus ? {
-			headers,
-			response,
-			status
-		} : {
-			headers,
-			response
-		} : context.returnStatus ? {
-			response,
-			status
-		} : response;
-	};
-	internalHandler.options = options;
-	internalHandler.path = path;
-	return internalHandler;
-}
-function combineMiddleware(local, configured) {
-	return [...local ?? [], ...configured ?? []];
-}
-createEndpoint.create = (opts) => {
-	function createConfiguredEndpoint(...args) {
-		if (args.length === 3) {
-			const [path, options, handler] = args;
-			return createEndpoint(path, {
-				...options,
-				use: combineMiddleware(options.use, opts?.use)
-			}, handler);
-		}
-		const [options, handler] = args;
-		return createEndpoint({
-			...options,
-			use: combineMiddleware(options.use, opts?.use)
-		}, handler);
-	}
-	return createConfiguredEndpoint;
-};
-//#endregion
-//#region node_modules/better-call/dist/middleware.mjs
-function createMiddleware(optionsOrHandler, handler) {
-	const internalHandler = async (inputCtx) => {
-		const context = inputCtx;
-		const _handler = typeof optionsOrHandler === "function" ? optionsOrHandler : handler;
-		const internalContext = await createInternalContext(context, {
-			options: typeof optionsOrHandler === "function" ? {} : optionsOrHandler,
-			path: "/"
-		});
-		if (!_handler) throw new Error("handler must be defined");
-		try {
-			const response = await _handler(internalContext);
-			const headers = internalContext.responseHeaders;
-			return context.returnHeaders ? {
-				headers,
-				response
-			} : response;
-		} catch (e) {
-			if (isAPIError$1(e)) Object.defineProperty(e, kAPIErrorHeaderSymbol, {
-				enumerable: false,
-				configurable: true,
-				get() {
-					return internalContext.responseHeaders;
-				}
-			});
-			throw e;
-		}
-	};
-	internalHandler.options = typeof optionsOrHandler === "function" ? {} : optionsOrHandler;
-	return internalHandler;
-}
-createMiddleware.create = (opts) => {
-	function fn(optionsOrHandler, handler) {
-		if (typeof optionsOrHandler === "function") return createMiddleware({ use: opts?.use }, optionsOrHandler);
-		if (!handler) throw new Error("Middleware handler is required");
-		return createMiddleware({
-			...optionsOrHandler,
-			method: "*",
-			use: [...opts?.use || [], ...optionsOrHandler.use || []]
-		}, handler);
-	}
-	return fn;
-};
-//#endregion
-//#region node_modules/better-call/dist/openapi.mjs
-var paths = {};
-function getTypeFromZodType(zodType) {
-	switch (zodType.constructor.name) {
-		case "ZodString": return "string";
-		case "ZodNumber": return "number";
-		case "ZodBoolean": return "boolean";
-		case "ZodObject": return "object";
-		case "ZodArray": return "array";
-		default: return "string";
-	}
-}
-function getParameters(options) {
-	const parameters = [];
-	if (options.metadata?.openapi?.parameters) {
-		parameters.push(...options.metadata.openapi.parameters);
-		return parameters;
-	}
-	if (options.query instanceof ZodObject) Object.entries(options.query.shape).forEach(([key, value]) => {
-		if (value instanceof ZodObject) parameters.push({
-			name: key,
-			in: "query",
-			schema: {
-				type: getTypeFromZodType(value),
-				..."minLength" in value && value.minLength ? { minLength: value.minLength } : {},
-				description: value.description
-			}
-		});
-	});
-	return parameters;
-}
-function getRequestBody(options) {
-	if (options.metadata?.openapi?.requestBody) return options.metadata.openapi.requestBody;
-	if (!options.body) return void 0;
-	if (options.body instanceof ZodObject || options.body instanceof ZodOptional) {
-		const shape = options.body.shape;
-		if (!shape) return void 0;
-		const properties = {};
-		const required = [];
-		Object.entries(shape).forEach(([key, value]) => {
-			if (value instanceof ZodObject) {
-				properties[key] = {
-					type: getTypeFromZodType(value),
-					description: value.description
-				};
-				if (!(value instanceof ZodOptional)) required.push(key);
-			}
-		});
-		return {
-			required: options.body instanceof ZodOptional ? false : options.body ? true : false,
-			content: { "application/json": { schema: {
-				type: "object",
-				properties,
-				required
-			} } }
-		};
-	}
-}
-function getResponse(responses) {
-	return {
-		"400": {
-			content: { "application/json": { schema: {
-				type: "object",
-				properties: { message: { type: "string" } },
-				required: ["message"]
-			} } },
-			description: "Bad Request. Usually due to missing parameters, or invalid parameters."
-		},
-		"401": {
-			content: { "application/json": { schema: {
-				type: "object",
-				properties: { message: { type: "string" } },
-				required: ["message"]
-			} } },
-			description: "Unauthorized. Due to missing or invalid authentication."
-		},
-		"403": {
-			content: { "application/json": { schema: {
-				type: "object",
-				properties: { message: { type: "string" } }
-			} } },
-			description: "Forbidden. You do not have permission to access this resource or to perform this action."
-		},
-		"404": {
-			content: { "application/json": { schema: {
-				type: "object",
-				properties: { message: { type: "string" } }
-			} } },
-			description: "Not Found. The requested resource was not found."
-		},
-		"429": {
-			content: { "application/json": { schema: {
-				type: "object",
-				properties: { message: { type: "string" } }
-			} } },
-			description: "Too Many Requests. You have exceeded the rate limit. Try again later."
-		},
-		"500": {
-			content: { "application/json": { schema: {
-				type: "object",
-				properties: { message: { type: "string" } }
-			} } },
-			description: "Internal Server Error. This is a problem with the server that you cannot fix."
-		},
-		...responses
-	};
-}
-async function generator(endpoints, config) {
-	const components = { schemas: {} };
-	Object.entries(endpoints).forEach(([_, value]) => {
-		const options = value.options;
-		if (!value.path || options.metadata?.SERVER_ONLY) return;
-		if (options.method === "GET") paths[value.path] = { get: {
-			tags: ["Default", ...options.metadata?.openapi?.tags || []],
-			description: options.metadata?.openapi?.description,
-			operationId: options.metadata?.openapi?.operationId,
-			security: [{ bearerAuth: [] }],
-			parameters: getParameters(options),
-			responses: getResponse(options.metadata?.openapi?.responses)
-		} };
-		if (options.method === "POST") {
-			const body = getRequestBody(options);
-			paths[value.path] = { post: {
-				tags: ["Default", ...options.metadata?.openapi?.tags || []],
-				description: options.metadata?.openapi?.description,
-				operationId: options.metadata?.openapi?.operationId,
-				security: [{ bearerAuth: [] }],
-				parameters: getParameters(options),
-				...body ? { requestBody: body } : { requestBody: { content: { "application/json": { schema: {
-					type: "object",
-					properties: {}
-				} } } } },
-				responses: getResponse(options.metadata?.openapi?.responses)
-			} };
-		}
-	});
-	return {
-		openapi: "3.1.1",
-		info: {
-			title: "Better Auth",
-			description: "API Reference for your Better Auth Instance",
-			version: "1.1.0"
-		},
-		components,
-		security: [{ apiKeyCookie: [] }],
-		servers: [{ url: config?.url }],
-		tags: [{
-			name: "Default",
-			description: "Default endpoints that are included with Better Auth by default. These endpoints are not part of any plugin."
-		}],
-		paths
-	};
-}
-var getHTML = (apiReference, config) => `<!doctype html>
-<html>
-  <head>
-    <title>Scalar API Reference</title>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1" />
-  </head>
-  <body>
-    <script
-      id="api-reference"
-      type="application/json">
-    ${JSON.stringify(apiReference)}
-    <\/script>
-	 <script>
-      var configuration = {
-	  	favicon: ${config?.logo ? `data:image/svg+xml;utf8,${encodeURIComponent(config.logo)}` : void 0} ,
-	   	theme: ${config?.theme || "saturn"},
-        metaData: {
-			title: ${config?.title || "Open API Reference"},
-			description: ${config?.description || "Better Call Open API"},
-		}
-      }
-      document.getElementById('api-reference').dataset.configuration =
-        JSON.stringify(configuration)
-    <\/script>
-	  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"><\/script>
-  </body>
-</html>`;
-//#endregion
-//#region node_modules/better-call/dist/router.mjs
-var createRouter$1 = (endpoints, config) => {
-	if (!config?.openapi?.disabled) {
-		const openapi = {
-			path: "/api/reference",
-			...config?.openapi
-		};
-		endpoints["openapi"] = createEndpoint(openapi.path, { method: "GET" }, async (c) => {
-			const schema = await generator(endpoints);
-			return new Response(getHTML(schema, openapi.scalar), { headers: { "Content-Type": "text/html" } });
-		});
-	}
-	const router = createRouter();
-	const middlewareRouter = createRouter();
-	for (const endpoint of Object.values(endpoints)) {
-		if (!endpoint.options || !endpoint.path) continue;
-		if (endpoint.options?.metadata?.SERVER_ONLY) continue;
-		const methods = Array.isArray(endpoint.options?.method) ? endpoint.options.method : [endpoint.options?.method];
-		for (const method of methods) addRoute(router, method, endpoint.path, endpoint);
-	}
-	if (config?.routerMiddleware?.length) for (const { path, middleware } of config.routerMiddleware) addRoute(middlewareRouter, "*", path, middleware);
-	const basePath = config?.basePath && config.basePath !== "/" ? config.basePath.replace(/\/+$/, "") : "";
-	const processRequest = async (request) => {
-		const url = new URL(request.url);
-		const pathname = url.pathname;
-		let path;
-		if (basePath) {
-			if (!pathname.startsWith(`${basePath}/`)) return new Response(null, {
-				status: 404,
-				statusText: "Not Found"
-			});
-			path = pathname.slice(basePath.length);
-		} else path = pathname;
-		if (path.length === 0 || /\/{2,}/.test(path)) return new Response(null, {
-			status: 404,
-			statusText: "Not Found"
-		});
-		const route = findRoute(router, request.method, path);
-		if (path.endsWith("/") !== route?.data?.path?.endsWith("/") && !config?.skipTrailingSlashes) return new Response(null, {
-			status: 404,
-			statusText: "Not Found"
-		});
-		if (!route?.data) return new Response(null, {
-			status: 404,
-			statusText: "Not Found"
-		});
-		const query = {};
-		url.searchParams.forEach((value, key) => {
-			if (key in query) if (Array.isArray(query[key])) query[key].push(value);
-			else query[key] = [query[key], value];
-			else query[key] = value;
-		});
-		const handler = route.data;
-		try {
-			const allowedMediaTypes = handler.options.metadata?.allowedMediaTypes || config?.allowedMediaTypes;
-			const context = {
-				path,
-				method: request.method,
-				headers: request.headers,
-				params: route.params ? { ...route.params } : {},
-				request,
-				body: handler.options.disableBody ? void 0 : await getBody$1(handler.options.cloneRequest ? request.clone() : request, allowedMediaTypes),
-				query,
-				_flag: "router",
-				asResponse: true,
-				context: { ...config?.routerContext }
-			};
-			const middlewareRoutes = findAllRoutes(middlewareRouter, "*", path);
-			if (middlewareRoutes?.length) for (const { data: middleware, params } of middlewareRoutes) {
-				const res = await middleware({
-					...context,
-					params: params ? { ...params } : {},
-					asResponse: false
-				});
-				if (res instanceof Response) return res;
-			}
-			return await handler(context);
-		} catch (error) {
-			if (config?.onError) try {
-				const errorResponse = await config.onError(error, request);
-				if (errorResponse instanceof Response) return toResponse(errorResponse);
-			} catch (error) {
-				if (isAPIError$1(error)) return toResponse(error);
-				throw error;
-			}
-			if (config?.throwError) throw error;
-			if (isAPIError$1(error)) return toResponse(error);
-			console.error(`# SERVER_ERROR: `, error);
-			return new Response(null, {
-				status: 500,
-				statusText: "Internal Server Error"
-			});
-		}
-	};
-	return {
-		handler: async (request) => {
-			const onReq = await config?.onRequest?.(request);
-			if (onReq instanceof Response) return onReq;
-			const req = isRequest(onReq) ? onReq : request;
-			const res = await processRequest(req);
-			const onRes = await config?.onResponse?.(res, req);
-			if (onRes instanceof Response) return onRes;
-			return res;
-		},
-		endpoints
-	};
-};
-//#endregion
-//#region node_modules/@better-auth/core/dist/utils/state.mjs
-/**
-* Verification key for database-backed OAuth and SAML relay state.
-*/
-var getAuthStateVerificationIdentifier = (state) => `auth-state:${state}`;
-//#endregion
-//#region node_modules/@better-auth/core/dist/async_hooks/builtin.mjs
-function getBuiltinAsyncLocalStorage() {
-	try {
-		return globalThis.process?.getBuiltinModule?.("node:async_hooks")?.AsyncLocalStorage;
-	} catch {
-		return;
-	}
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/async_hooks/index.mjs
-var cachedAsyncLocalStorageConstructor;
-var availabilityWarningLogged = false;
-async function getAsyncLocalStorage() {
-	if (cachedAsyncLocalStorageConstructor) return cachedAsyncLocalStorageConstructor;
-	const builtinConstructor = getBuiltinAsyncLocalStorage();
-	if (builtinConstructor) {
-		cachedAsyncLocalStorageConstructor ??= builtinConstructor;
-		return cachedAsyncLocalStorageConstructor;
-	}
-	try {
-		const { AsyncLocalStorage: constructor } = await import(
-			/* @vite-ignore */
-			/* webpackIgnore: true */
-			"node:async_hooks"
-);
-		cachedAsyncLocalStorageConstructor ??= constructor;
-		return cachedAsyncLocalStorageConstructor;
-	} catch (err) {
-		const constructor = globalThis.AsyncLocalStorage;
-		if (typeof constructor === "function") {
-			cachedAsyncLocalStorageConstructor ??= constructor;
-			return cachedAsyncLocalStorageConstructor;
-		}
-		if (typeof window !== "undefined") throw new Error("getAsyncLocalStorage is only available in server code");
-		if (!availabilityWarningLogged) {
-			availabilityWarningLogged = true;
-			console.warn("[better-auth] Warning: AsyncLocalStorage is not available in this environment. Some features may not work as expected.");
-			console.warn("[better-auth] Please read more about this warning at https://better-auth.com/docs/installation#mount-handler");
-			console.warn("[better-auth] If you are using Cloudflare Workers, please see: https://better-auth.com/docs/guides/cloudflare#nodejs-compatibility");
-		}
-		throw err;
-	}
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/context/endpoint-context.mjs
-var getExistingEndpointContextStorage = () => {
-	return __getBetterAuthGlobal().context.endpointContextAsyncStorage;
-};
-var getOrCreateEndpointContextStorage = async () => {
-	const existing = getExistingEndpointContextStorage();
-	if (existing) return existing;
-	const AsyncLocalStorage = await getAsyncLocalStorage();
-	const globalContext = __getBetterAuthGlobal().context;
-	return globalContext.endpointContextAsyncStorage ??= new AsyncLocalStorage();
-};
-/**
-* Returns the current auth endpoint context, or `undefined` when called outside
-* of `runWithEndpointContext`.
-*/
-function tryGetCurrentAuthEndpointContext() {
-	return __getCurrentEndpointContext();
-}
-/**
-* Returns the current auth endpoint context.
-*
-* @throws When called outside of `runWithEndpointContext`.
-*/
-function getCurrentAuthEndpointContext() {
-	const authEndpointContext = tryGetCurrentAuthEndpointContext();
-	if (!authEndpointContext) throw new Error("No auth context found. Please make sure you are calling this function within a `runWithEndpointContext` callback.");
-	return authEndpointContext;
-}
-async function runWithEndpointContext(authEndpointContext, fn) {
-	return (await getOrCreateEndpointContextStorage()).run(authEndpointContext, fn);
-}
 //#endregion
 //#region node_modules/@better-auth/core/dist/context/request-state.mjs
 var ensureAsyncStorage$1 = async () => {
@@ -11646,6 +9983,259 @@ function defineRequestState(initFn) {
 			(await getCurrentRequestState()).set(ref, value);
 		}
 	};
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/schema-diff.mjs
+/**
+* The tables this configuration writes, keyed the way the adapter addresses
+* them. Tables that share a physical name are merged into one entry.
+*/
+function getExpectedSchema(options, { usePlural = false } = {}) {
+	const expected = {};
+	for (const table of Object.values(getAuthTables(options))) {
+		const name = usePlural ? `${table.modelName}s` : table.modelName;
+		const entry = expected[name] ??= {
+			fields: {},
+			disableMigrations: true
+		};
+		for (const [key, field] of Object.entries(table.fields)) entry.fields[field.fieldName || key] = field;
+		entry.disableMigrations = entry.disableMigrations && !!table.disableMigrations;
+	}
+	return expected;
+}
+/**
+* Compares the tables Better Auth writes with what the store holds.
+*
+* A table or column Better Auth writes must exist. A column Better Auth does
+* not write must accept an insert that omits it, so it is nullable or carries
+* a default. Otherwise every insert into that table fails with a constraint
+* error that says nothing about why the schema drifted.
+*/
+function diffSchema(expected, actual) {
+	const findings = [];
+	for (const [tableName, table] of Object.entries(expected)) {
+		if (table.disableMigrations) continue;
+		const actualTable = actual.find((candidate) => candidate.name === tableName && (table.schema === void 0 || candidate.schema === table.schema));
+		if (!actualTable) {
+			findings.push({
+				kind: "missing-table",
+				table: tableName
+			});
+			continue;
+		}
+		const written = /* @__PURE__ */ new Set([table.idColumn ?? "id", ...Object.keys(table.fields)]);
+		for (const column of written) if (!actualTable.columns.some((candidate) => candidate.name === column)) findings.push({
+			kind: "missing-column",
+			table: tableName,
+			column
+		});
+		for (const column of actualTable.columns) {
+			if (written.has(column.name) || column.nullable || column.hasDefault) continue;
+			findings.push({
+				kind: "unexpected-required-column",
+				table: tableName,
+				column: column.name
+			});
+		}
+	}
+	return findings;
+}
+var applyHint = {
+	database: "Run `npx auth migrate` to add it.",
+	drizzle: "Run `npx auth generate` to refresh the Drizzle schema, then apply it with your migration tool.",
+	prisma: "Run `npx auth generate` to refresh the Prisma schema, then run `prisma migrate`."
+};
+var sourceLabel = {
+	database: "Database",
+	drizzle: "Drizzle",
+	prisma: "Prisma"
+};
+var repairHint = {
+	database: "Make the listed columns nullable, give them defaults, or remove them.",
+	drizzle: "Make the listed columns nullable in your Drizzle schema, give them defaults, or remove them.",
+	prisma: "Make the listed fields optional in your Prisma schema, give them defaults, or remove them."
+};
+var migrationHint = {
+	...applyHint,
+	database: "Run `npx auth migrate` to add the missing tables and columns."
+};
+function formatSchemaMismatch(findings, source) {
+	const tables = [];
+	const columns = [];
+	const required = [];
+	const affectedTables = /* @__PURE__ */ new Set();
+	let hasIssuer = false;
+	for (const finding of findings) switch (finding.kind) {
+		case "missing-table":
+			tables.push(finding.table);
+			break;
+		case "missing-column":
+			columns.push(`${finding.table}.${finding.column}`);
+			break;
+		case "unexpected-required-column":
+			required.push(`${finding.table}.${finding.column}`);
+			affectedTables.add(finding.table);
+			hasIssuer ||= finding.column === "issuer";
+	}
+	const sections = [`${sourceLabel[source]} schema mismatch`];
+	if (tables.length) sections.push(`  Missing tables\n    ${tables.join(", ")}`);
+	if (columns.length) sections.push(`  Missing columns\n    ${columns.join("\n    ")}`);
+	if (required.length) {
+		sections.push(`  Required columns Better Auth never writes\n    ${required.join("\n    ")}`);
+		sections.push(`  Inserts into ${[...affectedTables].join(", ")} will fail.`);
+	}
+	const help = [];
+	if (required.length) help.push(repairHint[source]);
+	if (tables.length || columns.length || required.length && source !== "database") help.push(migrationHint[source]);
+	if (help.length) sections.push(`  help: ${help.join("\n        ")}`);
+	if (hasIssuer) sections.push("  note: If this column came from Better Auth 1.7.0 through 1.7.2,\n        follow the upgrade guide before removing it:\n        https://www.better-auth.com/docs/guides/1-7-upgrade-guide");
+	return sections.join("\n\n");
+}
+/**
+* The store cannot hold what this configuration writes.
+*
+* `findings` carries every problem as data; `message` lists each one with the
+* change that resolves it. Reported during initialization and thrown when
+* requests await validation, in every environment. Also thrown by
+* `auth migrate` before it changes anything.
+*
+* @example
+* ```ts
+* try {
+*   await auth.api.getSession({ headers });
+* } catch (error) {
+*   if (error instanceof SchemaMismatchError) console.error(error.findings);
+* }
+* ```
+*/
+var SchemaMismatchError = class extends BetterAuthError {
+	findings;
+	source;
+	code = "SCHEMA_MISMATCH";
+	constructor(findings, source) {
+		super(formatSchemaMismatch(findings, source));
+		this.findings = findings;
+		this.source = source;
+	}
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/schema-check.mjs
+/**
+* Internal schema validation infrastructure for built-in adapters.
+*
+* Intended to become a public core extension point for community database
+* adapter authors once the registration and lifecycle contracts are stabilized.
+*/
+/**
+* Whether the adapter validates its schema. Enabled in every environment
+* unless explicitly disabled.
+*/
+function checksSchema(options) {
+	return options.advanced?.database?.validateSchema !== false;
+}
+/**
+* Package managers can resolve several copies of `@better-auth/core`, such as
+* one per `better-call` peer. The adapter registers in one copy and the
+* runtime reads another, so the registry lives on the shared global.
+*/
+function schemaRegistry() {
+	const shared = __getBetterAuthGlobal();
+	shared.schemaRegistry ??= {
+		checks: /* @__PURE__ */ new WeakMap(),
+		revisions: /* @__PURE__ */ new WeakMap()
+	};
+	return {
+		checks: shared.schemaRegistry.checks,
+		revisions: shared.schemaRegistry.revisions
+	};
+}
+/**
+* Attaches a check to the adapter it verifies. The adapter object itself is
+* left untouched, so this works for adapters Better Auth does not own.
+*/
+function registerSchemaCheck(adapter, check, options = {}) {
+	const runtimeEnabled = options.runtimeEnabled ?? true;
+	schemaRegistry().checks.set(adapter, {
+		check,
+		runtimeEnabled
+	});
+}
+/**
+* The registered check, regardless of whether runtime validation is enabled.
+*/
+function schemaCheckFor(adapter) {
+	return schemaRegistry().checks.get(adapter)?.check;
+}
+/**
+* The check used by runtime paths, when runtime validation is enabled.
+*/
+function runtimeSchemaCheckFor(adapter) {
+	const registration = schemaRegistry().checks.get(adapter);
+	return registration?.runtimeEnabled ? registration.check : void 0;
+}
+/**
+* Turns a schema comparison into a check shared by one adapter instance.
+*
+* Concurrent calls share one `find` until a completed result is available. On
+* Cloudflare Workers each call runs its own, and a newer lookup's result
+* replaces an older one's. A
+* clean result is cached until invalidation. A mismatch is kept as one
+* {@link SchemaMismatchError} and rethrown on every later call without asking
+* the store again, until a migration invalidates it. When a database identity is supplied,
+* checks for that identity share its schema revision. Pending callers follow
+* the new check if their revision is invalidated. A failure to reach
+* the store is not kept, so the next call asks again.
+*
+* @example
+* ```ts
+* const checkSchema = createSchemaCheck(
+*   () => findSchemaProblems(db, "postgres", expected),
+*   "database",
+* );
+* const pending = checkSchema();
+* if (pending) await pending;
+* ```
+*/
+function createSchemaCheck(find, source, database) {
+	const revisions = schemaRegistry().revisions;
+	const revision = database ? revisions.get(database) ?? { value: 0 } : void 0;
+	if (database && revision) revisions.set(database, revision);
+	const sharesLookups = !isWorkerd();
+	let verdict;
+	let pending;
+	let lookupSequence = 0;
+	const runLookup = (currentRevision) => {
+		const sequence = ++lookupSequence;
+		return Promise.resolve().then(find).then((findings) => {
+			if (revision?.value !== currentRevision || verdict && sequence < verdict.sequence) return checkSchema();
+			const error = findings.length ? new SchemaMismatchError(findings, source) : void 0;
+			verdict = {
+				revision: currentRevision,
+				sequence,
+				error
+			};
+			if (error) throw error;
+		}, (error) => {
+			if (revision?.value !== currentRevision) return checkSchema();
+			throw error;
+		});
+	};
+	const checkSchema = () => {
+		const currentRevision = revision?.value;
+		if (verdict && verdict.revision === currentRevision) return verdict.error ? Promise.reject(verdict.error) : void 0;
+		if (!sharesLookups) return runLookup(currentRevision);
+		if (pending && pending.revision === currentRevision) return pending.lookup;
+		const lookup = runLookup(currentRevision).finally(() => {
+			if (pending?.lookup === lookup) pending = void 0;
+		});
+		pending = {
+			revision: currentRevision,
+			lookup
+		};
+		return lookup;
+	};
+	checkSchema.source = source;
+	return checkSchema;
 }
 //#endregion
 //#region node_modules/@better-auth/core/dist/context/transaction.mjs
@@ -11803,423 +10393,645 @@ var queueAfterTransactionHook = async (hook, options) => {
 	}));
 };
 //#endregion
-//#region node_modules/@better-auth/core/dist/utils/url.mjs
-/**
-* Normalizes a request pathname by removing the basePath prefix and trailing slashes.
-* This is useful for matching paths against configured path lists.
-*
-* @param requestUrl - The full request URL
-* @param basePath - The base path of the auth API (e.g., "/api/auth")
-* @returns The normalized path without basePath prefix or trailing slashes,
-*          or "/" if URL parsing fails
-*
-* @example
-* normalizePathname("http://localhost:3000/api/auth/sso/saml2/callback/provider1", "/api/auth")
-* // Returns: "/sso/saml2/callback/provider1"
-*
-* normalizePathname("http://localhost:3000/sso/saml2/callback/provider1/", "/")
-* // Returns: "/sso/saml2/callback/provider1"
-*/
-function normalizePathname(requestUrl, basePath) {
-	let pathname;
-	try {
-		pathname = new URL(requestUrl).pathname.replace(/\/+$/, "") || "/";
-	} catch {
-		return "/";
-	}
-	const normalizedBasePath = basePath.replace(/\/+$/, "");
-	if (normalizedBasePath === "") return pathname;
-	if (pathname === normalizedBasePath) return "/";
-	if (pathname.startsWith(normalizedBasePath + "/")) return pathname.slice(normalizedBasePath.length).replace(/\/+$/, "") || "/";
-	return pathname;
-}
-var URL_REFERENCE_ORIGIN = "https://better-auth.invalid";
-/**
-* Appends query parameters before the fragment of an absolute or root-relative URL.
-* Existing query text is retained without parsing it into name-value pairs.
-*
-* This function only composes URLs. Callers must validate untrusted input.
-*
-* @throws TypeError if parsing fails or a relative input changes authority.
-*/
-function appendQueryParams(input, params) {
-	const relative = input.startsWith("/");
-	if (input.startsWith("//") || input.startsWith("/\\")) throw new TypeError("Expected an absolute or root-relative URL");
-	const parsedURL = relative ? new URL(input, URL_REFERENCE_ORIGIN) : new URL(input);
-	if (relative && parsedURL.origin !== URL_REFERENCE_ORIGIN) throw new TypeError("Expected an absolute or root-relative URL");
-	const query = params.toString();
-	if (!query) return input;
-	const separator = parsedURL.search.endsWith("&") ? "" : "&";
-	parsedURL.search = parsedURL.search ? `${parsedURL.search}${separator}${query}` : query;
-	return relative ? parsedURL.href.slice(parsedURL.origin.length) : parsedURL.href;
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/utils/is-api-error.mjs
-function isAPIError(error) {
-	return error instanceof APIError$1 || error instanceof APIError || error?.name === "APIError";
-}
-//#endregion
-//#region node_modules/@better-auth/core/dist/api/index.mjs
-/**
-* Response headers that forbid any intermediary (proxy, CDN, browser) from
-* caching a response body. Credential-bearing responses (access/refresh tokens,
-* ID tokens, client secrets, device codes) must carry them.
-*
-* Set `metadata: { noStore: true }` on an endpoint and {@link createAuthEndpoint}
-* applies these to the responses its handler produces: the success body and any
-* error the handler throws. A request rejected by schema or media-type
-* validation before the handler runs is not covered, and carries no credentials
-* to protect. Spread them into a hand-built `Response` or `APIError`'s headers
-* for the rare endpoint that constructs its own response.
-*
-* @see https://datatracker.ietf.org/doc/html/rfc6749#section-5.1
-*/
-var NO_STORE_HEADERS = {
-	"Cache-Control": "no-store",
-	Pragma: "no-cache"
-};
-var HIDE_METADATA = { scope: "server" };
-/**
-* Better-call's createEndpoint re-throws APIError without exposing the headers
-* accumulated on ctx.responseHeaders (e.g. Set-Cookie from deleteSessionCookie
-* before throw). Attach them to the error via kAPIErrorHeaderSymbol — matching
-* better-call's createMiddleware contract so the outer pipeline can merge them
-* into the response.
-*/
-function attachResponseHeadersToAPIError(responseHeaders, e) {
-	if (!isAPIError(e) || !responseHeaders) return;
-	Object.defineProperty(e, kAPIErrorHeaderSymbol, {
-		enumerable: false,
-		configurable: true,
-		value: responseHeaders,
-		writable: false
-	});
-}
-var optionsMiddleware = createMiddleware(async () => {
-	/**
-	* This will be passed on the instance of
-	* the context. Used to infer the type
-	* here.
-	*/
-	return {};
-});
-var createAuthMiddleware = createMiddleware.create({ use: [optionsMiddleware, createMiddleware(async () => {
-	return {};
-})] });
-var createEndpointWithAuthContext = createEndpoint.create({ use: [optionsMiddleware] });
-function wrapEndpointHandler(handler, options) {
-	const noStore = options.metadata?.noStore === true;
-	return async (context) => {
-		if (noStore) for (const [name, value] of Object.entries(NO_STORE_HEADERS)) context.setHeader(name, value);
-		try {
-			return await runWithEndpointContext(context, () => handler(context));
-		} catch (error) {
-			attachResponseHeadersToAPIError(context.responseHeaders, error);
-			throw error;
+//#region node_modules/@better-auth/core/dist/instrumentation/noop.mjs
+function createNoopSpan() {
+	const span = {
+		end() {},
+		setAttribute(_key, _value) {},
+		setStatus(_status) {},
+		recordException(_exception) {},
+		updateName(_name) {
+			return span;
 		}
 	};
+	return span;
 }
-function createAuthEndpoint(...args) {
-	if (args.length === 3) {
-		const [path, options, handler] = args;
-		return createEndpointWithAuthContext(path, options, wrapEndpointHandler(handler, options));
+function createNoopTracer(noopSpan) {
+	function startActiveSpan(_name, ...rest) {
+		const fn = rest[rest.length - 1];
+		return fn(noopSpan);
 	}
-	const [options, handler] = args;
-	return createEndpointWithAuthContext(options, wrapEndpointHandler(handler, options));
+	return { startActiveSpan };
 }
-/**
-* Set `metadata.SERVER_ONLY` while preserving any existing metadata
-* (`$Infer`, `openapi`, ...).
-*/
-function withServerOnly(options) {
+function createNoopTraceAPI() {
+	const noopTracer = createNoopTracer(createNoopSpan());
 	return {
-		...options,
-		metadata: {
-			...options.metadata,
-			SERVER_ONLY: true
-		}
+		getTracer(_name, _version) {
+			return noopTracer;
+		},
+		getActiveSpan() {}
 	};
 }
-/**
-* Declare a **server-only** endpoint.
-*
-* The endpoint is callable through `auth.api.*` from trusted server code but is
-* never registered on the HTTP router and never emitted into the OpenAPI
-* schema. It takes no path because it has no URL to be reached at.
-*
-* Prefer this over the path-less `createAuthEndpoint({ ... }, handler)` form.
-* Setting `metadata.SERVER_ONLY` makes the intent explicit at the call site and
-* keeps the endpoint off the HTTP surface even if a path is later added by
-* mistake: better-call's router skips an endpoint when its path is missing *or*
-* when `SERVER_ONLY` is set, so the two together are defense in depth. Relying
-* on path omission alone is invisible and one keystroke away from exposure.
-*
-* @example
-* ```ts
-* viewBackupCodes: createAuthEndpoint.serverOnly(
-* 	{ method: "POST", body: schema },
-* 	async (ctx) => { ... },
-* )
-* ```
-*/
-createAuthEndpoint.serverOnly = (options, handler) => createAuthEndpoint(withServerOnly(options), handler);
-//#endregion
-//#region node_modules/@better-auth/core/dist/utils/deprecate.mjs
-/**
-* Wraps a function to log a deprecation warning at once.
-*/
-function deprecate(fn, message, logger) {
-	let warned = false;
-	return function(...args) {
-		if (!warned) {
-			(logger?.warn ?? console.warn)(`[Deprecation] ${message}`);
-			warned = true;
-		}
-		return fn.apply(this, args);
+function createNoopOpenTelemetryAPI() {
+	return {
+		SpanStatusCode: {
+			UNSET: 0,
+			OK: 1,
+			ERROR: 2
+		},
+		trace: createNoopTraceAPI()
 	};
 }
+createNoopOpenTelemetryAPI();
+function noopWithSpan(_name, _attributes, fn) {
+	return fn();
+}
 //#endregion
-//#region node_modules/@better-auth/core/dist/utils/ip.mjs
-var ipv4Schema = ipv4();
-var ipv6Schema = ipv6();
+//#region node_modules/@better-auth/core/dist/instrumentation/attributes.mjs
+/** Database collection accessed by the operation. */
+var ATTR_DB_COLLECTION_NAME = "db.collection.name";
+/** Database operation performed by the span. */
+var ATTR_DB_OPERATION_NAME = "db.operation.name";
+/** HTTP response status code. */
+var ATTR_HTTP_RESPONSE_STATUS_CODE = "http.response.status_code";
+/** Matched HTTP route template. */
+var ATTR_HTTP_ROUTE = "http.route";
+/** Operation identifier (e.g. getSession, signUpWithEmailAndPassword). Uses endpoint operationId when set, otherwise the endpoint key. */
+var ATTR_OPERATION_ID = "better_auth.operation_id";
+/** Hook type (e.g. before, after, create.before). */
+var ATTR_HOOK_TYPE = "better_auth.hook.type";
+/** Execution context (e.g. user, plugin:id). */
+var ATTR_CONTEXT = "better_auth.context";
+//#endregion
+//#region node_modules/@better-auth/core/dist/instrumentation/pure.index.mjs
 /**
-* Checks if an IP is valid IPv4 or IPv6
+* Selects the span runner for an auth instance.
 */
-function isValidIP(ip) {
-	return isIPv4(ip) || isIPv6(ip);
+function createWithSpan(_options) {
+	return noopWithSpan;
 }
-function isIPv4(ip) {
-	return validate(ipv4Schema, ip);
-}
-function isIPv6(ip) {
-	return validate(ipv6Schema, ip);
-}
-/**
-* Converts IPv4-mapped IPv6 address to IPv4
-* e.g., "::ffff:192.0.2.1" -> "192.0.2.1"
-*/
-function extractIPv4FromMapped(ipv6) {
-	const lower = ipv6.toLowerCase();
-	if (lower.startsWith("::ffff:")) {
-		const ipv4Part = lower.substring(7);
-		if (isIPv4(ipv4Part)) return ipv4Part;
+//#endregion
+//#region node_modules/@better-auth/utils/dist/random.mjs
+function expandAlphabet(alphabet) {
+	switch (alphabet) {
+		case "a-z": return "abcdefghijklmnopqrstuvwxyz";
+		case "A-Z": return "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+		case "0-9": return "0123456789";
+		case "-_": return "-_";
+		default: throw new Error(`Unsupported alphabet: ${alphabet}`);
 	}
-	const parts = ipv6.split(":");
-	if (parts.length === 7 && parts[5]?.toLowerCase() === "ffff") {
-		const ipv4Part = parts[6];
-		if (ipv4Part && isIPv4(ipv4Part)) return ipv4Part;
-	}
-	if (lower.includes("::ffff:") || lower.includes(":ffff:")) {
-		const groups = expandIPv6(ipv6);
-		if (groups.length === 8 && groups[0] === "0000" && groups[1] === "0000" && groups[2] === "0000" && groups[3] === "0000" && groups[4] === "0000" && groups[5] === "ffff" && groups[6] && groups[7]) return `${Number.parseInt(groups[6].substring(0, 2), 16)}.${Number.parseInt(groups[6].substring(2, 4), 16)}.${Number.parseInt(groups[7].substring(0, 2), 16)}.${Number.parseInt(groups[7].substring(2, 4), 16)}`;
-	}
-	return null;
 }
-/**
-* Rewrites a trailing dotted IPv4 (`::ffff:808:127.0.0.1`) as two hex groups
-* (`::ffff:808:7f00:1`), so every group counts as 16 bits.
-*/
-function replaceDottedIPv4Tail(ipv6) {
-	const tailStart = ipv6.lastIndexOf(":") + 1;
-	const tail = ipv6.slice(tailStart);
-	if (!isIPv4(tail)) return ipv6;
-	const [a = 0, b = 0, c = 0, d = 0] = tail.split(".").map(Number);
-	const high = (a << 8 | b).toString(16);
-	const low = (c << 8 | d).toString(16);
-	return `${ipv6.slice(0, tailStart)}${high}:${low}`;
-}
-/**
-* Expands a compressed IPv6 address to full form
-* e.g., "2001:db8::1" -> ["2001", "0db8", "0000", "0000", "0000", "0000", "0000", "0001"]
-*/
-function expandIPv6(input) {
-	const ipv6 = replaceDottedIPv4Tail(input);
-	if (ipv6.includes("::")) {
-		const sides = ipv6.split("::");
-		const left = sides[0] ? sides[0].split(":") : [];
-		const right = sides[1] ? sides[1].split(":") : [];
-		const missingGroups = 8 - left.length - right.length;
-		const zeros = Array(missingGroups).fill("0000");
-		const paddedLeft = left.map((g) => g.padStart(4, "0"));
-		const paddedRight = right.map((g) => g.padStart(4, "0"));
-		return [
-			...paddedLeft,
-			...zeros,
-			...paddedRight
-		];
-	}
-	return ipv6.split(":").map((g) => g.padStart(4, "0"));
-}
-/**
-* Normalizes an IPv6 address to canonical form
-* e.g., "2001:DB8::1" -> "2001:0db8:0000:0000:0000:0000:0000:0001"
-*/
-function normalizeIPv6(ipv6, subnetPrefix) {
-	const groups = expandIPv6(ipv6);
-	if (subnetPrefix !== void 0 && subnetPrefix < 128) {
-		let bitsRemaining = Math.max(0, Math.floor(subnetPrefix));
-		return groups.map((group) => {
-			if (bitsRemaining <= 0) return "0000";
-			if (bitsRemaining >= 16) {
-				bitsRemaining -= 16;
-				return group;
+function createRandomStringGenerator(...baseAlphabets) {
+	const baseCharSet = baseAlphabets.map(expandAlphabet).join("");
+	if (baseCharSet.length === 0) throw new Error("No valid characters provided for random string generation.");
+	const baseCharSetLength = baseCharSet.length;
+	return (length, ...alphabets) => {
+		if (length <= 0) throw new Error("Length must be a positive integer.");
+		let charSet = baseCharSet;
+		let charSetLength = baseCharSetLength;
+		if (alphabets.length > 0) {
+			charSet = alphabets.map(expandAlphabet).join("");
+			charSetLength = charSet.length;
+		}
+		const maxValid = Math.floor(256 / charSetLength) * charSetLength;
+		const buf = new Uint8Array(length * 2);
+		const bufLength = buf.length;
+		let result = "";
+		let bufIndex = bufLength;
+		let rand;
+		while (result.length < length) {
+			if (bufIndex >= bufLength) {
+				crypto.getRandomValues(buf);
+				bufIndex = 0;
 			}
-			const masked = Number.parseInt(group, 16) & (65535 << 16 - bitsRemaining & 65535);
-			bitsRemaining = 0;
-			return masked.toString(16).padStart(4, "0");
-		}).join(":").toLowerCase();
-	}
-	return groups.join(":").toLowerCase();
-}
-/**
-* Normalizes an IP address (IPv4 or IPv6) for consistent rate limiting.
-*
-* @param ip - The IP address to normalize
-* @param options - Normalization options
-* @returns Normalized IP address
-*
-* @example
-* normalizeIP("2001:DB8::1")
-* // -> "2001:0db8:0000:0000:0000:0000:0000:0000"
-*
-* @example
-* normalizeIP("::ffff:192.0.2.1")
-* // -> "192.0.2.1" (converted to IPv4)
-*
-* @example
-* normalizeIP("2001:db8::1", { ipv6Subnet: 64 })
-* // -> "2001:0db8:0000:0000:0000:0000:0000:0000" (subnet /64)
-*/
-function normalizeIP(ip, options = {}) {
-	if (isIPv4(ip)) return ip.toLowerCase();
-	if (!isIPv6(ip)) return ip.toLowerCase();
-	const ipv4 = extractIPv4FromMapped(ip);
-	if (ipv4) return ipv4.toLowerCase();
-	return normalizeIPv6(ip, options.ipv6Subnet ?? 64);
-}
-/**
-* Raw bytes of an IP for CIDR comparison. Returns `null` for an invalid IP.
-*/
-function ipToBytes(ip) {
-	if (isIPv4(ip)) return Uint8Array.from(ip.split(".").map((octet) => Number(octet)));
-	if (!isIPv6(ip)) return null;
-	const mapped = extractIPv4FromMapped(ip);
-	if (mapped) return Uint8Array.from(mapped.split(".").map((octet) => Number(octet)));
-	const groups = expandIPv6(ip);
-	const bytes = /* @__PURE__ */ new Uint8Array(16);
-	for (let i = 0; i < 8; i++) {
-		const group = Number.parseInt(groups[i] ?? "0", 16);
-		bytes[i * 2] = group >> 8 & 255;
-		bytes[i * 2 + 1] = group & 255;
-	}
-	return bytes;
-}
-var CIDR_PREFIX_PATTERN = /^\d+$/;
-/**
-* Parses an IP or `IP/prefix` string into network bytes and a prefix length.
-* The prefix must be digits only and within the address family. `null` if the
-* value is not a valid IP or CIDR range, which keeps a malformed entry from
-* silently behaving like a non-match.
-*/
-function parseCIDR(value) {
-	const slash = value.lastIndexOf("/");
-	const bytes = ipToBytes(slash === -1 ? value : value.slice(0, slash));
-	if (!bytes) return null;
-	const maxBits = bytes.length * 8;
-	if (slash === -1) return {
-		bytes,
-		prefix: maxBits
+			rand = buf[bufIndex++];
+			if (rand < maxValid) result += charSet[rand % charSetLength];
+		}
+		return result;
 	};
-	const prefixPart = value.slice(slash + 1);
-	if (!CIDR_PREFIX_PATTERN.test(prefixPart)) return null;
-	const prefix = Number(prefixPart);
-	return prefix <= maxBits ? {
-		bytes,
-		prefix
-	} : null;
 }
-/**
-* Whether `ipBytes` falls inside an already-parsed CIDR network.
-*/
-function matchesCIDR(ipBytes, net) {
-	if (ipBytes.length !== net.bytes.length) return false;
-	let bitsRemaining = net.prefix;
-	for (let i = 0; i < ipBytes.length && bitsRemaining > 0; i++) {
-		const take = bitsRemaining >= 8 ? 8 : bitsRemaining;
-		const mask = take === 8 ? 255 : 255 << 8 - take & 255;
-		if (((ipBytes[i] ?? 0) & mask) !== ((net.bytes[i] ?? 0) & mask)) return false;
-		bitsRemaining -= 8;
-	}
-	return true;
-}
-/**
-* Trusted-proxy entries that are not a valid IP address or CIDR range.
-*/
-function findInvalidTrustedProxies(entries) {
-	return entries.filter((entry) => parseCIDR(entry) === null);
-}
-/**
-* Resolves the client IP from a forwarded header. The leftmost token is spoofable,
-* so with `trustedProxies` the chain is stripped from the right to the first
-* untrusted hop. Otherwise only a single-value header is trusted. Returns `null`
-* when no trustworthy client IP can be resolved.
-*/
-function getIPFromHeader(value, options = {}) {
-	const forwardedIps = value.split(",").map((ip) => ip.trim()).filter(Boolean);
-	if (forwardedIps.length === 0) return null;
-	const trustedProxies = (options.trustedProxies ?? []).map(parseCIDR).filter((proxy) => {
-		return proxy !== null;
-	});
-	if (trustedProxies.length > 0) {
-		for (let i = forwardedIps.length - 1; i >= 0; i--) {
-			const ip = forwardedIps[i];
-			const ipBytes = ip ? ipToBytes(ip) : null;
-			if (!ip || !ipBytes) return null;
-			if (trustedProxies.some((proxy) => matchesCIDR(ipBytes, proxy))) continue;
-			return normalizeIP(ip, { ipv6Subnet: options.ipv6Subnet });
+//#endregion
+//#region node_modules/@better-auth/core/dist/utils/id.mjs
+var generateId = (size) => {
+	return createRandomStringGenerator("a-z", "A-Z", "0-9")(size || 32);
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/get-default-model-name.mjs
+var initGetDefaultModelName = ({ usePlural, schema }) => {
+	/**
+	* This function helps us get the default model name from the schema defined by devs.
+	* Often times, the user will be using the `modelName` which could had been customized by the users.
+	* This function helps us get the actual model name useful to match against the schema. (eg: schema[model])
+	*
+	* If it's still unclear what this does:
+	*
+	* 1. User can define a custom modelName.
+	* 2. When using a custom modelName, doing something like `schema[model]` will not work.
+	* 3. Using this function helps us get the actual model name based on the user's defined custom modelName.
+	*/
+	const getDefaultModelName = (model) => {
+		const resolve = (candidate) => {
+			if (schema[candidate]) return candidate;
+			return Object.entries(schema).find(([_, f]) => f.modelName === candidate)?.[0];
+		};
+		if (usePlural && model.charAt(model.length - 1) === "s") {
+			const m = resolve(model.slice(0, -1));
+			if (m) return m;
 		}
-		return null;
-	}
-	if (forwardedIps.length !== 1) return null;
-	const selectedIp = forwardedIps[0];
-	if (!selectedIp || !isValidIP(selectedIp)) return null;
-	return normalizeIP(selectedIp, { ipv6Subnet: options.ipv6Subnet });
-}
-var LOCALHOST_IP = "127.0.0.1";
-var DEFAULT_IP_HEADERS = ["x-forwarded-for"];
+		const m = resolve(model);
+		if (!m) throw new BetterAuthError(`Model "${model}" not found in schema`);
+		return m;
+	};
+	return getDefaultModelName;
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/get-id-field.mjs
+var warnedSerialDeterministicId = false;
 /**
-* Resolves the client IP for a request from the configured IP headers.
-* Honors `disableIpTracking`, walks `ipAddressHeaders` in order (default
-* `x-forwarded-for`), and falls back to localhost in development and test.
-* Returns `null` when tracking is disabled or no trustworthy IP can be resolved.
-*/
-function getIP(req, options) {
-	if (options.advanced?.ipAddress?.disableIpTracking) return null;
-	const headers = "headers" in req ? req.headers : req;
-	const ipHeaders = options.advanced?.ipAddress?.ipAddressHeaders || DEFAULT_IP_HEADERS;
-	for (const key of ipHeaders) {
-		const value = "get" in headers ? headers.get(key) : headers[key];
-		if (typeof value === "string") {
-			const ip = getIPFromHeader(value, {
-				ipv6Subnet: options.advanced?.ipAddress?.ipv6Subnet,
-				trustedProxies: options.advanced?.ipAddress?.trustedProxies
-			});
-			if (ip) return ip;
-		}
-	}
-	if (isTest() || isDevelopment()) return LOCALHOST_IP;
-	return null;
-}
-/**
-* Creates a rate limit key from IP and path
-* Uses a separator to prevent collision attacks
+* Encodes a digest as a primary key that the configured
+* `advanced.database.generateId` strategy keeps when the record is created
+* with `forceAllowId`.
 *
-* @param ip - The IP address (should be normalized)
-* @param path - The request path
-* @returns Rate limit key
+* Single-use records key their row by an id derived from the value they
+* guard, so a duplicate insert is the first-writer-wins gate. The id field
+* replaces a forced id that does not fit the strategy with a fresh one, which
+* would let every insert win. Under `"uuid"` the first 16 bytes are formatted
+* with version 5 and RFC 9562 variant bits, the shape the id field accepts.
+* Other string strategies get the base64url digest. Under `"serial"` the
+* base64url digest is still replaced by a database number, so the record is
+* not single use; this logs a warning once per process.
+*
+* When the adapter reports an ObjectId id column for `model` (Prisma with
+* `@db.ObjectId`), the first 12 bytes become 24 hex characters, the only id
+* that column accepts. Every other column keeps the base64url digest.
+*
+* @internal Shared by Better Auth packages; not a supported public API.
+* @param digest - A hash of the guarded value, at least 16 bytes long.
+* @param target - The adapter the record is written through and its model.
+* Optional so plugins built against an older core keep working.
 */
-function createRateLimitKey(ip, path) {
-	return `${ip}|${path}`;
+function encodeDeterministicId(digest, options, target) {
+	const generateId = options.advanced?.database?.generateId;
+	if (generateId === "serial" && !warnedSerialDeterministicId) {
+		warnedSerialDeterministicId = true;
+		logger.warn("Single-use checks (such as SAML assertion IDs, DPoP proofs, and private_key_jwt assertions) need string ids and are not enforced with `advanced.database.generateId: \"serial\"`.");
+	}
+	const usesObjectIdKey = target?.adapter.options?.usesObjectIdKey;
+	if (typeof usesObjectIdKey === "function" && usesObjectIdKey(target?.model)) return hex.encode(digest.slice(0, 12));
+	if (generateId !== "uuid") return base64Url.encode(digest, { padding: false });
+	const bytes = digest.slice(0, 16);
+	bytes[6] = bytes[6] & 15 | 80;
+	bytes[8] = bytes[8] & 63 | 128;
+	const value = hex.encode(bytes);
+	return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
+var initGetIdField = ({ usePlural, schema, disableIdGeneration, options, customIdGenerator, supportsUUIDs }) => {
+	const getDefaultModelName = initGetDefaultModelName({
+		usePlural,
+		schema
+	});
+	const idField = ({ customModelName, forceAllowId }) => {
+		const useNumberId = options.advanced?.database?.generateId === "serial";
+		const useUUIDs = options.advanced?.database?.generateId === "uuid";
+		const shouldGenerateId = (() => {
+			if (disableIdGeneration) return false;
+			else if (useNumberId && !forceAllowId) return false;
+			else if (useUUIDs) return !supportsUUIDs;
+			else return true;
+		})();
+		const model = getDefaultModelName(customModelName ?? "id");
+		return {
+			type: useNumberId ? "number" : "string",
+			required: shouldGenerateId ? true : false,
+			...shouldGenerateId ? { defaultValue() {
+				if (disableIdGeneration) return void 0;
+				const generateId$1 = options.advanced?.database?.generateId;
+				if (generateId$1 === false || generateId$1 === "serial") return void 0;
+				if (typeof generateId$1 === "function") return generateId$1({ model });
+				if (generateId$1 === "uuid") return crypto.randomUUID();
+				if (customIdGenerator) return customIdGenerator({ model });
+				return generateId();
+			} } : {},
+			transform: {
+				input: (value) => {
+					if (!value) return void 0;
+					if (useNumberId) {
+						const numberValue = Number(value);
+						if (isNaN(numberValue)) return;
+						return numberValue;
+					}
+					if (useUUIDs) {
+						if (shouldGenerateId && !forceAllowId) return value;
+						if (disableIdGeneration) return void 0;
+						if (forceAllowId && typeof value === "string") if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return value;
+						else {
+							const stack = (/* @__PURE__ */ new Error()).stack?.split("\n").filter((_, i) => i !== 1).join("\n").replace("Error:", "");
+							logger.warn("[Adapter Factory] - Invalid UUID value for field `id` provided when `forceAllowId` is true. Generating a new UUID.", stack);
+						}
+						if (supportsUUIDs) return void 0;
+						if (typeof value !== "string" && !supportsUUIDs) return crypto.randomUUID();
+						return;
+					}
+					return value;
+				},
+				output: (value) => {
+					if (!value) return void 0;
+					return String(value);
+				}
+			}
+		};
+	};
+	return idField;
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/secondary-storage-errors.mjs
+var REDACTED = "[redacted]";
+var FALLBACK_MESSAGE = "Secondary storage operation failed";
+/**
+* Arguments shorter than this, such as a counter value of `"1"`, are redacted
+* where a string equals them or where they appear quoted in a JSON-encoded
+* command, but not as substrings, so they cannot mangle unrelated text such as
+* an IP address or a stack trace.
+*/
+var MIN_SUBSTRING_LENGTH = 8;
+/** How deep errors are rewritten in place. */
+var MAX_REWRITE_DEPTH = 10;
+/** How many values the final check reads before it assumes a secret remains. */
+var MAX_SCANNED_VALUES = 1e4;
+/** How much text the final check reads before it assumes a secret remains. */
+var MAX_SCANNED_CHARACTERS = 1e6;
+var INSPECT_CUSTOM = Symbol.for("nodejs.util.inspect.custom");
+var STORAGE_METHODS = /* @__PURE__ */ new Set([
+	"get",
+	"getAndDelete",
+	"increment",
+	"set",
+	"delete"
+]);
+var redactedStorages = /* @__PURE__ */ new WeakSet();
+var proxies = /* @__PURE__ */ new WeakMap();
+function urlEncoded(value) {
+	try {
+		return encodeURIComponent(value);
+	} catch {
+		return;
+	}
+}
+/**
+* The strings a storage error must not carry: every string argument, as given,
+* as it appears inside a JSON-encoded command, and URL-encoded.
+*/
+function secretsOf(args) {
+	const exact = /* @__PURE__ */ new Set();
+	const substrings = /* @__PURE__ */ new Set();
+	for (const arg of args) {
+		if (typeof arg !== "string" || !arg) continue;
+		const encoded = urlEncoded(arg);
+		const forms = encoded ? [arg, encoded] : [arg];
+		for (const form of forms) {
+			exact.add(form);
+			if (form.length < MIN_SUBSTRING_LENGTH) substrings.add(JSON.stringify(form));
+			else {
+				substrings.add(form);
+				substrings.add(JSON.stringify(form).slice(1, -1));
+			}
+		}
+	}
+	return {
+		exact,
+		substrings: [...substrings].sort((a, b) => b.length - a.length)
+	};
+}
+function redactString(value, secrets) {
+	if (secrets.exact.has(value)) return REDACTED;
+	let result = value;
+	for (const secret of secrets.substrings) result = result.split(secret).join(REDACTED);
+	return result;
+}
+function stringHasSecret(value, secrets) {
+	return secrets.exact.has(value) || secrets.substrings.some((secret) => value.includes(secret));
+}
+/**
+* Returns the redacted text of a byte array that holds a secret, such as an
+* ioredis key sent as a Buffer, or the original value when it holds none.
+*/
+function redactBytes(value, secrets) {
+	const text = new TextDecoder().decode(value);
+	const redacted = redactString(text, secrets);
+	return redacted === text ? value : redacted;
+}
+function tagOf(value) {
+	return Object.prototype.toString.call(value);
+}
+/** Detects errors from any realm, which `instanceof Error` misses. */
+function isErrorLike(value) {
+	return value instanceof Error || tagOf(value) === "[object Error]";
+}
+function isPlain(value) {
+	if (Array.isArray(value) || isErrorLike(value)) return true;
+	const prototype = Object.getPrototypeOf(value);
+	return prototype === Object.prototype || prototype === null;
+}
+function ownKeysOf(value) {
+	const keys = new Set(Reflect.ownKeys(value));
+	if (isErrorLike(value)) {
+		keys.add("message");
+		keys.add("stack");
+	}
+	return [...keys];
+}
+function isErrorText(value, key) {
+	return (key === "message" || key === "stack") && isErrorLike(value);
+}
+/**
+* Finds a property on an object or its prototypes without running getters.
+* Returns `"accessor"` for a getter, since its value cannot be known safely.
+*/
+function lookup(value, key) {
+	for (let current = value; current; current = Object.getPrototypeOf(current)) {
+		const descriptor = Reflect.getOwnPropertyDescriptor(current, key);
+		if (descriptor) return "value" in descriptor ? descriptor.value : "accessor";
+	}
+}
+/**
+* Whether serializing a value runs code the check does not run: a custom
+* `util.inspect` hook, or any `toJSON` other than the one dates use.
+*/
+function runsCodeWhenPrinted(value) {
+	if (lookup(value, INSPECT_CUSTOM) !== void 0) return true;
+	const toJSON = lookup(value, "toJSON");
+	return toJSON !== void 0 && toJSON !== Date.prototype.toJSON;
+}
+/**
+* Rewrites secrets in an error's own properties and in the plain objects,
+* arrays, and errors it holds, such as `command` and `cause`. Class instances,
+* maps, and other objects are left untouched, since they may be live client
+* state; the check that follows decides whether they still hold a secret.
+*/
+function rewriteInPlace(target, secrets, seen, depth) {
+	if (depth > MAX_REWRITE_DEPTH || seen.has(target)) return;
+	seen.add(target);
+	try {
+		if (!isPlain(target)) return;
+		if (Array.isArray(target) && target.length > MAX_SCANNED_VALUES) return;
+		for (const key of ownKeysOf(target)) {
+			const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+			if (descriptor && !("value" in descriptor) && !isErrorText(target, key)) continue;
+			try {
+				const current = descriptor?.value ?? Reflect.get(target, key);
+				let redacted = current;
+				if (typeof current === "string") redacted = redactString(current, secrets);
+				else if (ArrayBuffer.isView(current)) redacted = redactBytes(current, secrets);
+				else if (current !== null && typeof current === "object") rewriteInPlace(current, secrets, seen, depth + 1);
+				if (redacted !== current) Reflect.set(target, key, redacted);
+			} catch {}
+		}
+	} catch {}
+}
+/**
+* Reports whether a value may still expose a secret to `util.inspect`,
+* `JSON.stringify`, or an error serializer. It reads own data properties,
+* symbol keys, and map and set entries without running getters, and it reports
+* a possible secret for what it cannot read: enumerable getters, custom
+* serialization hooks, objects that throw when read, and values beyond its
+* size bounds.
+*/
+function hasSecret(value, secrets) {
+	const seen = /* @__PURE__ */ new WeakSet();
+	const pending = [value];
+	let values = 0;
+	let characters = 0;
+	const enqueue = (entry) => {
+		pending.push(entry);
+		return ++values <= MAX_SCANNED_VALUES;
+	};
+	while (pending.length) {
+		const current = pending.pop();
+		if (typeof current === "string") {
+			characters += current.length;
+			if (characters > MAX_SCANNED_CHARACTERS) return true;
+			if (stringHasSecret(current, secrets)) return true;
+			continue;
+		}
+		if (ArrayBuffer.isView(current)) {
+			characters += current.byteLength;
+			if (characters > MAX_SCANNED_CHARACTERS) return true;
+			if (redactBytes(current, secrets) !== current) return true;
+			continue;
+		}
+		if (current === null || typeof current !== "object" && typeof current !== "function" || seen.has(current)) continue;
+		seen.add(current);
+		try {
+			if (runsCodeWhenPrinted(current)) return true;
+			const tag = tagOf(current);
+			const collection = tag === "[object Map]" ? Map.prototype : tag === "[object Set]" ? Set.prototype : void 0;
+			if (collection) {
+				const size = Reflect.getOwnPropertyDescriptor(collection, "size")?.get?.call(current);
+				if (typeof size !== "number" || values + size * 2 > MAX_SCANNED_VALUES) return true;
+				Reflect.apply(collection.forEach, current, [(entry, key) => {
+					enqueue(key);
+					enqueue(entry);
+				}]);
+			}
+			if (Array.isArray(current) && values + current.length > MAX_SCANNED_VALUES) return true;
+			for (const key of ownKeysOf(current)) {
+				const keyText = String(key);
+				if (keyText.length >= MIN_SUBSTRING_LENGTH && stringHasSecret(keyText, secrets)) return true;
+				const descriptor = Reflect.getOwnPropertyDescriptor(current, key);
+				let entry;
+				if (!descriptor || isErrorText(current, key)) entry = Reflect.get(current, key);
+				else if ("value" in descriptor) entry = descriptor.value;
+				else if (descriptor.enumerable) return true;
+				else continue;
+				if (!enqueue(entry)) return true;
+			}
+		} catch {
+			return true;
+		}
+	}
+	return false;
+}
+function readString(value, key) {
+	try {
+		const descriptor = Reflect.getOwnPropertyDescriptor(value, key);
+		const result = descriptor && "value" in descriptor ? descriptor.value : isErrorText(value, key) ? Reflect.get(value, key) : lookup(value, key);
+		return typeof result === "string" ? result : void 0;
+	} catch {
+		return;
+	}
+}
+function dataProperty(value, key) {
+	try {
+		const descriptor = Reflect.getOwnPropertyDescriptor(value, key);
+		return descriptor && "value" in descriptor ? descriptor.value : void 0;
+	} catch {
+		return;
+	}
+}
+/**
+* Builds an error that keeps the diagnostics of one that may still expose a
+* secret: its redacted message, name, and stack, its primitive properties such
+* as `code`, its command name, and its cause.
+*/
+function replacementFor(error, secrets, depth) {
+	const replacement = new Error(redactString(readString(error, "message") ?? "", secrets));
+	const name = readString(error, "name");
+	if (name) replacement.name = redactString(name, secrets);
+	const stack = readString(error, "stack");
+	if (stack) replacement.stack = redactString(stack, secrets);
+	let keys = [];
+	try {
+		keys = Object.keys(error);
+	} catch {}
+	for (const key of keys) {
+		if ([
+			"message",
+			"name",
+			"stack",
+			"cause",
+			"command"
+		].includes(key)) continue;
+		const value = dataProperty(error, key);
+		if (typeof value === "string") Reflect.set(replacement, key, redactString(value, secrets));
+		else if ([
+			"number",
+			"boolean",
+			"bigint"
+		].includes(typeof value)) Reflect.set(replacement, key, value);
+	}
+	const command = dataProperty(error, "command");
+	if (command !== null && typeof command === "object") {
+		const commandName = readString(command, "name");
+		if (commandName) Reflect.set(replacement, "command", { name: redactString(commandName, secrets) });
+	}
+	const cause = dataProperty(error, "cause");
+	if (typeof cause === "string") replacement.cause = redactString(cause, secrets);
+	else if (cause !== null && typeof cause === "object") {
+		if (!hasSecret(cause, secrets)) replacement.cause = cause;
+		else if (depth < MAX_REWRITE_DEPTH) replacement.cause = replacementFor(cause, secrets, depth + 1);
+	}
+	return replacement;
+}
+function fallbackFor(error, secrets) {
+	const fallback = /* @__PURE__ */ new Error(FALLBACK_MESSAGE);
+	if (error !== null && typeof error === "object") {
+		const name = readString(error, "name");
+		if (name) fallback.name = redactString(name, secrets);
+	}
+	return fallback;
+}
+function redactStorageError(error, args) {
+	const secrets = secretsOf(args);
+	if (!secrets.exact.size) return error;
+	try {
+		if (typeof error === "string") return redactString(error, secrets);
+		if (error === null || typeof error !== "object") return error;
+		rewriteInPlace(error, secrets, /* @__PURE__ */ new WeakSet(), 0);
+		if (!hasSecret(error, secrets)) return error;
+		const replacement = replacementFor(error, secrets, 0);
+		return hasSecret(replacement, secrets) ? fallbackFor(error, secrets) : replacement;
+	} catch {
+		return fallbackFor(error, secrets);
+	}
+}
+function isPromiseLike(value) {
+	return value !== null && (typeof value === "object" || typeof value === "function") && typeof Reflect.get(value, "then") === "function";
+}
+/**
+* Wraps a secondary storage so the errors it throws never carry the keys or
+* values it was called with.
+*
+* Keys include session tokens, and values hold cached sessions. Redis clients
+* attach them to errors: ioredis sets `error.command.args`, and Upstash writes
+* the whole command into `error.message`. Those errors reach the logger, user
+* error hooks, and server callers, so they are redacted where the storage call
+* fails. The error keeps its identity, name, and the rest of its message and
+* properties, except text that equals or contains an argument. When a secret
+* may remain somewhere it cannot be rewritten, such as a class instance or a
+* frozen object, the error is replaced with one that keeps its redacted
+* message, name, stack, primitive properties, command name, and cause.
+*
+* It guards against storage clients that put keys and values into their
+* errors, such as ioredis, node-redis, Upstash, and wrappers around them, not
+* against objects built to show the check something other than what a logger
+* reads.
+*
+* Reads, writes, property definitions, and spies act on the storage. Storage
+* methods cannot be made non-configurable through the wrapper, so freezing it
+* throws, and locking the storage itself keeps its methods redacted. Results,
+* including synchronous ones, are unchanged.
+*/
+function redactSecondaryStorageErrors(storage) {
+	if (redactedStorages.has(storage)) return storage;
+	const existing = proxies.get(storage);
+	if (existing) return existing;
+	const redacting = /* @__PURE__ */ new WeakMap();
+	const forwarding = /* @__PURE__ */ new WeakMap();
+	const originals = /* @__PURE__ */ new WeakMap();
+	const unwrap = (value) => typeof value === "function" && originals.get(value) || value;
+	const target = Object.create(Object.getPrototypeOf(storage), Object.fromEntries(Reflect.ownKeys(storage).map((key) => [key, {
+		...Reflect.getOwnPropertyDescriptor(storage, key),
+		configurable: true
+	}])));
+	const locked = /* @__PURE__ */ new Set();
+	const fixed = /* @__PURE__ */ new Set();
+	const wrap = (property, value) => {
+		if (typeof value !== "function" || property === "constructor" || fixed.has(property)) return value;
+		const isStorageMethod = STORAGE_METHODS.has(property);
+		const cache = isStorageMethod ? redacting : forwarding;
+		const cached = cache.get(value);
+		if (cached) return cached;
+		let wrapper;
+		if (isStorageMethod) {
+			const call = (...args) => {
+				let result;
+				try {
+					result = Reflect.apply(value, storage, args);
+				} catch (error) {
+					throw redactStorageError(error, args);
+				}
+				if (!isPromiseLike(result)) return result;
+				return Promise.resolve(result).catch((error) => {
+					throw redactStorageError(error, args);
+				});
+			};
+			Object.setPrototypeOf(call, value);
+			wrapper = call;
+		} else wrapper = new Proxy(value, { apply: (fn, thisArg, args) => Reflect.apply(fn, thisArg === proxy ? storage : thisArg, args) });
+		cache.set(value, wrapper);
+		originals.set(wrapper, value);
+		return wrapper;
+	};
+	const proxy = new Proxy(target, {
+		get: (_, property) => wrap(property, Reflect.get(storage, property)),
+		set: (_, property, value) => Reflect.set(storage, property, unwrap(value)),
+		has: (_, property) => Reflect.has(storage, property),
+		ownKeys: () => Reflect.ownKeys(storage),
+		getPrototypeOf: () => Reflect.getPrototypeOf(storage),
+		getOwnPropertyDescriptor(_, property) {
+			const descriptor = Reflect.getOwnPropertyDescriptor(storage, property);
+			if (!descriptor) return void 0;
+			const reported = locked.has(property) ? descriptor : {
+				...descriptor,
+				configurable: true
+			};
+			return "value" in reported ? {
+				...reported,
+				value: wrap(property, reported.value)
+			} : reported;
+		},
+		defineProperty(_, property, descriptor) {
+			const definition = "value" in descriptor ? {
+				...descriptor,
+				value: unwrap(descriptor.value)
+			} : descriptor;
+			const locks = definition.configurable === false;
+			if (locks && STORAGE_METHODS.has(property)) return false;
+			if (!Reflect.defineProperty(storage, property, definition)) return false;
+			if (locks) {
+				const resulting = Reflect.getOwnPropertyDescriptor(storage, property);
+				if (!resulting || !Reflect.defineProperty(target, property, resulting)) return false;
+				locked.add(property);
+				if ("value" in resulting && !resulting.writable) fixed.add(property);
+			}
+			return true;
+		},
+		deleteProperty: (_, property) => Reflect.deleteProperty(storage, property) && (locked.has(property) || Reflect.deleteProperty(target, property)),
+		preventExtensions: () => false
+	});
+	redactedStorages.add(proxy);
+	proxies.set(storage, proxy);
+	return proxy;
 }
 //#endregion
 //#region node_modules/@better-auth/core/dist/utils/host.mjs
@@ -13581,6 +12393,12 @@ async function verifyProviderIdToken(provider, token, nonce, ctx) {
 		return false;
 	}
 }
+//#endregion
+//#region node_modules/@better-auth/core/dist/utils/state.mjs
+/**
+* Verification key for database-backed OAuth and SAML relay state.
+*/
+var getAuthStateVerificationIdentifier = (state) => `auth-state:${state}`;
 //#endregion
 //#region node_modules/@better-auth/core/dist/social-providers/apple.mjs
 var apple = (options) => {
@@ -16595,4 +15413,1136 @@ var socialProviders = {
 };
 var SocialProviderListEnum = _enum(Object.keys(socialProviders)).or(string$1());
 //#endregion
-export { isCryptoKey as $, literal as $n, ATTR_HTTP_RESPONSE_STATUS_CODE as $t, getAuthStateVerificationIdentifier as A, logger as An, concat as At, jwtClaim as B, isWorkerd as Bn, createSchemaCheck as Bt, runWithTransaction as C, utf8ToBytes as Cn, JWEDecryptionFailed as Ct, getCurrentAuthEndpointContext as D, generateId as Dn, JWTClaimValidationFailed as Dt, runWithRequestState as E, toBufferSource as En, JWSInvalid as Et, filterOutputFields as F, getEnvVar as Fn, uint32be as Ft, isJWECEKTransport as G, BASE_ERROR_CODES as Gn, diffSchema as Gt, validateClaimsSet as H, APIError as Hn, registerSchemaCheck as Ht, userSchema as I, isDevelopment as In, uint64be as It, assertCryptoKey as J, any as Jn, createAdapterFactory as Jt, jweAlgorithm as K, boolean as Kn, formatSchemaFinding as Kt, sessionSchema as L, isProduction as Ln, capitalizeFirstLetter as Lt, toResponse as M, ENV as Mn, digest as Mt, serializeCookie as N, env as Nn, encode$1 as Nt, runWithEndpointContext as O, createRandomStringGenerator as On, JWTExpired as Ot, getWebcryptoSubtle as P, getBooleanEnvVar as Pn, encoder as Pt, invalidKeyInput as Q, ipv4 as Qn, ATTR_HOOK_TYPE as Qt, jwtVerify as R, isTest as Rn, redactSecondaryStorageErrors as Rt, runWithAdapter as S, rotr as Sn, JOSENotSupported as St, hasRequestState as T, base64Url as Tn, JWKInvalid as Tt, jwsAlgorithm as U, BetterAuthError as Un, runtimeSchemaCheckFor as Ut, jwtClaimsSetBytes as V, getBetterAuthVersion as Vn, invalidateSchemaChecks as Vt, JWE as W, kAPIErrorHeaderSymbol as Wn, schemaCheckFor as Wt, checkModulusLength as X, boolean$1 as Xn, ATTR_CONTEXT as Xt, checkCryptoKey as Y, array as Yn, createWithSpan as Yt, checkUsage as Z, email as Zn, ATTR_DB_COLLECTION_NAME as Zt, isAPIError as _, bytesToHex as _n, validateB64 as _t, betterFetch as a, getDatabaseIndexStringLength as an, strictObject as ar, snapshotJwk as at, getCurrentAdapter as b, createView as bn, encode as bt, parseStringBoolean as c, initGetModelName as cn, unknown as cr, assertNotSet as ct, findInvalidTrustedProxies as d, hex as dn, encodeAsciiMember as dt, ATTR_HTTP_ROUTE as en, looseObject as er, isKeyLike as et, getIP as f, abytes as fn, isDisjoint as ft, createAuthMiddleware as g, aoutput as gn, validateAlgorithms as gt, createAuthEndpoint as h, anumber as hn, serializeJoseHeader as ht, verifyProviderIdToken as i, getDatabaseFieldIndexName as in, record as ir, rawKey as it, createRouter$1 as j, shouldPublishLog as jn, decoder as jt, tryGetCurrentAuthEndpointContext as k, createLogger as kn, JWTInvalid as kt, isLoopbackHost as l, initGetFieldName as ln, validate as lr, assertUint8Array as lt, HIDE_METADATA as m, ahash as mn, parseJoseHeader as mt, socialProviders as n, getAuthTables as nn, object as nr, jwkToKey as nt, additionalAuthorizationParamsSchema as o, getPortableDatabaseIdentifierKey as on, string$1 as or, JWE_RECOGNIZED as ot, deprecate as p, aexists as pn, isObject as pt, jweEncryption as q, string as qn, getExpectedSchema as qt, supportsIdTokenSignIn as r, getAuthTablesWithResolvedIndexes as rn, optional as rr, prepareKey as rt, mergeScopes as s, safeJSONParse as sn, union as sr, JWS_RECOGNIZED as st, SocialProviderListEnum as t, ATTR_OPERATION_ID as tn, number as tr, isKeyObject as tt, createRateLimitKey as u, encodeDeterministicId as un, NullProtoObj as ur, decodeBase64url as ut, appendQueryParams as v, clean as vn, validateCrit as vt, defineRequestState as w, base64 as wn, JWEInvalid as wt, queueAfterTransactionHook as x, oidNist as xn, JOSEAlgNotAllowed as xt, normalizePathname as y, createHasher as yn, validateCritDuplicates as yt, JWTClaimsBuilder as z, getRuntimeName as zn, checksSchema as zt };
+//#region node_modules/@better-auth/core/dist/db/adapter/get-default-field-name.mjs
+var initGetDefaultFieldName = ({ schema, usePlural }) => {
+	const getDefaultModelName = initGetDefaultModelName({
+		schema,
+		usePlural
+	});
+	/**
+	* This function helps us get the default field name from the schema defined by devs.
+	* Often times, the user will be using the `fieldName` which could had been customized by the users.
+	* This function helps us get the actual field name useful to match against the schema. (eg: schema[model].fields[field])
+	*
+	* If it's still unclear what this does:
+	*
+	* 1. User can define a custom fieldName.
+	* 2. When using a custom fieldName, doing something like `schema[model].fields[field]` will not work.
+	*/
+	const getDefaultFieldName = ({ field, model: inputModel }) => {
+		if (field === "id" || field === "_id") return "id";
+		const modelKey = getDefaultModelName(inputModel);
+		let f = schema[modelKey]?.fields[field];
+		if (!f) {
+			const result = Object.entries(schema[modelKey].fields).find(([_, f]) => f.fieldName === field);
+			if (result) {
+				f = result[1];
+				field = result[0];
+			}
+		}
+		if (!f) throw new BetterAuthError(`Field ${field} not found in model ${modelKey}`);
+		return field;
+	};
+	return getDefaultFieldName;
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/get-field-attributes.mjs
+var initGetFieldAttributes = ({ usePlural, schema, options, customIdGenerator, disableIdGeneration }) => {
+	const getDefaultModelName = initGetDefaultModelName({
+		usePlural,
+		schema
+	});
+	const getDefaultFieldName = initGetDefaultFieldName({
+		usePlural,
+		schema
+	});
+	const idField = initGetIdField({
+		usePlural,
+		schema,
+		options,
+		customIdGenerator,
+		disableIdGeneration
+	});
+	const getFieldAttributes = ({ model, field }) => {
+		const defaultModelName = getDefaultModelName(model);
+		const defaultFieldName = getDefaultFieldName({
+			field,
+			model: defaultModelName
+		});
+		const fields = schema[defaultModelName].fields;
+		fields.id = idField({ customModelName: defaultModelName });
+		const fieldAttributes = fields[defaultFieldName];
+		if (!fieldAttributes) throw new BetterAuthError(`Field ${field} not found in model ${model}`);
+		return fieldAttributes;
+	};
+	return getFieldAttributes;
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/get-field-name.mjs
+var initGetFieldName = ({ schema, usePlural }) => {
+	const getDefaultModelName = initGetDefaultModelName({
+		schema,
+		usePlural
+	});
+	const getDefaultFieldName = initGetDefaultFieldName({
+		schema,
+		usePlural
+	});
+	/**
+	* Get the field name which is expected to be saved in the database based on the user's schema.
+	*
+	* This function is useful if you need to save the field name to the database.
+	*
+	* For example, if the user has defined a custom field name for the `user` model, then you can use this function to get the actual field name from the schema.
+	*/
+	function getFieldName({ model: modelName, field: fieldName }) {
+		const model = getDefaultModelName(modelName);
+		const field = getDefaultFieldName({
+			model,
+			field: fieldName
+		});
+		return schema[model]?.fields[field]?.fieldName || field;
+	}
+	return getFieldName;
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/get-model-name.mjs
+var initGetModelName = ({ usePlural, schema }) => {
+	const getDefaultModelName = initGetDefaultModelName({
+		schema,
+		usePlural
+	});
+	/**
+	* Users can overwrite the default model of some tables. This function helps find the correct model name.
+	* Furthermore, if the user passes `usePlural` as true in their adapter config,
+	* then we should return the model name ending with an `s`.
+	*/
+	const getModelName = (model) => {
+		const defaultModelKey = getDefaultModelName(model);
+		if (schema && schema[defaultModelKey] && schema[defaultModelKey].modelName !== model) return usePlural ? `${schema[defaultModelKey].modelName}s` : schema[defaultModelKey].modelName;
+		return usePlural ? `${model}s` : model;
+	};
+	return getModelName;
+};
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/atomic-fallback.mjs
+var MAX_ATTEMPTS = 5;
+var scalar = union([
+	string$1(),
+	number(),
+	boolean$1(),
+	date()
+]).nullable();
+var readSchema = record(string$1(), unknown()).nullish();
+var setSchema = record(string$1(), unknown()).transform((values) => {
+	const assignments = {};
+	for (const [field, value] of Object.entries(values)) if (value !== void 0) assignments[field] = value;
+	return assignments;
+});
+var mutationSchema = object({
+	increment: record(string$1(), number()),
+	set: setSchema.optional()
+});
+var counterSchema = number().nullish();
+function createAtomicFallbacks(context) {
+	const { adapter, adapterId } = context;
+	const outputId = Object.entries(context.mapKeysTransformOutput ?? {}).find(([, field]) => field === "id")?.[0] ?? "id";
+	async function idWhere(row, model, action) {
+		const mappedId = context.mapKeysTransformInput?.id || context.getFieldName({
+			model,
+			field: "id"
+		});
+		if (row[mappedId] === void 0 || row[mappedId] === null) throw new BetterAuthError(`Adapter "${context.adapterId}" must return the row id for atomic fallbacks.`);
+		const id = (await context.transformOutput(row, model, [outputId], void 0))?.id;
+		if (typeof id !== "string" && typeof id !== "number") throw new BetterAuthError(`Adapter "${context.adapterId}" must expose a logical string or number id through its output transform.`);
+		const [condition] = context.transformWhereClause({
+			model,
+			where: [{
+				field: "id",
+				value: id
+			}],
+			action
+		});
+		if (!condition) throw new BetterAuthError("The atomic fallback id condition was transformed away.");
+		return condition;
+	}
+	async function readRow({ model, modelKey, where }) {
+		const result = readSchema.safeParse(await adapter.findOne({
+			model,
+			modelKey,
+			where
+		}));
+		if (!result.success) throw new BetterAuthError(`Adapter "${adapterId}" must return a row snapshot or null.`);
+		return result.data ?? null;
+	}
+	async function snapshotGuard(row, fields, request, action) {
+		const id = await idWhere(row, request.modelKey, action);
+		const hasOr = request.where.some((clause) => clause.connector === "OR");
+		const guard = hasOr ? [id] : [...request.where, id];
+		const keys = new Set(fields);
+		for (const field of keys) {
+			if (field === id.field) continue;
+			const value = scalar.safeParse(row[field] ?? null);
+			if (!value.success) {
+				if (hasOr && request.where.some((clause) => clause.field === field)) throw new BetterAuthError(`Adapter "${adapterId}" must implement native atomic methods for OR predicates on structured values.`);
+				continue;
+			}
+			guard.push({
+				field,
+				value: value.data,
+				operator: "eq",
+				connector: "AND",
+				mode: "sensitive"
+			});
+		}
+		return guard;
+	}
+	function changedOne(count) {
+		if (count !== 0 && count !== 1) throw new BetterAuthError(`Adapter "${adapterId}" must return an affected row count of 0 or 1 from an atomic fallback.`);
+		return count === 1;
+	}
+	async function consumeOne(request) {
+		const { model, where } = request;
+		const row = await readRow(request);
+		if (row === null) return null;
+		const guard = await snapshotGuard(row, [...Object.keys(row), ...where.map(({ field }) => field)], request, "consumeOne");
+		return changedOne(await adapter.deleteMany({
+			model,
+			modelKey: request.modelKey,
+			where: guard
+		})) ? row : null;
+	}
+	async function incrementOne(request) {
+		const { model, where } = request;
+		const mutation = mutationSchema.safeParse(request);
+		if (!mutation.success) throw new BetterAuthError("incrementOne requires finite increments and a set object for the atomic fallback.");
+		const { increment, set } = mutation.data;
+		const deltas = Object.entries(increment);
+		const fields = [
+			...where.map(({ field }) => field),
+			...Object.keys(increment),
+			...Object.keys(set ?? {})
+		];
+		for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+			const row = await readRow(request);
+			if (row === null) return null;
+			const update = { ...set };
+			for (const [field, delta] of deltas) {
+				const previous = counterSchema.safeParse(row[field]);
+				if (!previous.success) throw new BetterAuthError(`Adapter "${adapterId}" must return finite numeric counter values or null for atomic increments.`);
+				const current = previous.data ?? 0;
+				const next = current + delta;
+				if (!Number.isFinite(next) || delta !== 0 && next === current) throw new BetterAuthError(`Adapter "${adapterId}" cannot represent the requested counter increment safely.`);
+				update[field] = next;
+			}
+			const guard = await snapshotGuard(row, fields, request, "incrementOne");
+			if (Object.entries(update).every(([field, value]) => {
+				const previous = row[field];
+				if (previous instanceof Date && value instanceof Date) return previous.getTime() === value.getTime();
+				return Object.is(previous, value);
+			})) return row;
+			if (changedOne(await adapter.updateMany({
+				model,
+				modelKey: request.modelKey,
+				where: guard,
+				update
+			}))) return {
+				...row,
+				...update
+			};
+		}
+		throw new BetterAuthError(`Adapter "${adapterId}" could not complete an atomic increment due to contention. Retry the operation or implement incrementOne natively.`);
+	}
+	return {
+		consumeOne,
+		incrementOne
+	};
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/utils.mjs
+function withApplyDefault(value, field, action) {
+	if (action === "update") {
+		if (value === void 0 && field.onUpdate !== void 0) {
+			if (typeof field.onUpdate === "function") return field.onUpdate();
+			return field.onUpdate;
+		}
+		return value;
+	}
+	if (action === "create") {
+		if (value === void 0 || field.required === true && value === null) {
+			if (field.defaultValue !== void 0) {
+				if (typeof field.defaultValue === "function") return field.defaultValue();
+				return field.defaultValue;
+			}
+		}
+	}
+	return value;
+}
+//#endregion
+//#region node_modules/@better-auth/core/dist/db/adapter/factory.mjs
+var debugLogs = [];
+var transactionId = -1;
+var createAsIsTransaction = (adapter) => (fn) => fn(adapter);
+var createAdapterFactory = ({ adapter: customAdapter, config: cfg }) => (options) => {
+	const withSpan = createWithSpan(options);
+	const uniqueAdapterFactoryInstanceId = Math.random().toString(36).substring(2, 15);
+	const config = {
+		...cfg,
+		supportsBooleans: cfg.supportsBooleans ?? true,
+		supportsDates: cfg.supportsDates ?? true,
+		supportsJSON: cfg.supportsJSON ?? false,
+		adapterName: cfg.adapterName ?? cfg.adapterId,
+		supportsNumericIds: cfg.supportsNumericIds ?? true,
+		supportsUUIDs: cfg.supportsUUIDs ?? false,
+		supportsArrays: cfg.supportsArrays ?? false,
+		transaction: cfg.transaction ?? false,
+		disableTransformInput: cfg.disableTransformInput ?? false,
+		disableTransformOutput: cfg.disableTransformOutput ?? false,
+		disableTransformJoin: cfg.disableTransformJoin ?? false
+	};
+	if (options.advanced?.database?.generateId === "serial" && config.supportsNumericIds === false) throw new BetterAuthError(`[${config.adapterName}] Your database or database adapter does not support numeric ids. Please disable "useNumberId" in your config.`);
+	const schema = getAuthTables(options);
+	const debugLog = (...args) => {
+		if (config.debugLogs === true || typeof config.debugLogs === "object") {
+			const logger = createLogger({ level: "info" });
+			if (typeof config.debugLogs === "object" && "isRunningAdapterTests" in config.debugLogs) {
+				if (config.debugLogs.isRunningAdapterTests) {
+					args.shift();
+					debugLogs.push({
+						instance: uniqueAdapterFactoryInstanceId,
+						args
+					});
+				}
+				return;
+			}
+			if (typeof config.debugLogs === "object" && config.debugLogs.logCondition && !config.debugLogs.logCondition?.()) return;
+			if (typeof args[0] === "object" && "method" in args[0]) {
+				const method = args.shift().method;
+				if (typeof config.debugLogs === "object") {
+					if (method === "create" && !config.debugLogs.create) return;
+					else if (method === "update" && !config.debugLogs.update) return;
+					else if (method === "updateMany" && !config.debugLogs.updateMany) return;
+					else if (method === "findOne" && !config.debugLogs.findOne) return;
+					else if (method === "findMany" && !config.debugLogs.findMany) return;
+					else if (method === "delete" && !config.debugLogs.delete) return;
+					else if (method === "deleteMany" && !config.debugLogs.deleteMany) return;
+					else if (method === "consumeOne" && !config.debugLogs.consumeOne) return;
+					else if (method === "incrementOne" && !config.debugLogs.incrementOne) return;
+					else if (method === "count" && !config.debugLogs.count) return;
+				}
+				logger.info(`[${config.adapterName}]`, ...args);
+			} else logger.info(`[${config.adapterName}]`, ...args);
+		}
+	};
+	const logger = createLogger(options.logger);
+	const getDefaultModelName = initGetDefaultModelName({
+		usePlural: config.usePlural,
+		schema
+	});
+	const getDefaultFieldName = initGetDefaultFieldName({
+		usePlural: config.usePlural,
+		schema
+	});
+	const getModelName = initGetModelName({
+		usePlural: config.usePlural,
+		schema
+	});
+	const getFieldName = initGetFieldName({
+		schema,
+		usePlural: config.usePlural
+	});
+	const idField = initGetIdField({
+		schema,
+		options,
+		usePlural: config.usePlural,
+		disableIdGeneration: config.disableIdGeneration,
+		customIdGenerator: config.customIdGenerator,
+		supportsUUIDs: config.supportsUUIDs
+	});
+	const getFieldAttributes = initGetFieldAttributes({
+		schema,
+		options,
+		usePlural: config.usePlural,
+		disableIdGeneration: config.disableIdGeneration,
+		customIdGenerator: config.customIdGenerator
+	});
+	const transformInput = async (data, defaultModelName, action, forceAllowId) => {
+		const transformedData = {};
+		const fields = schema[defaultModelName].fields;
+		const newMappedKeys = config.mapKeysTransformInput ?? {};
+		const useNumberId = options.advanced?.database?.generateId === "serial";
+		fields.id = idField({
+			customModelName: defaultModelName,
+			forceAllowId: forceAllowId && "id" in data
+		});
+		for (const field in fields) {
+			const fieldAttributes = fields[field];
+			if (!fieldAttributes) continue;
+			let value = data[field];
+			const newFieldName = newMappedKeys[field] || fieldAttributes.fieldName || field;
+			if (value === void 0 && (fieldAttributes.defaultValue === void 0 && !fieldAttributes.transform?.input && !(action === "update" && fieldAttributes.onUpdate) || action === "update" && !fieldAttributes.onUpdate)) continue;
+			if (fieldAttributes.type === "date" && !(value instanceof Date) && typeof value === "string") try {
+				value = new Date(value);
+			} catch {
+				logger.error("[Adapter Factory] Failed to convert string to date", {
+					value,
+					field
+				});
+			}
+			let newValue = withApplyDefault(value, fieldAttributes, action);
+			if (fieldAttributes.transform?.input) newValue = await fieldAttributes.transform.input(newValue);
+			if (fieldAttributes.references?.field === "id" && useNumberId) if (Array.isArray(newValue)) newValue = newValue.map((x) => x !== null ? Number(x) : null);
+			else newValue = newValue !== null ? Number(newValue) : null;
+			else if (config.supportsJSON === false && typeof newValue === "object" && fieldAttributes.type === "json") newValue = JSON.stringify(newValue);
+			else if (config.supportsArrays === false && Array.isArray(newValue) && (fieldAttributes.type === "string[]" || fieldAttributes.type === "number[]")) newValue = JSON.stringify(newValue);
+			else if (config.supportsDates === false && newValue instanceof Date && fieldAttributes.type === "date") newValue = newValue.toISOString();
+			else if (config.supportsBooleans === false && typeof newValue === "boolean") newValue = newValue ? 1 : 0;
+			if (config.customTransformInput) newValue = config.customTransformInput({
+				data: newValue,
+				action,
+				field: newFieldName,
+				fieldAttributes,
+				model: getModelName(defaultModelName),
+				schema,
+				options
+			});
+			if (newValue !== void 0) transformedData[newFieldName] = newValue;
+		}
+		return transformedData;
+	};
+	const transformOutput = async (data, inputModel, select = [], join) => {
+		const transformSingleOutput = async (data, inputModel, select = []) => {
+			if (!data) return null;
+			const modelKey = getDefaultModelName(inputModel);
+			const newMappedKeys = config.mapKeysTransformOutput ?? {};
+			const transformedData = {};
+			const tableSchema = schema[modelKey].fields;
+			const idKey = Object.entries(newMappedKeys).find(([_, v]) => v === "id")?.[0];
+			const useNumberId = options.advanced?.database?.generateId === "serial";
+			tableSchema[idKey ?? "id"] = { type: useNumberId ? "number" : "string" };
+			for (const key in tableSchema) {
+				if (select.length && !select.includes(key)) continue;
+				const field = tableSchema[key];
+				if (field) {
+					const originalKey = field.fieldName || key;
+					let newValue = data[Object.entries(newMappedKeys).find(([_, v]) => v === originalKey)?.[0] || originalKey];
+					if (field.transform?.output) newValue = await field.transform.output(newValue);
+					const newFieldName = newMappedKeys[key] || key;
+					if (originalKey === "id" || field.references?.field === "id") {
+						if (typeof newValue !== "undefined" && newValue !== null) newValue = String(newValue);
+					} else if (config.supportsJSON === false && typeof newValue === "string" && field.type === "json") newValue = safeJSONParse(newValue);
+					else if (config.supportsArrays === false && typeof newValue === "string" && (field.type === "string[]" || field.type === "number[]")) newValue = safeJSONParse(newValue);
+					else if (config.supportsDates === false && typeof newValue === "string" && field.type === "date") newValue = new Date(newValue);
+					else if (config.supportsBooleans === false && typeof newValue === "number" && field.type === "boolean") newValue = newValue === 1;
+					if (config.customTransformOutput) newValue = config.customTransformOutput({
+						data: newValue,
+						field: newFieldName,
+						fieldAttributes: field,
+						select,
+						model: getModelName(modelKey),
+						schema,
+						options
+					});
+					transformedData[newFieldName] = newValue;
+				}
+			}
+			return transformedData;
+		};
+		if (!join || Object.keys(join).length === 0) return await transformSingleOutput(data, inputModel, select);
+		const modelKey = getDefaultModelName(inputModel);
+		const transformedData = await transformSingleOutput(data, modelKey, select);
+		const requiredModels = Object.entries(join).map(([model, joinConfig]) => ({
+			modelName: model,
+			defaultModelName: joinConfig.modelKey ?? getDefaultModelName(model),
+			joinConfig
+		}));
+		if (!data) return null;
+		for (const { modelName, defaultModelName, joinConfig } of requiredModels) {
+			let joinedData = await (async () => {
+				if (options.advanced?.database?.joins) {
+					if (modelName in data) return data[modelName];
+				}
+				return await handleFallbackJoin({
+					baseModel: modelKey,
+					baseData: transformedData,
+					joinModel: modelName,
+					specificJoinConfig: joinConfig
+				});
+			})();
+			if (joinedData === void 0 || joinedData === null) joinedData = joinConfig.relation === "one-to-one" ? null : [];
+			if (joinConfig.relation === "one-to-many" && !Array.isArray(joinedData)) joinedData = [joinedData];
+			const transformed = [];
+			if (Array.isArray(joinedData)) for (const item of joinedData) {
+				const transformedItem = await transformSingleOutput(item, defaultModelName, []);
+				transformed.push(transformedItem);
+			}
+			else {
+				const transformedItem = await transformSingleOutput(joinedData, defaultModelName, []);
+				transformed.push(transformedItem);
+			}
+			transformedData[defaultModelName] = (joinConfig.relation === "one-to-one" ? transformed[0] : transformed) ?? null;
+		}
+		return transformedData;
+	};
+	const transformWhereClause = ({ model, where, action }) => {
+		if (!where) return void 0;
+		const newMappedKeys = config.mapKeysTransformInput ?? {};
+		return where.map((w) => {
+			const { field: unsafe_field, value, operator = "eq", connector = "AND", mode = "sensitive" } = w;
+			if (operator === "in") {
+				if (!Array.isArray(value)) throw new BetterAuthError("Value must be an array");
+			}
+			let newValue = value;
+			const defaultModelName = getDefaultModelName(model);
+			const defaultFieldName = getDefaultFieldName({
+				field: unsafe_field,
+				model
+			});
+			const fieldName = newMappedKeys[defaultFieldName] || getFieldName({
+				field: defaultFieldName,
+				model: defaultModelName
+			});
+			const fieldAttr = getFieldAttributes({
+				field: defaultFieldName,
+				model: defaultModelName
+			});
+			const useNumberId = options.advanced?.database?.generateId === "serial";
+			if (defaultFieldName === "id" || fieldAttr.references?.field === "id") {
+				if (useNumberId) {
+					if (Array.isArray(value)) newValue = value.map(Number);
+					else if (value !== null) newValue = Number(value);
+				}
+			}
+			if (fieldAttr.type === "date" && value instanceof Date && !config.supportsDates) newValue = value.toISOString();
+			if (fieldAttr.type === "boolean" && typeof newValue === "string") newValue = newValue === "true";
+			if (fieldAttr.type === "number") {
+				if (typeof newValue === "string" && newValue.trim() !== "") {
+					const parsed = Number(newValue);
+					if (!Number.isNaN(parsed)) newValue = parsed;
+				} else if (Array.isArray(newValue)) {
+					const parsed = newValue.map((v) => typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+					if (parsed.every((n) => !Number.isNaN(n))) newValue = parsed;
+				}
+			}
+			if (fieldAttr.type === "boolean" && typeof newValue === "boolean" && !config.supportsBooleans) newValue = newValue ? 1 : 0;
+			if (fieldAttr.type === "json" && typeof value === "object" && !config.supportsJSON) try {
+				newValue = JSON.stringify(value);
+			} catch (error) {
+				throw new Error(`Failed to stringify JSON value for field ${fieldName}`, { cause: error });
+			}
+			if (config.customTransformInput) newValue = config.customTransformInput({
+				data: newValue,
+				fieldAttributes: fieldAttr,
+				field: fieldName,
+				model: getModelName(model),
+				schema,
+				options,
+				action
+			});
+			return {
+				operator,
+				connector,
+				field: fieldName,
+				value: newValue,
+				mode
+			};
+		});
+	};
+	const transformJoinClause = (baseModel, unsanitizedJoin, select) => {
+		if (!unsanitizedJoin) return void 0;
+		if (Object.keys(unsanitizedJoin).length === 0) return void 0;
+		const transformedJoin = {};
+		for (const [model, join] of Object.entries(unsanitizedJoin)) {
+			if (!join) continue;
+			const defaultModelName = getDefaultModelName(model);
+			const defaultBaseModelName = getDefaultModelName(baseModel);
+			let foreignKeys = Object.entries(schema[defaultModelName].fields).filter(([field, fieldAttributes]) => fieldAttributes.references?.model === defaultBaseModelName);
+			let isForwardJoin = true;
+			if (!foreignKeys.length) {
+				foreignKeys = Object.entries(schema[defaultBaseModelName].fields).filter(([field, fieldAttributes]) => fieldAttributes.references?.model === defaultModelName);
+				isForwardJoin = false;
+			}
+			if (!foreignKeys.length) throw new BetterAuthError(`No foreign key found for model ${model} and base model ${baseModel} while performing join operation.`);
+			else if (foreignKeys.length > 1) throw new BetterAuthError(`Multiple foreign keys found for model ${model} and base model ${baseModel} while performing join operation. Only one foreign key is supported.`);
+			const [foreignKey, foreignKeyAttributes] = foreignKeys[0];
+			if (!foreignKeyAttributes.references) throw new BetterAuthError(`No references found for foreign key ${foreignKey} on model ${model} while performing join operation.`);
+			let from;
+			let to;
+			let requiredSelectField;
+			if (isForwardJoin) {
+				requiredSelectField = foreignKeyAttributes.references.field;
+				from = getFieldName({
+					model: baseModel,
+					field: requiredSelectField
+				});
+				to = getFieldName({
+					model,
+					field: foreignKey
+				});
+			} else {
+				requiredSelectField = foreignKey;
+				from = getFieldName({
+					model: baseModel,
+					field: requiredSelectField
+				});
+				to = getFieldName({
+					model,
+					field: foreignKeyAttributes.references.field
+				});
+			}
+			if (select && !select.includes(requiredSelectField)) select.push(requiredSelectField);
+			const isUnique = to === "id" ? true : foreignKeyAttributes.unique ?? false;
+			let limit = options.advanced?.database?.defaultFindManyLimit ?? 100;
+			if (isUnique) limit = 1;
+			else if (typeof join === "object" && typeof join.limit === "number") limit = join.limit;
+			transformedJoin[getModelName(model)] = {
+				modelKey: model,
+				on: {
+					from,
+					to
+				},
+				limit,
+				relation: isUnique ? "one-to-one" : "one-to-many"
+			};
+		}
+		return {
+			join: transformedJoin,
+			select
+		};
+	};
+	/**
+	* Handle joins by making separate queries and combining results (fallback for adapters that don't support native joins).
+	*/
+	const handleFallbackJoin = async ({ baseModel, baseData, joinModel, specificJoinConfig: joinConfig }) => {
+		if (!baseData) return baseData;
+		const modelKey = joinConfig.modelKey ?? getDefaultModelName(joinModel);
+		const modelName = getModelName(modelKey);
+		const field = joinConfig.on.to;
+		const value = baseData[getDefaultFieldName({
+			field: joinConfig.on.from,
+			model: baseModel
+		})];
+		if (value === null || value === void 0) return joinConfig.relation === "one-to-one" ? null : [];
+		let result;
+		const where = transformWhereClause({
+			model: modelKey,
+			where: [{
+				field,
+				value,
+				operator: "eq",
+				connector: "AND"
+			}],
+			action: "findOne"
+		});
+		try {
+			if (joinConfig.relation === "one-to-one") result = await withSpan(`db findOne ${modelName}`, {
+				[ATTR_DB_OPERATION_NAME]: "findOne",
+				[ATTR_DB_COLLECTION_NAME]: modelName
+			}, () => adapterInstance.findOne({
+				model: modelName,
+				modelKey,
+				where
+			}));
+			else {
+				const limit = joinConfig.limit ?? options.advanced?.database?.defaultFindManyLimit ?? 100;
+				result = await withSpan(`db findMany ${modelName}`, {
+					[ATTR_DB_OPERATION_NAME]: "findMany",
+					[ATTR_DB_COLLECTION_NAME]: modelName
+				}, () => adapterInstance.findMany({
+					model: modelName,
+					modelKey,
+					where,
+					limit
+				}));
+			}
+		} catch (error) {
+			logger.error(`Failed to query fallback join for model ${modelName}:`, {
+				where,
+				limit: joinConfig.limit
+			});
+			throw error;
+		}
+		return result;
+	};
+	const adapterInstance = customAdapter({
+		options,
+		schema,
+		debugLog,
+		getFieldName,
+		getModelName,
+		getDefaultModelName,
+		getDefaultFieldName,
+		getFieldAttributes,
+		transformInput,
+		transformOutput,
+		transformWhereClause
+	});
+	let lazyLoadTransaction = null;
+	const atomicFallbacks = createAtomicFallbacks({
+		adapter: adapterInstance,
+		adapterId: config.adapterId,
+		mapKeysTransformInput: config.mapKeysTransformInput,
+		mapKeysTransformOutput: config.mapKeysTransformOutput,
+		getFieldName,
+		transformOutput,
+		transformWhereClause
+	});
+	const adapter = {
+		transaction: async (cb) => {
+			if (!lazyLoadTransaction) if (!config.transaction) lazyLoadTransaction = createAsIsTransaction(adapter);
+			else {
+				logger.debug(`[${config.adapterName}] - Using provided transaction implementation.`);
+				lazyLoadTransaction = config.transaction;
+			}
+			return lazyLoadTransaction(cb);
+		},
+		create: async ({ data: unsafeData, model: inputModel, select, forceAllowId = false }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			if ("id" in unsafeData && typeof unsafeData.id !== "undefined" && !forceAllowId) {
+				logger.warn(`[${config.adapterName}] - You are trying to create a record with an id. This is not allowed as we handle id generation for you, unless you pass in the \`forceAllowId\` parameter. The id will be ignored.`);
+				const stack = (/* @__PURE__ */ new Error()).stack?.split("\n").filter((_, i) => i !== 1).join("\n").replace("Error:", "Create method with `id` being called at:");
+				console.log(stack);
+				unsafeData.id = void 0;
+			}
+			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 4)}`, `${formatMethod("create")} ${formatAction("Unsafe Input")}:`, {
+				model,
+				data: unsafeData
+			});
+			let data = unsafeData;
+			if (!config.disableTransformInput) data = await transformInput(unsafeData, modelKey, "create", forceAllowId);
+			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 4)}`, `${formatMethod("create")} ${formatAction("Parsed Input")}:`, {
+				model,
+				data
+			});
+			const res = await withSpan(`db create ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "create",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.create({
+				data,
+				model,
+				modelKey
+			}));
+			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 4)}`, `${formatMethod("create")} ${formatAction("DB Result")}:`, {
+				model,
+				res
+			});
+			let transformed = res;
+			if (!config.disableTransformOutput) transformed = await transformOutput(res, modelKey, select, void 0);
+			debugLog({ method: "create" }, `${formatTransactionId(thisTransactionId)} ${formatStep(4, 4)}`, `${formatMethod("create")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: transformed
+			});
+			return transformed;
+		},
+		update: async ({ model: inputModel, where: unsafeWhere, update: unsafeData }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "update"
+			});
+			if (where.length === 0) return null;
+			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 4)}`, `${formatMethod("update")} ${formatAction("Unsafe Input")}:`, {
+				model,
+				data: unsafeData
+			});
+			let data = unsafeData;
+			if (!config.disableTransformInput) data = await transformInput(unsafeData, modelKey, "update");
+			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 4)}`, `${formatMethod("update")} ${formatAction("Parsed Input")}:`, {
+				model,
+				data
+			});
+			const res = await withSpan(`db update ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "update",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.update({
+				model,
+				modelKey,
+				where,
+				update: data
+			}));
+			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 4)}`, `${formatMethod("update")} ${formatAction("DB Result")}:`, {
+				model,
+				data: res
+			});
+			let transformed = res;
+			if (!config.disableTransformOutput) transformed = await transformOutput(res, modelKey, void 0, void 0);
+			debugLog({ method: "update" }, `${formatTransactionId(thisTransactionId)} ${formatStep(4, 4)}`, `${formatMethod("update")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: transformed
+			});
+			return transformed;
+		},
+		updateMany: async ({ model: inputModel, where: unsafeWhere, update: unsafeData }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "updateMany"
+			});
+			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 4)}`, `${formatMethod("updateMany")} ${formatAction("Unsafe Input")}:`, {
+				model,
+				data: unsafeData
+			});
+			let data = unsafeData;
+			if (!config.disableTransformInput) data = await transformInput(unsafeData, modelKey, "update");
+			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 4)}`, `${formatMethod("updateMany")} ${formatAction("Parsed Input")}:`, {
+				model,
+				data
+			});
+			const updatedCount = await withSpan(`db updateMany ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "updateMany",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.updateMany({
+				model,
+				modelKey,
+				where,
+				update: data
+			}));
+			if (typeof updatedCount !== "number" || !Number.isFinite(updatedCount)) throw new BetterAuthError(`Adapter "${config.adapterId}" updateMany must return a finite number affected row count.`);
+			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 4)}`, `${formatMethod("updateMany")} ${formatAction("DB Result")}:`, {
+				model,
+				data: updatedCount
+			});
+			debugLog({ method: "updateMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(4, 4)}`, `${formatMethod("updateMany")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: updatedCount
+			});
+			return updatedCount;
+		},
+		findOne: async ({ model: inputModel, where: unsafeWhere, select, join: unsafeJoin }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "findOne"
+			});
+			let join;
+			let passJoinToAdapter = true;
+			if (!config.disableTransformJoin) {
+				const result = transformJoinClause(modelKey, unsafeJoin, select);
+				if (result) {
+					join = result.join;
+					select = result.select;
+				}
+				if (!options.advanced?.database?.joins && join && Object.keys(join).length > 0) passJoinToAdapter = false;
+			} else join = unsafeJoin;
+			debugLog({ method: "findOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("findOne")}:`, {
+				model,
+				where,
+				select,
+				join
+			});
+			const res = await withSpan(`db findOne ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "findOne",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.findOne({
+				model,
+				modelKey,
+				where,
+				select,
+				join: passJoinToAdapter ? join : void 0
+			}));
+			debugLog({ method: "findOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("findOne")} ${formatAction("DB Result")}:`, {
+				model,
+				data: res
+			});
+			let transformed = res;
+			if (!config.disableTransformOutput) transformed = await transformOutput(res, modelKey, select, join);
+			debugLog({ method: "findOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("findOne")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: transformed
+			});
+			return transformed;
+		},
+		findMany: async ({ model: inputModel, where: unsafeWhere, limit: unsafeLimit, select, sortBy, offset, join: unsafeJoin }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const limit = unsafeLimit ?? options.advanced?.database?.defaultFindManyLimit ?? 100;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "findMany"
+			});
+			let join;
+			let passJoinToAdapter = true;
+			if (!config.disableTransformJoin) {
+				const result = transformJoinClause(modelKey, unsafeJoin, select);
+				if (result) {
+					join = result.join;
+					select = result.select;
+				}
+				if (!options.advanced?.database?.joins && join && Object.keys(join).length > 0) passJoinToAdapter = false;
+			} else join = unsafeJoin;
+			debugLog({ method: "findMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("findMany")}:`, {
+				model,
+				where,
+				limit,
+				sortBy,
+				offset,
+				join
+			});
+			const res = await withSpan(`db findMany ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "findMany",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.findMany({
+				model,
+				modelKey,
+				where,
+				limit,
+				select,
+				sortBy,
+				offset,
+				join: passJoinToAdapter ? join : void 0
+			}));
+			debugLog({ method: "findMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("findMany")} ${formatAction("DB Result")}:`, {
+				model,
+				data: res
+			});
+			let transformed = res;
+			if (!config.disableTransformOutput) transformed = await Promise.all(res.map(async (r) => {
+				return await transformOutput(r, modelKey, void 0, join);
+			}));
+			debugLog({ method: "findMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("findMany")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: transformed
+			});
+			return transformed;
+		},
+		delete: async ({ model: inputModel, where: unsafeWhere }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "delete"
+			});
+			debugLog({ method: "delete" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 2)}`, `${formatMethod("delete")}:`, {
+				model,
+				where
+			});
+			await withSpan(`db delete ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "delete",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.delete({
+				model,
+				modelKey,
+				where
+			}));
+			debugLog({ method: "delete" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 2)}`, `${formatMethod("delete")} ${formatAction("DB Result")}:`, { model });
+		},
+		deleteMany: async ({ model: inputModel, where: unsafeWhere }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "deleteMany"
+			});
+			debugLog({ method: "deleteMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 2)}`, `${formatMethod("deleteMany")} ${formatAction("DeleteMany")}:`, {
+				model,
+				where
+			});
+			const res = await withSpan(`db deleteMany ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "deleteMany",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.deleteMany({
+				model,
+				modelKey,
+				where
+			}));
+			debugLog({ method: "deleteMany" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 2)}`, `${formatMethod("deleteMany")} ${formatAction("DB Result")}:`, {
+				model,
+				data: res
+			});
+			return res;
+		},
+		consumeOne: async ({ model: inputModel, where: unsafeWhere }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "consumeOne"
+			});
+			debugLog({ method: "consumeOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("consumeOne")} ${formatAction("ConsumeOne")}:`, {
+				model,
+				where
+			});
+			const res = await withSpan(`db consumeOne ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "consumeOne",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.consumeOne ? adapterInstance.consumeOne({
+				model,
+				modelKey,
+				where
+			}) : atomicFallbacks.consumeOne({
+				model,
+				modelKey,
+				where
+			}));
+			debugLog({ method: "consumeOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("consumeOne")} ${formatAction("DB Result")}:`, {
+				model,
+				data: res
+			});
+			let transformed = res;
+			if (!config.disableTransformOutput && res) transformed = await transformOutput(res, modelKey, void 0, void 0);
+			debugLog({ method: "consumeOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("consumeOne")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: transformed
+			});
+			return transformed;
+		},
+		incrementOne: async ({ model: inputModel, where: unsafeWhere, increment: unsafeIncrement, set: unsafeSet }) => {
+			const hasIncrement = Object.keys(unsafeIncrement).length > 0;
+			const hasSet = !!unsafeSet && Object.keys(unsafeSet).length > 0;
+			if (!hasIncrement && !hasSet) throw new BetterAuthError("incrementOne requires a non-empty `increment` or `set`; both were empty.");
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "incrementOne"
+			});
+			debugLog({ method: "incrementOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 3)}`, `${formatMethod("incrementOne")} ${formatAction("IncrementOne")}:`, {
+				model,
+				where,
+				increment: unsafeIncrement,
+				set: unsafeSet
+			});
+			const mappedKeys = config.mapKeysTransformInput ?? {};
+			const increment = {};
+			for (const [field, delta] of Object.entries(unsafeIncrement)) increment[mappedKeys[field] || getFieldName({
+				model: modelKey,
+				field
+			})] = delta;
+			let set;
+			if (unsafeSet && !config.disableTransformInput) set = await transformInput(unsafeSet, modelKey, "update");
+			else set = unsafeSet;
+			if (Object.keys(increment).length === 0 && (!set || Object.keys(set).length === 0)) throw new BetterAuthError("incrementOne resolved to an empty update: every increment/set field was unknown to the schema or transformed away.");
+			const res = await withSpan(`db incrementOne ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "incrementOne",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.incrementOne ? adapterInstance.incrementOne({
+				model,
+				modelKey,
+				where,
+				increment,
+				set
+			}) : atomicFallbacks.incrementOne({
+				model,
+				modelKey,
+				where,
+				increment,
+				set
+			}));
+			debugLog({ method: "incrementOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 3)}`, `${formatMethod("incrementOne")} ${formatAction("DB Result")}:`, {
+				model,
+				data: res
+			});
+			let transformed = res;
+			if (!config.disableTransformOutput && res) transformed = await transformOutput(res, modelKey, void 0, void 0);
+			debugLog({ method: "incrementOne" }, `${formatTransactionId(thisTransactionId)} ${formatStep(3, 3)}`, `${formatMethod("incrementOne")} ${formatAction("Parsed Result")}:`, {
+				model,
+				data: transformed
+			});
+			return transformed;
+		},
+		count: async ({ model: inputModel, where: unsafeWhere }) => {
+			transactionId++;
+			const thisTransactionId = transactionId;
+			const modelKey = getDefaultModelName(inputModel);
+			const model = getModelName(modelKey);
+			const where = transformWhereClause({
+				model: modelKey,
+				where: unsafeWhere,
+				action: "count"
+			});
+			debugLog({ method: "count" }, `${formatTransactionId(thisTransactionId)} ${formatStep(1, 2)}`, `${formatMethod("count")}:`, {
+				model,
+				where
+			});
+			const res = await withSpan(`db count ${model}`, {
+				[ATTR_DB_OPERATION_NAME]: "count",
+				[ATTR_DB_COLLECTION_NAME]: model
+			}, () => adapterInstance.count({
+				model,
+				modelKey,
+				where
+			}));
+			debugLog({ method: "count" }, `${formatTransactionId(thisTransactionId)} ${formatStep(2, 2)}`, `${formatMethod("count")}:`, {
+				model,
+				data: res
+			});
+			return res;
+		},
+		createSchema: adapterInstance.createSchema ? async (_, file) => {
+			const tables = getAuthTables(options);
+			if (options.secondaryStorage && !options.session?.storeSessionInDatabase) delete tables.session;
+			return adapterInstance.createSchema({
+				file,
+				tables
+			});
+		} : void 0,
+		options: {
+			adapterConfig: config,
+			...adapterInstance.options ?? {}
+		},
+		id: config.adapterId,
+		...config.debugLogs?.isRunningAdapterTests ? { adapterTestDebugLogs: {
+			resetDebugLogs() {
+				debugLogs = debugLogs.filter((log) => log.instance !== uniqueAdapterFactoryInstanceId);
+			},
+			printDebugLogs() {
+				const separator = `─`.repeat(80);
+				const logs = debugLogs.filter((log) => log.instance === uniqueAdapterFactoryInstanceId);
+				if (logs.length === 0) return;
+				const log = logs.reverse().map((log) => {
+					log.args[0] = `\n${log.args[0]}`;
+					return [...log.args, "\n"];
+				}).reduce((prev, curr) => {
+					return [...curr, ...prev];
+				}, [`\n${separator}`]);
+				console.log(...log);
+			}
+		} } : {}
+	};
+	return adapter;
+};
+function formatTransactionId(transactionId) {
+	if (getColorDepth() < 8) return `#${transactionId}`;
+	return `${TTY_COLORS.fg.magenta}#${transactionId}${TTY_COLORS.reset}`;
+}
+function formatStep(step, total) {
+	return `${TTY_COLORS.bg.black}${TTY_COLORS.fg.yellow}[${step}/${total}]${TTY_COLORS.reset}`;
+}
+function formatMethod(method) {
+	return `${TTY_COLORS.bright}${method}${TTY_COLORS.reset}`;
+}
+function formatAction(action) {
+	return `${TTY_COLORS.dim}(${action})${TTY_COLORS.reset}`;
+}
+//#endregion
+export { assertCryptoKey as $, unknown as $n, utf8ToBytes as $t, runtimeSchemaCheckFor as A, userSchema as An, JWKInvalid as At, toBufferSource as B, array as Bn, uint32be as Bt, getCurrentAdapter as C, getBooleanEnvVar as Cn, validateCrit as Ct, checksSchema as D, isTest as Dn, JOSENotSupported as Dt, runWithTransaction as E, isProduction as En, JOSEAlgNotAllowed as Et, hasRequestState as F, kAPIErrorHeaderSymbol as Fn, concat as Ft, jwtClaim as G, looseObject as Gn, anumber as Gt, filterOutputFields as H, email as Hn, abytes as Ht, runWithRequestState as I, BASE_ERROR_CODES as In, decoder as It, jwsAlgorithm as J, optional as Jn, clean as Jt, jwtClaimsSetBytes as K, number as Kn, aoutput as Kt, hex as L, boolean as Ln, digest as Lt, diffSchema as M, getAuthTables as Mn, JWTClaimValidationFailed as Mt, getExpectedSchema as N, APIError as Nn, JWTExpired as Nt, createSchemaCheck as O, getRuntimeName as On, JWEDecryptionFailed as Ot, defineRequestState as P, BetterAuthError as Pn, JWTInvalid as Pt, jweEncryption as Q, union as Qn, rotr as Qt, base64 as R, string as Rn, encode$1 as Rt, ATTR_OPERATION_ID as S, env$1 as Sn, validateB64 as St, runWithAdapter as T, isDevelopment as Tn, encode as Tt, jwtVerify as U, ipv4 as Un, aexists as Ut, safeJSONParse as V, boolean$1 as Vn, uint64be as Vt, JWTClaimsBuilder as W, literal as Wn, ahash as Wt, isJWECEKTransport as X, strictObject as Xn, createView as Xt, JWE as Y, record as Yn, createHasher as Yt, jweAlgorithm as Z, string$1 as Zn, oidNist as Zt, ATTR_CONTEXT as _, createLogger as _n, isDisjoint as _t, supportsIdTokenSignIn as a, normalizePathname as an, isKeyLike as at, ATTR_HTTP_RESPONSE_STATUS_CODE as b, getBetterAuthVersion as bn, serializeJoseHeader as bt, additionalAuthorizationParamsSchema as c, createAuthMiddleware as cn, prepareKey as ct, isLoopbackHost as d, tryGetCurrentAuthEndpointContext as dn, JWE_RECOGNIZED as dt, createRateLimitKey as en, validate as er, checkCryptoKey as et, redactSecondaryStorageErrors as f, isAPIError as fn, JWS_RECOGNIZED as ft, createWithSpan as g, getWebcryptoSubtle as gn, encodeAsciiMember as gt, createRandomStringGenerator as h, serializeCookie as hn, decodeBase64url as ht, getAuthStateVerificationIdentifier as i, appendQueryParams as in, isCryptoKey as it, schemaCheckFor as j, sessionSchema as jn, JWSInvalid as jt, registerSchemaCheck as k, isWorkerd as kn, JWEInvalid as kt, mergeScopes as l, getCurrentAuthEndpointContext as ln, rawKey as lt, generateId as m, toResponse as mn, assertUint8Array as mt, SocialProviderListEnum as n, getIP as nn, checkUsage as nt, verifyProviderIdToken as o, HIDE_METADATA as on, isKeyObject as ot, encodeDeterministicId as p, createRouter$1 as pn, assertNotSet as pt, validateClaimsSet as q, object as qn, bytesToHex as qt, socialProviders as r, deprecate as rn, invalidKeyInput as rt, betterFetch as s, createAuthEndpoint as sn, jwkToKey as st, createAdapterFactory as t, findInvalidTrustedProxies as tn, NullProtoObj as tr, checkModulusLength as tt, parseStringBoolean as u, runWithEndpointContext as un, snapshotJwk as ut, ATTR_DB_COLLECTION_NAME as v, logger as vn, isObject as vt, queueAfterTransactionHook as w, getEnvVar as wn, validateCritDuplicates as wt, ATTR_HTTP_ROUTE as x, ENV as xn, validateAlgorithms as xt, ATTR_HOOK_TYPE as y, shouldPublishLog as yn, parseJoseHeader as yt, base64Url as z, any as zn, encoder as zt };
