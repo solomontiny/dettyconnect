@@ -140,7 +140,6 @@ export const getFeaturedEvents = createServerFn({ method: "GET" })
         LEFT JOIN ticket_types tt ON tt.event_id = e.id
         WHERE e.status = 'published'
         AND e.starts_at >= NOW()
-        AND e.is_featured = true
         GROUP BY e.id
         ORDER BY e.starts_at ASC
         LIMIT 6

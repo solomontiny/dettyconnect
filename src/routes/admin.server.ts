@@ -54,18 +54,19 @@ async function getAdminUserId(): Promise<string | null> {
   if (!session?.user) return null;
   if (!db) throw new Error("Admin authorization is unavailable");
 
-  // Check if user has admin role via user_profile_map (Better Auth text ID -> profile UUID)
-  const profileId = await getProfileIdFromAuthUserId(session.user.id);
-  if (!profileId) return null;
-
+  // Check if user has admin role via user_roles (Better Auth text ID -> role)
+  // Direct lookup since user_roles.user_id references auth.users(id)
   const rolesResult = await db.execute(sql`
     SELECT ur.role
     FROM user_roles ur
-    WHERE ur.user_id = ${profileId}::uuid
+    WHERE ur.user_id = ${session.user.id}::uuid
   `);
   const isAdmin =
     rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
   if (!isAdmin) return null;
+
+  // Try to get profile ID for additional operations (optional - admin access granted regardless)
+  const profileId = await getProfileIdFromAuthUserId(session.user.id);
 
   return session.user.id;
 }
