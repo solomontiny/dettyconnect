@@ -4,6 +4,7 @@
   },
   "cloudflare": {
     "deployConfig": false,
-    "nodeCompat": true
+    "nodeCompat": true,
+    "secrets": ["DATABASE_URL", "BETTER_AUTH_SECRET"]
   }
 }
