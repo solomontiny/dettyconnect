@@ -9,6 +9,7 @@ directory = ".output.build/public"
 [vars]
 VITE_BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
 BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
+BETTER_AUTH_SECRET = "production-secret-change-really-this-time"
 NODE_ENV = "production"
 ALLOW_UNVERIFIED_WORKERS_DEV_TESTING = "true"
 

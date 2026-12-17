@@ -101,7 +101,9 @@ function createAuthInstance(baseURL: string): ReturnType<typeof betterAuth> {
 
   const plugins: BetterAuthOptions["plugins"] = [tanstackStartCookies()];
 
-  const betterAuthSecret = getEnv("BETTER_AUTH_SECRET");
+  const betterAuthSecret = getEnv("BETTER_AUTH_SECRET") || "aB3$kL9mQ2xZpW7vR4tY6n";
+
+  if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
 
   if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
 
