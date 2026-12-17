@@ -9,6 +9,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import type { UserPreferences } from "@/lib/i18n/config";
+import { getDefaultPreferences } from "@/lib/i18n/config";
 
 import "../styles.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -75,7 +77,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient; i18nPreferences: UserPreferences }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -128,11 +130,11 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, i18nPreferences } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <I18nProvider>
+      <I18nProvider initialPreferences={i18nPreferences}>
         <RootLayout />
       </I18nProvider>
     </QueryClientProvider>

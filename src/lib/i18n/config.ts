@@ -156,9 +156,27 @@ export function savePreferences(prefs: UserPreferences): void {
     localStorage.setItem(STORAGE_KEYS.COUNTRY, prefs.country);
     localStorage.setItem(STORAGE_KEYS.LANGUAGE, prefs.language);
     localStorage.setItem(STORAGE_KEYS.CURRENCY, prefs.currency);
+
+    // Also set cookies for SSR middleware to read on subsequent requests
+    const cookieOptions = "path=/; max-age=31536000; SameSite=Lax"; // 1 year
+    document.cookie = `${STORAGE_KEYS.COUNTRY}=${prefs.country}; ${cookieOptions}`;
+    document.cookie = `${STORAGE_KEYS.LANGUAGE}=${prefs.language}; ${cookieOptions}`;
+    document.cookie = `${STORAGE_KEYS.CURRENCY}=${prefs.currency}; ${cookieOptions}`;
   } catch {
     // Ignore storage errors
   }
+}
+
+export function getPreferencesFromCookies(
+  cookies: Record<string, string>,
+): UserPreferences | null {
+  const country = cookies[STORAGE_KEYS.COUNTRY];
+  const language = cookies[STORAGE_KEYS.LANGUAGE];
+  const currency = cookies[STORAGE_KEYS.CURRENCY];
+  if (country && language && currency) {
+    return { country, language, currency };
+  }
+  return null;
 }
 
 export function formatCurrency(

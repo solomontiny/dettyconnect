@@ -1,22 +1,15 @@
 name = "dettyconnect"
 compatibility_date = "2026-11-24"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
 
 [assets]
 directory = ".output.build/public"
 
 [vars]
-# Public auth URL fallback; do not put secrets in VITE_* variables.
 VITE_BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
-
-# Runtime non-secret settings.
 BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
 NODE_ENV = "production"
-# Temporary workers.dev testing only. The auth policy ignores this unless
-# BETTER_AUTH_URL is exactly the DETTYCONNECT workers.dev origin.
 ALLOW_UNVERIFIED_WORKERS_DEV_TESTING = "true"
-
-# Configure these as encrypted Cloudflare secrets, not [vars]:
-# DATABASE_URL, BETTER_AUTH_SECRET, PAYSTACK_SECRET_KEY, RESEND_API_KEY
 
 main = ".output.build/server/index.mjs"
