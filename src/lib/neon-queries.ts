@@ -2,6 +2,8 @@ import { db } from "./db-http";
 import { sql } from "drizzle-orm";
 import { type EventItem } from "./events";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function toIsoString(value: unknown, fallback: string = new Date(0).toISOString()): string {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string" && value.length > 0) return value;
@@ -1959,4 +1961,28 @@ export async function getUserRolesByAuthId(authUserId: string): Promise<string[]
   `);
 
   return rolesResult.rows.map((r) => r["role"] as string);
+}
+
+export async function resolveProfileId(
+  authUserId: string | null | undefined,
+): Promise<string | null> {
+  if (!authUserId) return null;
+
+  const mapped = await db.execute(sql`
+    SELECT profile_id FROM user_profile_map WHERE user_id = ${authUserId}
+  `);
+  if (mapped.rows[0]) {
+    return mapped.rows[0]["profile_id"] as string;
+  }
+
+  if (UUID_REGEX.test(authUserId)) {
+    const profile = await db.execute(sql`
+      SELECT id FROM profiles WHERE id = ${authUserId}::uuid
+    `);
+    if (profile.rows[0]) {
+      return profile.rows[0]["id"] as string;
+    }
+  }
+
+  return null;
 }

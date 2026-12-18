@@ -14,6 +14,7 @@ import {
   getAdminTickets,
   getAdminTicketStats,
   createEvent,
+  resolveProfileId,
 } from "@/lib/neon-queries";
 import { geocodeEventLocation } from "@/lib/geocoding";
 
@@ -54,19 +55,19 @@ async function getAdminUserId(): Promise<string | null> {
   if (!session?.user) return null;
   if (!db) throw new Error("Admin authorization is unavailable");
 
-  // Check if user has admin role via user_roles (Better Auth text ID -> role)
-  // Direct lookup since user_roles.user_id references auth.users(id)
+  // Resolve Better Auth user ID to profile ID via user_profile_map
+  const profileId = await resolveProfileId(session.user.id);
+  if (!profileId) return null;
+
+  // Check if user has admin role via user_roles (using profile ID)
   const rolesResult = await db.execute(sql`
     SELECT ur.role
     FROM user_roles ur
-    WHERE ur.user_id = ${session.user.id}::uuid
+    WHERE ur.user_id = ${profileId}::uuid
   `);
   const isAdmin =
     rolesResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ?? false;
   if (!isAdmin) return null;
-
-  // Try to get profile ID for additional operations (optional - admin access granted regardless)
-  const profileId = await getProfileIdFromAuthUserId(session.user.id);
 
   return session.user.id;
 }

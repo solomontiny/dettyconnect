@@ -318,7 +318,11 @@ function AdvertisementSection() {
 }
 
 function EventPosterCarousel() {
-  const { data: featuredEvents, isLoading } = useQuery({
+  const {
+    data: featuredEvents,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["homepage-featured-events"],
     queryFn: () => getFeaturedEvents(),
   });
@@ -369,6 +373,66 @@ function EventPosterCarousel() {
 
   const eventsToShow = featuredEvents?.length ? featuredEvents : [];
 
+  if (isError || !eventsToShow.length) {
+    return (
+      <section className="bg-white py-12 md:py-16" aria-label="Featured events">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+                  On the calendar
+                </p>
+                <h2 className="font-display text-3xl font-bold text-black md:text-4xl">
+                  Events to explore
+                </h2>
+              </div>
+            </div>
+            <div className="hidden shrink-0 gap-2 sm:flex">
+              <button
+                type="button"
+                onClick={() => scrollCarousel(-1)}
+                aria-label="Previous event posters"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-foreground transition-colors hover:border-amber-700 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(1)}
+                aria-label="Next event posters"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-foreground transition-colors hover:border-amber-700 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+          <div
+            className="dc-carousel-track flex gap-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x pb-2"
+            aria-roledescription="carousel"
+            aria-label="Featured event posters"
+          >
+            <div
+              className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-amber-600/20 to-amber-800/20 transition-transform duration-300 hover:-translate-y-1 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] 2xl:w-[calc((100%-3.75rem)/4)]"
+              data-poster-card
+            >
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Ticket className="h-16 w-16 text-amber-700/50" />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-white md:p-5">
+                <h3 className="font-display text-xl font-bold leading-tight md:text-2xl">
+                  No featured events yet
+                </h3>
+                <p className="mt-1 text-sm text-white/85">Check back soon</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bg-white py-12 md:py-16" aria-label="Featured events">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
@@ -407,32 +471,14 @@ function EventPosterCarousel() {
             aria-roledescription="carousel"
             aria-label="Featured event posters"
           >
-            {eventsToShow.length > 0 ? (
-              eventsToShow.map((event) => (
-                <EventCardFeatured
-                  key={event.id}
-                  event={event}
-                  priority
-                  imageUrl={getHomepageArtwork(event)}
-                />
-              ))
-            ) : (
-              <div
-                className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-amber-600/20 to-amber-800/20 transition-transform duration-300 hover:-translate-y-1 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] 2xl:w-[calc((100%-3.75rem)/4)]"
-                data-poster-card
-              >
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Ticket className="h-16 w-16 text-amber-700/50" />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-4 text-white md:p-5">
-                  <h3 className="font-display text-xl font-bold leading-tight md:text-2xl">
-                    No featured events yet
-                  </h3>
-                  <p className="mt-1 text-sm text-white/85">Check back soon</p>
-                </div>
-              </div>
-            )}
+            {eventsToShow.map((event) => (
+              <EventCardFeatured
+                key={event.id}
+                event={event}
+                priority
+                imageUrl={getHomepageArtwork(event)}
+              />
+            ))}
           </div>
         </div>
       </div>
