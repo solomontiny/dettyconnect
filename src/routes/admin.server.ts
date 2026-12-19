@@ -15,6 +15,7 @@ import {
   getAdminTicketStats,
   createEvent,
   resolveProfileId,
+  getOwnerFinancialDashboard,
 } from "@/lib/neon-queries";
 import { geocodeEventLocation } from "@/lib/geocoding";
 
@@ -193,4 +194,13 @@ export const getAdminOrganizersFn = createServerFn({ method: "GET" })
       SELECT id, business_name FROM organizers ORDER BY business_name
     `);
     return result.rows as Array<{ id: string; business_name: string }>;
+  });
+
+export const getOwnerFinancialDashboardFn = createServerFn({ method: "GET" })
+  .validator((_: void) => {})
+  .handler(async () => {
+    const userId = await getAdminUserId();
+    if (!userId) throw new Error("Admin access required");
+
+    return getOwnerFinancialDashboard();
   });

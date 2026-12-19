@@ -2009,3 +2009,202 @@ export async function resolveProfileId(
 
   return null;
 }
+
+export interface PlatformSettings {
+  commission_percentage: { value: number };
+  booking_service_fee: { value: number };
+  featured_event_price: { value: number };
+  min_payout_amount: { value: number };
+  payout_processing_fee: { value: number };
+}
+
+export async function getPlatformSettings(): Promise<PlatformSettings> {
+  if (!db) throw new Error("Database not configured");
+
+  const result = await db.execute(sql`
+    SELECT key, value FROM platform_settings
+  `);
+
+  let settings: Record<string, { value: unknown }> = {};
+  for (const row of result.rows) {
+    settings[row["key"]] = { value: row["value"] };
+  }
+
+  const commissionValue = settings["commission_percentage"]?.value;
+  const bookingFeeValue = settings["booking_service_fee"]?.value;
+  const featuredValue = settings["featured_event_price"]?.value;
+  const minPayoutValue = settings["min_payout_amount"]?.value;
+  const payoutFeeValue = settings["payout_processing_fee"]?.value;
+
+  return {
+    commission_percentage: commissionValue != null
+      ? { value: Number(String(commissionValue)) }
+      : { value: 10 },
+    booking_service_fee: bookingFeeValue != null
+      ? { value: Number(String(bookingFeeValue)) }
+      : { value: 50 },
+    featured_event_price: featuredValue != null
+      ? { value: Number(String(featuredValue)) }
+      : { value: 1000 },
+    min_payout_amount: minPayoutValue != null
+      ? { value: Number(String(minPayoutValue)) }
+      : { value: 1000 },
+    payout_processing_fee: payoutFeeValue != null
+      ? { value: Number(String(payoutFeeValue)) }
+      : { value: 5 },
+  };
+}
+
+export interface OwnerFinancialDashboard {
+  grossTicketSales: number;
+  platformCommission: number;
+  bookingFees: number;
+  promotionRevenue: number;
+  paymentProcessingFees: number;
+  refundsAndChargebacks: number;
+  organiserEarnings: number;
+  pendingPayouts: number;
+  completedPayouts: number;
+  netPlatformRevenue: number;
+}
+
+export async function getOwnerFinancialDashboard(): Promise<OwnerFinancialDashboard> {
+  if (!db) throw new Error("Database not configured");
+
+  const settings = await getPlatformSettings();
+
+  // Gross ticket sales (sum of paid orders)
+  const grossSalesResult = await db.execute(sql`
+    SELECT COALESCE(SUM(amount_ngn), 0) as total FROM orders WHERE payment_status = 'paid'
+  `);
+  const grossTicketSales = Number(grossSalesResult.rows[0]?.["total"]);
+
+  // Platform commission (percentage of gross ticket sales)
+  const platformCommission = Math.round(grossTicketSales * (settings.commission_percentage.value / 100));
+
+  // Booking fees (flat fee per paid order)
+  const bookingFeesResult = await db.execute(sql`
+    SELECT COALESCE(COUNT(*) * \${settings.booking_service_fee.value}, 0) as total FROM orders WHERE payment_status = 'paid'
+  `);
+  const bookingFees = Number(bookingFeesResult.rows[0]?.["total"]);
+
+  // Promotion revenue (featured events)
+  const promotionRevenueResult = await db.execute(sql`
+    SELECT COALESCE(SUM(price_ngn), 0) as total FROM featured_events
+  `);
+  const promotionRevenue = Number(promotionRevenueResult.rows[0]?.["total"]);
+
+  // Payment processing fees (percentage of gross)
+  const paymentProcessingFees = Math.round(grossTicketSales * (settings.payout_processing_fee.value / 100));
+
+  // Refunds and chargebacks (sum of refunded orders)
+  const refundsResult = await db.execute(sql`
+    SELECT COALESCE(SUM(amount_ngn), 0) as total FROM orders WHERE payment_status = 'refunded'
+  `);
+  const refundsAndChargebacks = Number(refundsResult.rows[0]?.["total"]);
+
+  // Organiser earnings (gross - commission - booking fees portion attributable)
+  // Organiser gets: ticket price - commission
+  const organiserEarningsResult = await db.execute(sql`
+    SELECT COALESCE(SUM(o.amount_ngn * (1 - ${settings.commission_percentage.value} / 100)), 0) as total
+    FROM orders o WHERE o.payment_status = 'paid'
+  `);
+  const organiserEarnings = Number(organiserEarningsResult.rows[0]?.["total"]);
+
+  // Pending payouts (organiser earnings not yet paid out)
+  const pendingPayoutsResult = await db.execute(sql`
+    SELECT COALESCE(SUM(amount_ngn), 0) as total FROM payments WHERE status = 'verified'
+  `);
+  const pendingPayouts = Number(pendingPayoutsResult.rows[0]?.["total"]);
+
+  // Completed payouts (actually transferred)
+  const completedPayoutsResult = await db.execute(sql`
+    SELECT COALESCE(SUM(amount_ngn), 0) as total FROM payments WHERE status = 'completed'
+  `);
+  const completedPayouts = Number(completedPayoutsResult.rows[0]?.["total"]);
+
+  // Net platform revenue = gross - organiser earnings - refunds - payment processing fees
+  const netPlatformRevenue = grossTicketSales - organiserEarnings - refundsAndChargebacks - paymentProcessingFees;
+
+  return {
+    grossTicketSales,
+    platformCommission,
+    bookingFees,
+    promotionRevenue,
+    paymentProcessingFees,
+    refundsAndChargebacks,
+    organiserEarnings,
+    pendingPayouts,
+    completedPayouts,
+    netPlatformRevenue,
+  };
+}
+
+export interface Notification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  data: Record<string, unknown>;
+  is_read: boolean;
+  created_at: string;
+}
+
+export async function createNotification(
+  userId: string,
+  type: string,
+  title: string,
+  message: string,
+  data: Record<string, unknown> = {},
+): Promise<{ id: string }> {
+  if (!db) throw new Error("Database not configured");
+
+  const result = await db.execute(sql`
+    SELECT * FROM public.create_notification(${userId}, ${type}, ${title}, ${message}, ${JSON.stringify(data)})
+  `);
+
+  if (!result.rows[0]) throw new Error("Failed to create notification");
+
+  return { id: result.rows[0]["id"] as string };
+}
+
+export async function getUserNotifications(userId: string): Promise<Notification[]> {
+  if (!db) throw new Error("Database not configured");
+
+  const result = await db.execute(sql`
+    SELECT id, type, title, message, data, is_read, created_at
+    FROM notifications
+    WHERE user_id = ${userId}::uuid
+    ORDER BY created_at DESC
+  `);
+
+  return result.rows.map((row) => ({
+    id: row["id"] as string,
+    type: row["type"] as string,
+    title: row["title"] as string,
+    message: row["message"] as string,
+    data: row["data"] as Record<string, unknown>,
+    is_read: row["is_read"] as boolean,
+    created_at: row["created_at"] as string,
+  }));
+}
+
+export async function markNotificationRead(notificationId: string): Promise<boolean> {
+  if (!db) throw new Error("Database not configured");
+
+  const result = await db.execute(sql`
+    SELECT * FROM public.mark_notification_read(${notificationId})
+  `);
+
+  return result.rows[0] ? true : false;
+}
+
+export async function markAllNotificationsRead(userId: string): Promise<boolean> {
+  if (!db) throw new Error("Database not configured");
+
+  const result = await db.execute(sql`
+    SELECT * FROM public.mark_all_notifications_read(${userId})
+  `);
+
+  return result.rows[0] ? true : false;
+}

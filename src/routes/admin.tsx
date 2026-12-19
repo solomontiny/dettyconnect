@@ -523,12 +523,13 @@ function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="overview" onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
           <TabsTrigger value="tickets">Tickets</TabsTrigger>
+          <TabsTrigger value="financial">Financial</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-6">
@@ -1428,7 +1429,162 @@ function AdminDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+
+        <TabsContent value="financial" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Owner Financial Dashboard</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Gross Sales</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Platform Commission</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Booking Fees</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Promotion Revenue</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Organiser Earnings</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Pending Payouts</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Completed Payouts</p>
+                              <p className={`text-2xl font-bold text-primary`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                              <DollarSign className="h-5 w-5 text-primary" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Card key={i} className="transition-shadow hover:shadow-lg dc-interactive">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between">
+                            <div className="min-w-0">
+                              <p className="text-sm text-muted-foreground truncate">Net Platform Revenue</p>
+                              <p className={`text-2xl font-bold text-green-600`}>₦{/* amount */}</p>
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0`}>
+                              <CheckCircle className="h-5 w-5 text-green-600" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
 
       <Toaster position="bottom-right" />
     </div>
