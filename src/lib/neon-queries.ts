@@ -1462,21 +1462,44 @@ export async function applyOrganizer(
     throw new Error("You already have an organizer application");
   }
 
-  const result = await db.execute(sql`
+  // Resolve Better Auth user ID to profile ID via user_profile_map
+  const profileMapped = await db.execute(sql`
+    SELECT profile_id FROM user_profile_map WHERE user_id = ${userId}
+  `);
+
+  let profileId: string;
+  if (profileMapped.rows[0]) {
+    profileId = profileMapped.rows[0]["profile_id"] as string;
+  } else {
+    // Create profile and user_profile_map if not exists
+    const newProfile = await db.execute(sql`
+      INSERT INTO profiles (id, full_name, updated_at)
+      VALUES (gen_random_uuid(), '', NOW())
+      RETURNING id
+    `);
+    profileId = newProfile.rows[0]["id"] as string;
+    await db.execute(sql`
+      INSERT INTO user_profile_map (user_id, profile_id, created_at)
+      VALUES (${userId}, ${profileId}::uuid, NOW())
+      ON CONFLICT (user_id) DO NOTHING
+    `);
+  }
+
+  const organizerResult = await db.execute(sql`
     INSERT INTO organizers (user_id, business_name, contact_email, phone, verification_status)
-    VALUES (${userId}, ${data.business_name}, ${data.contact_email}, ${data.phone}, 'pending')
+    VALUES (${profileId}::uuid, ${data.business_name}, ${data.contact_email}, ${data.phone}, 'pending')
     RETURNING id
   `);
 
-  if (!result.rows[0]) throw new Error("Failed to create organizer");
+  if (!organizerResult.rows[0]) throw new Error("Failed to create organizer");
 
   await db.execute(sql`
     INSERT INTO user_roles (user_id, role)
-    VALUES (${userId}, 'organizer')
+    VALUES (${profileId}::uuid, 'organizer')
     ON CONFLICT (user_id, role) DO NOTHING
   `);
 
-  return { id: result.rows[0]["id"] as string };
+  return { id: organizerResult.rows[0]["id"] as string };
 }
 
 export async function getAdminStats(): Promise<{
