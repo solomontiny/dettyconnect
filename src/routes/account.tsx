@@ -20,7 +20,7 @@ import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { getUserTickets, getUserOrders, getUserProfile } from "@/lib/neon-queries";
+import { getUserTickets, getUserOrders, getUserProfile, updateUserProfileAvatar } from "@/lib/neon-queries";
 import { getAuthenticatedProfileId, getUserRoles } from "@/lib/authz";
 import { useI18n } from "@/lib/i18n";
 import type { TranslationKey } from "@/lib/i18n";
@@ -109,6 +109,7 @@ export const getUserProfileFn = createServerFn({ method: "GET" })
   });
 
 function AccountPage() {
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const { t, formatPrice } = useI18n();
   const { data: tickets, isLoading: ticketsLoading } = useQuery({
     queryKey: ["user-tickets"],
