@@ -425,7 +425,7 @@ export function Navigation() {
 
             <SheetContent
               side="right"
-              className="w-[88vw] max-w-sm border-l border-border bg-background p-6 flex flex-col"
+              className="w-[88vw] max-w-sm border-l border-border bg-background p-6 flex flex-col overflow-y-auto overflow-x-hidden"
             >
               <SheetHeader className="border-b border-border pb-4 text-left">
                 <SheetTitle className="flex items-center">

@@ -480,13 +480,58 @@ export async function createEvent(
 ): Promise<{ id: string } | null> {
   if (!db) throw new Error("Database not configured");
 
+  // Check if user has organizer record
   const organizerResult = await db.execute(sql`
-    SELECT id FROM organizers WHERE user_id = ${userId}
+    SELECT id, user_id FROM organizers WHERE user_id = ${userId}
   `);
 
-  if (!organizerResult.rows[0]) throw new Error("Not an organizer");
+  let organizerId: string;
+  let needsOrganizerCreation = false;
 
-  const organizerId = organizerResult.rows[0]["id"] as string;
+  if (!organizerResult.rows[0]) {
+    // User doesn't have an organizer record - auto-create one
+    needsOrganizerCreation = true;
+
+    // Resolve Better Auth user ID to profile ID via user_profile_map
+    const profileMapped = await db.execute(sql`
+      SELECT profile_id FROM user_profile_map WHERE user_id = ${userId}
+    `);
+
+    let profileId: string;
+    if (profileMapped.rows[0]) {
+      profileId = profileMapped.rows[0]["profile_id"] as string;
+    } else {
+      // Create profile and user_profile_map if not exists
+      const newProfile = await db.execute(sql`
+        INSERT INTO profiles (id, full_name, updated_at)
+        VALUES (gen_random_uuid(), '', NOW())
+        RETURNING id
+      `);
+      profileId = newProfile.rows[0]["id"] as string;
+      await db.execute(sql`
+        INSERT INTO user_profile_map (user_id, profile_id, created_at)
+        VALUES (${userId}, ${profileId}::uuid, NOW())
+        ON CONFLICT (user_id) DO NOTHING
+      `);
+    }
+
+    // Create organizer record with pending verification
+    const organizerCreateResult = await db.execute(sql`
+      INSERT INTO organizers (user_id, business_name, contact_email, phone, verification_status)
+      VALUES (${profileId}::uuid, '', '', '', 'pending')
+      RETURNING id
+    `);
+    organizerId = organizerCreateResult.rows[0]["id"] as string;
+
+    // Assign organizer role
+    await db.execute(sql`
+      INSERT INTO user_roles (user_id, role)
+      VALUES (${profileId}::uuid, 'organizer')
+      ON CONFLICT (user_id, role) DO NOTHING
+    `);
+  } else {
+    organizerId = organizerResult.rows[0]["id"] as string;
+  }
 
   const slug =
     data.name
@@ -2037,21 +2082,16 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
   const payoutFeeValue = settings["payout_processing_fee"]?.value;
 
   return {
-    commission_percentage: commissionValue != null
-      ? { value: Number(String(commissionValue)) }
-      : { value: 10 },
-    booking_service_fee: bookingFeeValue != null
-      ? { value: Number(String(bookingFeeValue)) }
-      : { value: 50 },
-    featured_event_price: featuredValue != null
-      ? { value: Number(String(featuredValue)) }
-      : { value: 1000 },
-    min_payout_amount: minPayoutValue != null
-      ? { value: Number(String(minPayoutValue)) }
-      : { value: 1000 },
-    payout_processing_fee: payoutFeeValue != null
-      ? { value: Number(String(payoutFeeValue)) }
-      : { value: 5 },
+    commission_percentage:
+      commissionValue != null ? { value: Number(String(commissionValue)) } : { value: 10 },
+    booking_service_fee:
+      bookingFeeValue != null ? { value: Number(String(bookingFeeValue)) } : { value: 50 },
+    featured_event_price:
+      featuredValue != null ? { value: Number(String(featuredValue)) } : { value: 1000 },
+    min_payout_amount:
+      minPayoutValue != null ? { value: Number(String(minPayoutValue)) } : { value: 1000 },
+    payout_processing_fee:
+      payoutFeeValue != null ? { value: Number(String(payoutFeeValue)) } : { value: 5 },
   };
 }
 
@@ -2080,7 +2120,9 @@ export async function getOwnerFinancialDashboard(): Promise<OwnerFinancialDashbo
   const grossTicketSales = Number(grossSalesResult.rows[0]?.["total"]);
 
   // Platform commission (percentage of gross ticket sales)
-  const platformCommission = Math.round(grossTicketSales * (settings.commission_percentage.value / 100));
+  const platformCommission = Math.round(
+    grossTicketSales * (settings.commission_percentage.value / 100),
+  );
 
   // Booking fees (flat fee per paid order)
   const bookingFeesResult = await db.execute(sql`
@@ -2095,7 +2137,9 @@ export async function getOwnerFinancialDashboard(): Promise<OwnerFinancialDashbo
   const promotionRevenue = Number(promotionRevenueResult.rows[0]?.["total"]);
 
   // Payment processing fees (percentage of gross)
-  const paymentProcessingFees = Math.round(grossTicketSales * (settings.payout_processing_fee.value / 100));
+  const paymentProcessingFees = Math.round(
+    grossTicketSales * (settings.payout_processing_fee.value / 100),
+  );
 
   // Refunds and chargebacks (sum of refunded orders)
   const refundsResult = await db.execute(sql`
@@ -2124,7 +2168,8 @@ export async function getOwnerFinancialDashboard(): Promise<OwnerFinancialDashbo
   const completedPayouts = Number(completedPayoutsResult.rows[0]?.["total"]);
 
   // Net platform revenue = gross - organiser earnings - refunds - payment processing fees
-  const netPlatformRevenue = grossTicketSales - organiserEarnings - refundsAndChargebacks - paymentProcessingFees;
+  const netPlatformRevenue =
+    grossTicketSales - organiserEarnings - refundsAndChargebacks - paymentProcessingFees;
 
   return {
     grossTicketSales,

@@ -37,6 +37,7 @@ import {
   TrendingUp,
   FileText,
   Search,
+  Upload,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -209,8 +210,63 @@ export const getOrganizerStatsFn = createServerFn({ method: "GET" })
 export const createEventFn = createServerFn({ method: "POST" })
   .validator((data: Record<string, unknown>) => data)
   .handler(async ({ data }) => {
-    const userId = await getOrganizerUserId();
-    if (!userId) throw new Error("Organizer access required");
+    // Try to get organizer user ID, auto-create if needed (for customers becoming organizers)
+    let userId = await getOrganizerUserId();
+    if (!userId) {
+      // Auto-create organizer profile for customer using the same logic as createEvent
+      if (!db) throw new Error("Database not configured");
+
+      // Resolve Better Auth user ID to profile ID via user_profile_map
+      const request = getRequest();
+      const auth = await getAuth(request);
+      const session = await auth.api.getSession({
+        headers: request.headers,
+      });
+      if (!session?.user) throw new Error("Session user not found");
+      const betterAuthUserId = session.user.id;
+      const profileMapped = await db.execute(sql`
+        SELECT profile_id FROM user_profile_map WHERE user_id = ${betterAuthUserId}
+      `);
+
+      let profileId: string;
+      if (profileMapped.rows[0]) {
+        profileId = profileMapped.rows[0]["profile_id"] as string;
+      } else {
+        // Create profile and user_profile_map if not exists
+        const newProfile = await db.execute(sql`
+          INSERT INTO profiles (id, full_name, updated_at)
+          VALUES (gen_random_uuid(), '', NOW())
+          RETURNING id
+        `);
+        profileId = newProfile.rows[0]["id"] as string;
+        // userId is guaranteed to be defined here because we only reach this point
+        // when !userId was true and we auto-created the organizer profile
+        const safeUserId = profileId;
+        await db.execute(sql`
+          INSERT INTO user_profile_map (user_id, profile_id, created_at)
+          VALUES (${safeUserId}, ${profileId}::uuid, NOW())
+          ON CONFLICT (user_id) DO NOTHING
+        `);
+      }
+
+      // Create organizer record with pending verification
+      const organizerCreateResult = await db.execute(sql`
+        INSERT INTO organizers (user_id, business_name, contact_email, phone, verification_status)
+        VALUES (${profileId}::uuid, '', '', '', 'pending')
+        RETURNING id
+      `);
+      if (!organizerCreateResult.rows[0]) {
+        throw new Error("Failed to create organizer");
+      }
+      userId = organizerCreateResult.rows[0]["id"] as string;
+
+      // Assign organizer role
+      await db.execute(sql`
+        INSERT INTO user_roles (user_id, role)
+        VALUES (${profileId}::uuid, 'organizer')
+        ON CONFLICT (user_id, role) DO NOTHING
+      `);
+    }
 
     const rawEndsAt = data["ends_at"];
     const endsAt = typeof rawEndsAt === "string" && rawEndsAt.trim() !== "" ? rawEndsAt : null;
@@ -437,6 +493,7 @@ function OrganizerDashboard() {
   });
 
   const [selectedTicketEventId, setSelectedTicketEventId] = useState<string | null>(null);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   const categories = [
     "Music",
@@ -448,6 +505,37 @@ function OrganizerDashboard() {
     "Networking",
     "Festival",
   ];
+
+  const handleOrganizerBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingBanner(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Upload failed");
+      }
+
+      setFormData((prev) => ({ ...prev, banner_url: data.url }));
+      toast.success("Poster uploaded successfully");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to upload poster");
+    } finally {
+      setUploadingBanner(false);
+      e.target.value = "";
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -715,25 +803,55 @@ function OrganizerDashboard() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="banner_url">Poster Image URL</Label>
-                  <Input
-                    id="banner_url"
-                    value={formData.banner_url}
-                    onChange={(e) => setFormData({ ...formData, banner_url: e.target.value })}
-                    placeholder="https://example.com/poster.jpg (optional)"
-                  />
-                  {formData.banner_url && (
-                    <div className="mt-2">
-                      <img
-                        src={formData.banner_url}
-                        alt="Preview"
-                        className="max-h-32 rounded-lg border border-border"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
-                    </div>
-                  )}
+                  <Label htmlFor="organizer-banner">Event Poster</Label>
+                  <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
+                    <Input
+                      id="organizer-banner"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => handleOrganizerBannerUpload(e)}
+                      disabled={uploadingBanner}
+                    />
+                    {uploadingBanner && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Uploading...
+                      </div>
+                    )}
+                    {!uploadingBanner && !formData.banner_url && (
+                      <>
+                        <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                        <p className="text-sm text-muted-foreground">
+                          Click to upload poster (max 5MB)
+                        </p>
+                        <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
+                      </>
+                    )}
+                    {formData.banner_url && (
+                      <div className="relative max-w-xs mt-2">
+                        <img
+                          src={formData.banner_url}
+                          alt="Preview"
+                          className="w-full h-auto rounded-lg border border-border"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFormData({ ...formData, banner_url: "" });
+                          }}
+                          className="absolute top-2 right-2 p-1 bg-destructive/90 text-destructive-foreground rounded-full hover:bg-destructive transition-colors"
+                          aria-label="Remove poster"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <DialogFooter className="flex-col sm:flex-row gap-3 w-full">
                   <Button
