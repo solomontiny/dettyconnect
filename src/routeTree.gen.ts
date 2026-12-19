@@ -25,6 +25,7 @@ import { Route as CheckoutOrderIdRouteImport } from './routes/checkout/$orderId'
 import { Route as EventsSlugRouteImport } from './routes/events/$slug'
 import { Route as OrganizerApplyRouteImport } from './routes/organizer/apply'
 import { Route as OrganizerCheckinRouteImport } from './routes/organizer/checkin'
+import { Route as OrganizerEventsRouteImport } from './routes/organizer/events'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
@@ -113,6 +114,11 @@ const OrganizerCheckinRoute = OrganizerCheckinRouteImport.update({
   path: '/checkin',
   getParentRoute: () => OrganizerRoute,
 } as any)
+const OrganizerEventsRoute = OrganizerEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => OrganizerRoute,
+} as any)
 const TicketsTicketIdRoute = TicketsTicketIdRouteImport.update({
   id: '/tickets/$ticketId',
   path: '/tickets/$ticketId',
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/events/$slug': typeof EventsSlugRoute
   '/organizer/apply': typeof OrganizerApplyRoute
   '/organizer/checkin': typeof OrganizerCheckinRoute
+  '/organizer/events': typeof OrganizerEventsRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/events/$slug': typeof EventsSlugRoute
   '/organizer/apply': typeof OrganizerApplyRoute
   '/organizer/checkin': typeof OrganizerCheckinRoute
+  '/organizer/events': typeof OrganizerEventsRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/events/$slug': typeof EventsSlugRoute
   '/organizer/apply': typeof OrganizerApplyRoute
   '/organizer/checkin': typeof OrganizerCheckinRoute
+  '/organizer/events': typeof OrganizerEventsRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/events/$slug'
     | '/organizer/apply'
     | '/organizer/checkin'
+    | '/organizer/events'
     | '/tickets/$ticketId'
     | '/api/auth/$'
     | '/api/auth/login'
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/events/$slug'
     | '/organizer/apply'
     | '/organizer/checkin'
+    | '/organizer/events'
     | '/tickets/$ticketId'
     | '/api/auth/$'
     | '/api/auth/login'
@@ -294,6 +305,7 @@ export interface FileRouteTypes {
     | '/events/$slug'
     | '/organizer/apply'
     | '/organizer/checkin'
+    | '/organizer/events'
     | '/tickets/$ticketId'
     | '/api/auth/$'
     | '/api/auth/login'
@@ -440,6 +452,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerCheckinRouteImport
       parentRoute: typeof OrganizerRoute
     }
+    '/organizer/events': {
+      id: '/organizer/events'
+      path: '/events'
+      fullPath: '/organizer/events'
+      preLoaderRoute: typeof OrganizerEventsRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
     '/tickets/$ticketId': {
       id: '/tickets/$ticketId'
       path: '/tickets/$ticketId'
@@ -495,11 +514,13 @@ declare module '@tanstack/react-router' {
 interface OrganizerRouteChildren {
   OrganizerApplyRoute: typeof OrganizerApplyRoute
   OrganizerCheckinRoute: typeof OrganizerCheckinRoute
+  OrganizerEventsRoute: typeof OrganizerEventsRoute
 }
 
 const OrganizerRouteChildren: OrganizerRouteChildren = {
   OrganizerApplyRoute: OrganizerApplyRoute,
   OrganizerCheckinRoute: OrganizerCheckinRoute,
+  OrganizerEventsRoute: OrganizerEventsRoute,
 }
 
 const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
