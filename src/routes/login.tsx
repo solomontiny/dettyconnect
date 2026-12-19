@@ -32,7 +32,7 @@ function LoginPage() {
         throw new Error(data.error || data.message || t("notifications.signInFailed"));
       }
       toast.success(t("notifications.welcomeBack"));
-      window.location.replace("/account");
+      window.location.replace("/");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("notifications.signInFailed"));
     } finally {
