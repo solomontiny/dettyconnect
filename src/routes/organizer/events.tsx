@@ -14,9 +14,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   getOrganizerEvents,
-  createAdminEventFn,
   updateEventStatusFn,
 } from "@/lib/neon-queries";
+import { createAdminEventFn } from "@/admin.server";
 import {
   Loader2,
   Users,

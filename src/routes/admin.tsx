@@ -49,7 +49,7 @@ import {
   updateEventStatusFn,
   createAdminEventFn,
   getAdminOrganizersFn,
-} from "./admin.server";
+} from "../admin.server";
 import {
   Loader2,
   Users,
