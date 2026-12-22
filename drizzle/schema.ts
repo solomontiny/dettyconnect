@@ -285,6 +285,26 @@ export const userProfileMap = pgTable(
   }),
 );
 
+export const uploads = pgTable(
+  "uploads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull(),
+    contentType: text("content_type").notNull(),
+    data: text("data").notNull(),
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    isPublished: boolean("is_published").notNull().default(false),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+  },
+  (t) => ({
+    userIdIdx: index("uploads_user_id_idx").on(t.userId),
+    eventIdIdx: index("uploads_event_id_idx").on(t.eventId),
+    isPublishedIdx: index("uploads_is_published_idx").on(t.isPublished),
+  }),
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),

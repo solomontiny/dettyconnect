@@ -37,3 +37,7 @@ dist-ssr
 *.sln
 *.sw?
 .neon
+
+# Kilo test files
+check_uploads.mjs
+test_upload.mjs

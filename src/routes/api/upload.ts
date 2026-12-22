@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/upload")({
       POST: async ({ request }) => {
         try {
           const auth = await getAuth(request);
-          const session = await auth.api.getSession({}, request);
+          const session = await auth.api.getSession({ headers: request.headers });
 
           if (!session?.user) {
             return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -40,15 +40,17 @@ export const Route = createFileRoute("/api/upload")({
           `);
 
           const isAdmin =
-            profileResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ??
-            false;
+            profileResult.rows?.some(
+              (r: { role: string }) => r.role === "admin",
+            ) ?? false;
           const isOrganizer =
             profileResult.rows?.some(
-              (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
+              (r: { role: string }) => r.role === "organizer" || r.role === "admin",
             ) ?? false;
           const isCustomer =
-            profileResult.rows?.some((r: Record<string, unknown>) => r["role"] === "customer") ??
-            false;
+            profileResult.rows?.some(
+              (r: { role: string }) => r.role === "customer",
+            ) ?? false;
 
           if (!isAdmin && !isOrganizer && !isCustomer) {
             return new Response(JSON.stringify({ error: "Organizer or admin access required" }), {
@@ -93,14 +95,17 @@ export const Route = createFileRoute("/api/upload")({
           // Validate file size (max 5MB)
           const maxSize = 5 * 1024 * 1024;
           if (file.size > maxSize) {
-            return new Response(JSON.stringify({ error: "File too large. Max size: 5MB" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json" },
-            });
+            return new Response(
+              JSON.stringify({ error: "File too large. Max size: 5MB" }),
+              {
+                status: 400,
+                headers: { "Content-Type": "application/json" },
+              },
+            );
           }
 
-          // Upload to storage
-          const uploadResult = await uploadToStorage(file, session.user.id);
+          // Upload to Neon PostgreSQL
+          const uploadResult = await uploadToDatabase(file, session.user.id);
 
           if (!uploadResult.success) {
             return new Response(JSON.stringify({ error: uploadResult.error }), {
@@ -109,12 +114,13 @@ export const Route = createFileRoute("/api/upload")({
             });
           }
 
+          // Return a permanent application URL for the uploaded image
           return new Response(
             JSON.stringify({
-              url: uploadResult.url,
+              url: `/api/upload?id=${uploadResult.id}`,
               fileName: uploadResult.fileName,
-              size: file.size,
-              type: file.type,
+              size: uploadResult.size,
+              type: uploadResult.type,
             }),
             {
               status: 200,
@@ -129,192 +135,117 @@ export const Route = createFileRoute("/api/upload")({
           });
         }
       },
+
+      GET: async ({ request, params }) => {
+        try {
+          const id = params.id as string || new URL(request.url).searchParams.get("id") as string;
+
+          if (!db) {
+            return new Response(JSON.stringify({ error: "Database not configured" }), {
+              status: 500,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          // Fetch the image from the uploads table
+          const result = await db.execute(sql`
+            SELECT data, content_type, file_name, size FROM uploads WHERE id = ${id}
+          `);
+
+          if (!result.rows[0]) {
+            return new Response(JSON.stringify({ error: "Image not found" }), {
+              status: 404,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          const row = result.rows[0];
+          const base64Data = row["data"] as string;
+          const contentType = row["content_type"] as string;
+          const fileName = row["file_name"] as string;
+
+          // Decode base64 to binary
+          const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, "");
+          const imageBuffer = Buffer.from(cleanBase64, "base64");
+
+          // Set cache headers for 1 day
+          const cacheControl = "public, max-age=86400, stale-while-revalidate=86400";
+
+          return new Response(imageBuffer, {
+            status: 200,
+            headers: {
+              "Content-Type": contentType,
+              "Cache-Control": cacheControl,
+              "Content-Disposition": `inline; filename="${fileName}"`,
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        } catch (error) {
+          console.error("[Image Serving] Error:", error);
+          return new Response(JSON.stringify({ error: "Failed to serve image" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
     },
   },
 });
 
-async function uploadToStorage(
-  file: File,
-  userId: string,
-): Promise<{ success: boolean; url?: string; fileName?: string; error?: string }> {
-  // Check for R2 configuration
-  const r2AccountId = process.env.R2_ACCOUNT_ID;
-  const r2AccessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const r2SecretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-  const r2BucketName = process.env.R2_BUCKET_NAME;
-  const r2PublicUrl = process.env.R2_PUBLIC_URL;
-
-  if (r2AccountId && r2AccessKeyId && r2SecretAccessKey && r2BucketName) {
-    return uploadToR2(file, userId, {
-      accountId: r2AccountId,
-      accessKeyId: r2AccessKeyId,
-      secretAccessKey: r2SecretAccessKey,
-      bucketName: r2BucketName,
-      publicUrl: r2PublicUrl,
-    });
-  }
-
-  // Check for S3 configuration
-  const s3Region = process.env.S3_REGION;
-  const s3AccessKeyId = process.env.S3_ACCESS_KEY_ID;
-  const s3SecretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
-  const s3BucketName = process.env.S3_BUCKET_NAME;
-  const s3Endpoint = process.env.S3_ENDPOINT;
-  const s3PublicUrl = process.env.S3_PUBLIC_URL;
-
-  if (s3Region && s3AccessKeyId && s3SecretAccessKey && s3BucketName) {
-    return uploadToS3(file, userId, {
-      region: s3Region,
-      accessKeyId: s3AccessKeyId,
-      secretAccessKey: s3SecretAccessKey,
-      bucketName: s3BucketName,
-      endpoint: s3Endpoint,
-      publicUrl: s3PublicUrl,
-    });
-  }
-
-  // Fallback: store as base64 in database (for small images only)
-  // This is not recommended for production but works for development
-  if (file.size <= 100 * 1024) {
-    return uploadToDatabase(file, userId);
-  }
-
-  return { success: false, error: "No storage configured. Set up R2 or S3 credentials." };
-}
-
-async function uploadToR2(
-  file: File,
-  userId: string,
-  config: {
-    accountId: string;
-    accessKeyId: string;
-    secretAccessKey: string;
-    bucketName: string;
-    publicUrl?: string;
-  },
-): Promise<{ success: boolean; url?: string; fileName?: string; error?: string }> {
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = new Uint8Array(arrayBuffer);
-
-    const fileName = `uploads/${userId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-    const publicUrl =
-      config.publicUrl ||
-      `https://${config.bucketName}.${config.accountId}.r2.cloudflarestorage.com`;
-
-    // Use AWS SDK compatible API for R2
-    const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
-    const { getSignedUrl } = await import("@aws-sdk/s3-request-presigner");
-
-    const client = new S3Client({
-      region: "auto",
-      endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId: config.accessKeyId,
-        secretAccessKey: config.secretAccessKey,
-      },
-    });
-
-    await client.send(
-      new PutObjectCommand({
-        Bucket: config.bucketName,
-        Key: fileName,
-        Body: buffer,
-        ContentType: file.type,
-        ACL: "public-read",
-      }),
-    );
-
-    return { success: true, url: `${publicUrl}/${fileName}`, fileName };
-  } catch (error) {
-    console.error("[R2 Upload] Error:", error);
-    return { success: false, error: "R2 upload failed" };
-  }
-}
-
-async function uploadToS3(
-  file: File,
-  userId: string,
-  config: {
-    region: string;
-    accessKeyId: string;
-    secretAccessKey: string;
-    bucketName: string;
-    endpoint?: string;
-    publicUrl?: string;
-  },
-): Promise<{ success: boolean; url?: string; fileName?: string; error?: string }> {
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = new Uint8Array(arrayBuffer);
-
-    const fileName = `uploads/${userId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-
-    const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
-
-    const client = new S3Client({
-      region: config.region,
-      endpoint: config.endpoint,
-      credentials: {
-        accessKeyId: config.accessKeyId,
-        secretAccessKey: config.secretAccessKey,
-      },
-    });
-
-    await client.send(
-      new PutObjectCommand({
-        Bucket: config.bucketName,
-        Key: fileName,
-        Body: buffer,
-        ContentType: file.type,
-        ACL: "public-read",
-      }),
-    );
-
-    const publicUrl =
-      config.publicUrl || `https://${config.bucketName}.s3.${config.region}.amazonaws.com`;
-    return { success: true, url: `${publicUrl}/${fileName}`, fileName };
-  } catch (error) {
-    console.error("[S3 Upload] Error:", error);
-    return { success: false, error: "S3 upload failed" };
-  }
+interface UploadResult {
+  success: boolean;
+  id: string;
+  fileName: string;
+  type: string;
+  size: number;
+  error?: string;
 }
 
 async function uploadToDatabase(
   file: File,
   userId: string,
-): Promise<{ success: boolean; url?: string; fileName?: string; error?: string }> {
+): Promise<UploadResult> {
   try {
     const arrayBuffer = await file.arrayBuffer();
     const base64 = Buffer.from(arrayBuffer).toString("base64");
     const dataUrl = `data:${file.type};base64,${base64}`;
-
     const fileName = `uploads/${userId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
 
     if (!db) throw new Error("Database not available");
 
-    // Store in a simple uploads table (create if not exists)
+    // Store in the uploads table (ensure schema exists via migration)
     await db.execute(sql`
-      CREATE TABLE IF NOT EXISTS uploads (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        user_id TEXT NOT NULL,
-        file_name TEXT NOT NULL,
-        content_type TEXT NOT NULL,
-        data_base64 TEXT NOT NULL,
-        size BIGINT NOT NULL,
-        created_at TIMESTAMPTZ DEFAULT NOW()
-      )
-    `);
-
-    await db.execute(sql`
-      INSERT INTO uploads (user_id, file_name, content_type, data_base64, size)
+      INSERT INTO uploads (user_id, file_name, content_type, data, size)
       VALUES (${userId}, ${fileName}, ${file.type}, ${dataUrl}, ${file.size})
     `);
 
-    // Return a data URL (not ideal for production but works for small images)
-    return { success: true, url: dataUrl, fileName };
+    // Get the inserted row's ID
+    const result = await db.execute(sql`
+      SELECT id FROM uploads WHERE user_id = ${userId} AND file_name = ${fileName} ORDER BY created_at DESC LIMIT 1
+    `);
+
+    const uploadedId = result.rows[0]?.id as string;
+
+    if (!uploadedId) {
+      throw new Error("Failed to retrieve uploaded image ID");
+    }
+
+    return {
+      success: true,
+      id: uploadedId,
+      fileName: file.name,
+      type: file.type,
+      size: file.size,
+    };
   } catch (error) {
     console.error("[Database Upload] Error:", error);
-    return { success: false, error: "Database upload failed" };
+    return {
+      success: false,
+      id: "",
+      fileName: "",
+      type: "",
+      size: 0,
+      error: "Database upload failed",
+    };
   }
 }
