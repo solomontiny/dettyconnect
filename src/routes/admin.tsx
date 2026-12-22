@@ -859,6 +859,18 @@ function AdminDashboard() {
                                         {status}
                                       </Button>
                                     ))}
+                                  {event.status === "draft" && (
+                                    <Button
+                                      key="edit"
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => {
+                                        toast.info("Edit functionality available via API");
+                                      }}
+                                    >
+                                      Edit
+                                    </Button>
+                                  )}
                                 </div>
                               </TableCell>
                             </TableRow>

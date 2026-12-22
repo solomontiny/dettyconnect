@@ -462,7 +462,11 @@ function NearYouPage() {
         setUserLocation({ lat, lng });
       }
     }
-  }, [search.lat, search.lng]);
+    // Set Lagos as default location when no GPS permission and no city selected
+    if (!userLocation && !search.city) {
+      setUserLocation({ lat: 6.5244, lng: 3.3792 });
+    }
+  }, [search.lat, search.lng, userLocation, search.city]);
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],

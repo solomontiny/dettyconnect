@@ -59,6 +59,8 @@ export const Route = createFileRoute("/api/upload")({
             });
           }
 
+          const profileId = profileResult.rows[0]?.profile_id;
+
           const contentType = request.headers.get("content-type");
           if (!contentType?.includes("multipart/form-data")) {
             return new Response(
@@ -105,7 +107,7 @@ export const Route = createFileRoute("/api/upload")({
           }
 
           // Upload to Neon PostgreSQL
-          const uploadResult = await uploadToDatabase(file, session.user.id);
+          const uploadResult = await uploadToDatabase(file, profileId ?? session.user.id);
 
           if (!uploadResult.success) {
             return new Response(JSON.stringify({ error: uploadResult.error }), {
