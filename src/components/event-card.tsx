@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,6 @@ export function EventCard({
   const isFeatured = variant === "featured" || event.is_featured;
 
   const navigate = useNavigate();
-
 
   const handleEdit = () => {
     onEdit?.(event);
@@ -135,32 +135,33 @@ export function EventCard({
         )}
 
         <div className="absolute top-3 right-3 flex gap-2">
-          {onEdit || onDelete && (
-            <div>
-              {onEdit && (
-                <Button
-                  variant="outline"
-                  size="icon"
-                  title="Edit Event"
-                  onClick={handleEdit}
-                  className="p-1 rounded-md hover:bg-primary/10"
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-              )}
-              {onDelete && (
-                <Button
-                  variant="destructive"
-                  size="icon"
-                  title="Delete Event"
-                  onClick={handleDelete}
-                  className="p-1 rounded-md hover:bg-red-100/20"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          )}
+          {onEdit ||
+            (onDelete && (
+              <div>
+                {onEdit && (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    title="Edit Event"
+                    onClick={handleEdit}
+                    className="p-1 rounded-md hover:bg-primary/10"
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                )}
+                {onDelete && (
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    title="Delete Event"
+                    onClick={handleDelete}
+                    className="p-1 rounded-md hover:bg-red-100/20"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            ))}
         </div>
       </div>
 
