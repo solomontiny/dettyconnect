@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { X } from "lucide-react";
+import { Edit, X, Star, Calendar, MapPin, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
-import { formatEventDateLine, formatEventPrice } from "@/lib/events";
+import { formatEventDateLine, formatEventPrice, type EventItem } from "@/lib/events";
 
 interface EventCardProps {
   event: EventItem & {
@@ -112,7 +112,7 @@ export function EventCard({
 
         {distanceLabel && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 bg-black/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-xs rounded shadow-sm">
-            <Navigate className="h-3 w-3" aria-hidden="true" />
+            <Navigate to="/events/$slug" params={{ slug: event.slug }} aria-hidden="true" />
             {distanceLabel}
           </span>
         )}
@@ -135,7 +135,7 @@ export function EventCard({
         )}
 
         <div className="absolute top-3 right-3 flex gap-2">
-          {onEdit ||
+          {onEdit !== undefined ||
             (onDelete && (
               <div>
                 {onEdit && (
@@ -149,7 +149,7 @@ export function EventCard({
                     <Edit className="h-4 w-4" />
                   </Button>
                 )}
-                {onDelete && (
+                {onDelete !== undefined && (
                   <Button
                     variant="destructive"
                     size="icon"
@@ -190,7 +190,7 @@ export function EventCard({
 
           {distanceLabel && (
             <p className="mt-1 flex items-center gap-1 truncate text-sm text-sm text-amber-700 font-medium">
-              <Navigate className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Navigate to="/events/$slug" params={{ slug: event.slug }} aria-hidden="true" />
               <span className="line-clamp-1">{distanceLabel}</span>
             </p>
           )}
@@ -240,8 +240,6 @@ export function EventCardFeatured({
       priority={priority}
       {...(imageUrl ? { imageUrl } : {})}
       variant="featured"
-      onEdit={undefined}
-      onDelete={undefined}
     />
   );
 }
@@ -254,8 +252,6 @@ export function EventCardCompact({ event, className, priority = false, imageUrl 
       priority={priority}
       {...(imageUrl ? { imageUrl } : {})}
       variant="compact"
-      onEdit={undefined}
-      onDelete={undefined}
     />
   );
 }
