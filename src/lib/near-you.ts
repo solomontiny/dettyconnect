@@ -20,8 +20,8 @@ export function normalizeDiscoverRow(row: Record<string, unknown>): Event {
       endsAt instanceof Date
         ? endsAt.toISOString()
         : typeof endsAt === "string" && endsAt.length > 0
-        ? endsAt
-        : null,
+          ? endsAt
+          : null,
     venue: String(row["venue"] ?? ""),
     address: String(row["address"] ?? ""),
     city: String(row["city"] ?? ""),
@@ -56,12 +56,7 @@ export const DATE_FILTER_OPTIONS = [
   { value: "upcoming", label: "Upcoming" },
 ] as const;
 
-export function haversineDistance(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
+export function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371; // Earth radius in km
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;

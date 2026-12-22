@@ -43,12 +43,12 @@ async function setupAdmin() {
         INSERT INTO profiles (id, full_name) VALUES (gen_random_uuid(), 'Admin User') RETURNING id
       `);
       const profileId = newProfileResult.rows[0].id;
-      
+
       await db.execute(sql`
         INSERT INTO user_profile_map (user_id, profile_id) VALUES (${userId}, ${profileId})
         ON CONFLICT (user_id) DO UPDATE SET profile_id = ${profileId}
       `);
-      
+
       // Assign admin role
       await db.execute(sql`
         INSERT INTO user_roles (user_id, role) VALUES (${profileId}, 'admin')
@@ -58,7 +58,7 @@ async function setupAdmin() {
     } else {
       const profileId = profileResult.rows[0].profile_id;
       console.log(`Found profile: ${profileId}`);
-      
+
       // Assign admin role
       await db.execute(sql`
         INSERT INTO user_roles (user_id, role) VALUES (${profileId}, 'admin')
@@ -76,7 +76,7 @@ async function setupAdmin() {
       JOIN "user" u ON u.id = upm.user_id
       WHERE u.email = ${ADMIN_EMAIL}
     `);
-    
+
     console.log("Verification:", verifyResult.rows);
     console.log("Admin setup complete!");
   } catch (error) {

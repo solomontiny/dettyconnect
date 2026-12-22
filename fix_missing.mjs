@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon } from "@neondatabase/serverless";
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -11,9 +11,9 @@ async function run() {
       created_at timestamptz DEFAULT now() NOT NULL,
       PRIMARY KEY (user_id)
     )`;
-    console.log('user_profile_map table created');
+    console.log("user_profile_map table created");
   } catch (e) {
-    console.error('user_profile_map error:', e.message);
+    console.error("user_profile_map error:", e.message);
   }
 
   // Create register_user_with_profile function
@@ -78,9 +78,9 @@ async function run() {
       END;
       $$;
     `);
-    console.log('register_user_with_profile function created');
+    console.log("register_user_with_profile function created");
   } catch (e) {
-    console.error('register_user_with_profile error:', e.message);
+    console.error("register_user_with_profile error:", e.message);
   }
 
   // Create verify_email_token function
@@ -126,9 +126,9 @@ async function run() {
       END;
       $$;
     `);
-    console.log('verify_email_token function created');
+    console.log("verify_email_token function created");
   } catch (e) {
-    console.error('verify_email_token error:', e.message);
+    console.error("verify_email_token error:", e.message);
   }
 
   // Create reset_password_with_token function
@@ -174,9 +174,9 @@ async function run() {
       END;
       $$;
     `);
-    console.log('reset_password_with_token function created');
+    console.log("reset_password_with_token function created");
   } catch (e) {
-    console.error('reset_password_with_token error:', e.message);
+    console.error("reset_password_with_token error:", e.message);
   }
 
   // Grant permissions
@@ -184,17 +184,19 @@ async function run() {
     await sql`GRANT EXECUTE ON FUNCTION public.register_user_with_profile(text, text, text, text, timestamptz, text, timestamptz) TO authenticated`;
     await sql`GRANT EXECUTE ON FUNCTION public.verify_email_token(text) TO authenticated`;
     await sql`GRANT EXECUTE ON FUNCTION public.reset_password_with_token(text, text) TO authenticated`;
-    console.log('Permissions granted');
+    console.log("Permissions granted");
   } catch (e) {
-    console.error('Grant error:', e.message);
+    console.error("Grant error:", e.message);
   }
 
   // Verify
-  const tables = await sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('user', 'session', 'account', 'verification', 'user_profile_map', 'profiles', 'user_roles')`;
-  console.log('Tables:', tables);
+  const tables =
+    await sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('user', 'session', 'account', 'verification', 'user_profile_map', 'profiles', 'user_roles')`;
+  console.log("Tables:", tables);
 
-  const funcs = await sql`SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname IN ('register_user_with_profile', 'verify_email_token', 'reset_password_with_token', 'create_order_with_inventory', 'process_payment_atomic', 'has_role')`;
-  console.log('Functions:', funcs);
+  const funcs =
+    await sql`SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname IN ('register_user_with_profile', 'verify_email_token', 'reset_password_with_token', 'create_order_with_inventory', 'process_payment_atomic', 'has_role')`;
+  console.log("Functions:", funcs);
 }
 
 run().catch(console.error);

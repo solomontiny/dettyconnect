@@ -4,11 +4,7 @@ import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
 import { getTicketmasterLagosEvents, type ExternalEventListing } from "@/lib/event-providers";
 import { format, isToday, isTomorrow, startOfWeek, endOfWeek, addDays } from "date-fns";
-import {
-  normalizeDiscoverRow,
-  type NearbyEvent,
-  haversineDistance,
-} from "@/lib/near-you";
+import { normalizeDiscoverRow, type NearbyEvent, haversineDistance } from "@/lib/near-you";
 
 const nearbySearchSchema = z.object({
   q: z.string().optional(),
@@ -28,7 +24,18 @@ type NearbyFilters = z.infer<typeof nearbySearchSchema>;
 export const getNearbyEvents = createServerFn({ method: "GET" })
   .validator((search: NearbyFilters) => search)
   .handler(async ({ data }) => {
-    const { q, category, date_filter, distance, city, lat, lng, page = "1", limit = "12", view } = data;
+    const {
+      q,
+      category,
+      date_filter,
+      distance,
+      city,
+      lat,
+      lng,
+      page = "1",
+      limit = "12",
+      view,
+    } = data;
 
     if (!db) return { events: [], totalCount: 0, page: 1, limit: 12, totalPages: 0 };
 
@@ -117,7 +124,12 @@ export const getNearbyEvents = createServerFn({ method: "GET" })
       let events = result.rows.map(normalizeDiscoverRow);
 
       // Filter by distance if user location is provided
-      if (userLat !== null && userLng !== null && !Number.isNaN(userLat) && !Number.isNaN(userLng)) {
+      if (
+        userLat !== null &&
+        userLng !== null &&
+        !Number.isNaN(userLat) &&
+        !Number.isNaN(userLng)
+      ) {
         events = events
           .map((event) => {
             if (event.latitude && event.longitude) {
@@ -204,14 +216,14 @@ export const getCities = createServerFn({ method: "GET" })
   });
 
 export const getExternalEvents = createServerFn({ method: "GET" })
-  .validator(
-    (filters: Pick<NearbyFilters, "q" | "category" | "city">) => filters,
-  )
+  .validator((filters: Pick<NearbyFilters, "q" | "category" | "city">) => filters)
   .handler(async ({ data }): Promise<ExternalEventListing[]> => {
     const apiKey =
       globalThis.__env__?.["TICKETMASTER_API_KEY"] ?? process.env["TICKETMASTER_API_KEY"];
     if (!apiKey) {
-      console.warn("[Ticketmaster] TICKETMASTER_API_KEY not configured. External event discovery disabled.");
+      console.warn(
+        "[Ticketmaster] TICKETMASTER_API_KEY not configured. External event discovery disabled.",
+      );
       return [];
     }
 

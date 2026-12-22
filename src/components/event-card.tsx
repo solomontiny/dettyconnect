@@ -1,16 +1,25 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowUpRight, Ticket, MapPin, Calendar, Star, Navigation } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatEventDateLine, formatEventPrice, type EventItem } from "@/lib/events";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { X } from "lucide-react";
+import { toast } from "sonner";
+import { formatEventDateLine, formatEventPrice } from "@/lib/events";
 
 interface EventCardProps {
-  event: EventItem & { latitude?: string | null; longitude?: string | null; distance_km?: number | null };
+  event: EventItem & {
+    latitude?: string | null;
+    longitude?: string | null;
+    distance_km?: number | null;
+  };
   className?: string | undefined;
   priority?: boolean;
   imageUrl?: string | undefined;
   variant?: "default" | "featured" | "compact";
   showDistance?: boolean;
+  onEdit?: (event: EventItem) => void;
+  onDelete?: (eventId: string) => void;
 }
 
 export function EventCard({
@@ -20,17 +29,32 @@ export function EventCard({
   imageUrl,
   variant = "default",
   showDistance = false,
+  onEdit,
+  onDelete,
 }: EventCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const priceLabel = formatEventPrice(event.ticket_types);
   const dateLabel = formatEventDateLine(event.starts_at, event.ends_at);
   const bannerUrl = imageUrl ?? event.banner_url;
   const locationLabel = [event.venue, event.city].filter(Boolean).join(", ");
-  const distanceLabel = showDistance && event.distance_km !== undefined && event.distance_km !== null
-    ? `${event.distance_km.toFixed(1)} km away`
-    : null;
+  const distanceLabel =
+    showDistance && event.distance_km !== undefined && event.distance_km !== null
+      ? `${event.distance_km.toFixed(1)} km away`
+      : null;
 
   const isFeatured = variant === "featured" || event.is_featured;
+
+  const navigate = useNavigate();
+
+
+  const handleEdit = () => {
+    onEdit?.(event);
+  };
+
+  const handleDelete = () => {
+    if (!confirm("Are you sure you want to delete this event?")) return;
+    onDelete?.(event.id);
+  };
 
   return (
     <Link
@@ -88,7 +112,7 @@ export function EventCard({
 
         {distanceLabel && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 bg-black/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-xs rounded shadow-sm">
-            <Navigation className="h-3 w-3" aria-hidden="true" />
+            <Navigate className="h-3 w-3" aria-hidden="true" />
             {distanceLabel}
           </span>
         )}
@@ -109,6 +133,35 @@ export function EventCard({
             </div>
           </div>
         )}
+
+        <div className="absolute top-3 right-3 flex gap-2">
+          {onEdit || onDelete && (
+            <div>
+              {onEdit && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  title="Edit Event"
+                  onClick={handleEdit}
+                  className="p-1 rounded-md hover:bg-primary/10"
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  title="Delete Event"
+                  onClick={handleDelete}
+                  className="p-1 rounded-md hover:bg-red-100/20"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {variant !== "compact" && (
@@ -135,8 +188,8 @@ export function EventCard({
           )}
 
           {distanceLabel && (
-            <p className="mt-1 flex items-center gap-1 truncate text-sm text-amber-700 font-medium">
-              <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <p className="mt-1 flex items-center gap-1 truncate text-sm text-sm text-amber-700 font-medium">
+              <Navigate className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="line-clamp-1">{distanceLabel}</span>
             </p>
           )}
@@ -164,7 +217,6 @@ export function EventCardSkeleton() {
           <div className="h-3 w-14 animate-pulse rounded-xs bg-secondary" />
         </div>
         <div className="h-6 w-4/5 animate-pulse rounded-xs bg-secondary" />
-        <div className="h-4 w-3/5 animate-pulse rounded-xs bg-secondary" />
         <div className="mt-2 border-t border-border/70 pt-2.5 flex justify-between">
           <div className="h-4 w-20 animate-pulse rounded-xs bg-secondary" />
           <div className="h-4 w-12 animate-pulse rounded-xs bg-secondary" />
@@ -187,6 +239,8 @@ export function EventCardFeatured({
       priority={priority}
       {...(imageUrl ? { imageUrl } : {})}
       variant="featured"
+      onEdit={undefined}
+      onDelete={undefined}
     />
   );
 }
@@ -199,6 +253,8 @@ export function EventCardCompact({ event, className, priority = false, imageUrl 
       priority={priority}
       {...(imageUrl ? { imageUrl } : {})}
       variant="compact"
+      onEdit={undefined}
+      onDelete={undefined}
     />
   );
 }

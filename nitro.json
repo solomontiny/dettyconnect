@@ -3,7 +3,7 @@
     "dir": ".output.build"
   },
   "cloudflare": {
-    "deployConfig": false,
+    "deployConfig": true,
     "nodeCompat": true,
     "secrets": ["DATABASE_URL", "BETTER_AUTH_SECRET"]
   }

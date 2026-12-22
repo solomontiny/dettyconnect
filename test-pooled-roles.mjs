@@ -1,6 +1,7 @@
-import { neon } from '@neondatabase/serverless';
+import { neon } from "@neondatabase/serverless";
 
-const DATABASE_URL = "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
+const DATABASE_URL =
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 
 const sql = neon(DATABASE_URL);
 
@@ -14,7 +15,6 @@ try {
     WHERE u.email = 'sojirin.solomon@yahoo.com'
   `;
   console.log("Pooled admin roles:", roles);
-  
 } catch (error) {
   console.error("Pooled roles test failed:", error.message);
 }

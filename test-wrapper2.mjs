@@ -19,8 +19,8 @@ export default {
       console.error("Stack:", error.stack);
       return new Response(JSON.stringify({ error: error.message, stack: error.stack }), {
         status: 500,
-        headers: { "content-type": "application/json" }
+        headers: { "content-type": "application/json" },
       });
     }
-  }
+  },
 };

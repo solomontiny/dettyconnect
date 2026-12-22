@@ -11,7 +11,7 @@ function record(error) {
 }
 var CAUSE_DEPTH_LIMIT = 5;
 var DESCRIPTION_LENGTH_LIMIT = 8e3;
-function describeError(error) {
+function describeError$1(error) {
 	const parts = [];
 	let current = error;
 	for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current != null; depth++) {
@@ -46,7 +46,7 @@ console.error = (...args) => {
 	originalConsoleError(...args.map((arg) => {
 		if (!isErrorLike(arg)) return arg;
 		record(arg);
-		return describeError(arg);
+		return describeError$1(arg);
 	}));
 };
 if (typeof globalThis.addEventListener === "function") {
@@ -95,7 +95,7 @@ function renderErrorPage() {
 }
 var serverEntryPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-Tb-8X9Uo.mjs").then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-BJQs31TV.mjs").then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function normalizeCatastrophicSsrResponse(response) {
@@ -103,7 +103,8 @@ async function normalizeCatastrophicSsrResponse(response) {
 	if (!(response.headers.get("content-type") ?? "").includes("application/json")) return response;
 	const body = await response.clone().text();
 	if (!isH3SwallowedErrorBody(body)) return response;
-	console.error(consumeLastCapturedError() ?? /* @__PURE__ */ new Error(`h3 swallowed SSR error: ${body}`));
+	const capturedError = consumeLastCapturedError();
+	console.error(capturedError ? /* @__PURE__ */ new Error(`h3 swallowed SSR error: ${body}. Captured: ${describeError(capturedError)}`) : /* @__PURE__ */ new Error(`h3 swallowed SSR error: ${body}`));
 	return new Response(renderErrorPage(), {
 		status: 500,
 		headers: { "content-type": "text/html; charset=utf-8" }

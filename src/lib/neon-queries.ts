@@ -1132,6 +1132,25 @@ export async function getUserProfile(userId: string): Promise<{
   };
 }
 
+export async function updateUserProfileName(
+  profileId: string,
+  fullName: string,
+): Promise<{ success: boolean; error?: string }> {
+  if (!db) return { success: false, error: "Database not configured" };
+
+  try {
+    await db.execute(sql`
+      UPDATE profiles
+      SET full_name = ${fullName},
+          updated_at = NOW()
+      WHERE id = ${profileId}::uuid
+    `);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Failed to update profile name" };
+  }
+}
+
 export async function getOrganizerEventsForCheckin(
   userId: string,
 ): Promise<Array<{ id: string; name: string; status: string }>> {

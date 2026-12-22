@@ -105,8 +105,6 @@ function createAuthInstance(baseURL: string): ReturnType<typeof betterAuth> {
 
   if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
 
-  if (!betterAuthSecret) throw new Error("BETTER_AUTH_SECRET not configured");
-
   const isDevelopment = getEnv("NODE_ENV") !== "production";
 
   return betterAuth({
@@ -135,10 +133,10 @@ function createAuthInstance(baseURL: string): ReturnType<typeof betterAuth> {
       updateAge: 60 * 60 * 24,
     },
     advanced: {
-      useSecureCookies: !isDevelopment,
+      useSecureCookies: true,
       defaultCookieAttributes: {
         sameSite: "lax",
-        secure: !isDevelopment,
+        secure: true,
         httpOnly: true,
       },
     },
@@ -175,7 +173,7 @@ function createAuthInstance(baseURL: string): ReturnType<typeof betterAuth> {
           "http://localhost:8089",
           "http://127.0.0.1:8089",
         ]
-      : [baseURL, "https://dettyconnect.scotttinys.workers.dev"],
+      : [baseURL],
     secret: betterAuthSecret,
     baseURL,
     plugins,
@@ -218,11 +216,17 @@ function createAuthProxy() {
         const authInstance = await getAuth(request);
         return authInstance.api.getSession(options);
       },
-      requestPasswordReset: async (options: Parameters<AuthApi["requestPasswordReset"]>[0], request?: Request) => {
+      requestPasswordReset: async (
+        options: Parameters<AuthApi["requestPasswordReset"]>[0],
+        request?: Request,
+      ) => {
         const authInstance = await getAuth(request);
         return authInstance.api.requestPasswordReset(options);
       },
-      resetPassword: async (options: Parameters<AuthApi["resetPassword"]>[0], request?: Request) => {
+      resetPassword: async (
+        options: Parameters<AuthApi["resetPassword"]>[0],
+        request?: Request,
+      ) => {
         const authInstance = await getAuth(request);
         return authInstance.api.resetPassword(options);
       },
@@ -230,7 +234,10 @@ function createAuthProxy() {
         const authInstance = await getAuth(request);
         return authInstance.api.verifyEmail(options);
       },
-      sendVerificationEmail: async (options: Parameters<AuthApi["sendVerificationEmail"]>[0], request?: Request) => {
+      sendVerificationEmail: async (
+        options: Parameters<AuthApi["sendVerificationEmail"]>[0],
+        request?: Request,
+      ) => {
         const authInstance = await getAuth(request);
         return authInstance.api.sendVerificationEmail(options);
       },

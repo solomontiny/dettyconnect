@@ -54,9 +54,7 @@ function LoginPage() {
             <h1 className="mt-1.5 font-display text-4xl font-extrabold tracking-tight text-foreground">
               {t("auth.welcomeBack")}
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t("auth.signInToAccess")}
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("auth.signInToAccess")}</p>
           </div>
 
           <div className="rounded-sm border border-border bg-background p-6 sm:p-8">
@@ -148,7 +146,9 @@ function LoginPage() {
                   <Separator />
                 </div>
                 <div className="relative flex justify-center text-[11px] uppercase tracking-[0.12em]">
-                  <span className="bg-background px-3 text-muted-foreground">{t("auth.orContinueWith")}</span>
+                  <span className="bg-background px-3 text-muted-foreground">
+                    {t("auth.orContinueWith")}
+                  </span>
                 </div>
               </div>
 

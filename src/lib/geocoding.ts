@@ -11,10 +11,10 @@ const cache = new Map<string, GeocodeResult>();
 export async function geocodeAddress(
   address: string,
   city: string = "Lagos",
-  country: string = "Nigeria"
+  country: string = "Nigeria",
 ): Promise<GeocodeResult | null> {
   const cacheKey = `${address}, ${city}, ${country}`.toLowerCase().trim();
-  
+
   if (cache.has(cacheKey)) {
     return cache.get(cacheKey)!;
   }
@@ -22,11 +22,11 @@ export async function geocodeAddress(
   try {
     const query = encodeURIComponent(`${address}, ${city}, ${country}`);
     const url = `${NOMINATIM_BASE_URL}/search?q=${query}&format=json&limit=1&addressdetails=1`;
-    
+
     const response = await fetch(url, {
       headers: {
         "User-Agent": "DETTYCONNECT/1.0 (event discovery platform)",
-        "Accept": "application/json",
+        Accept: "application/json",
       },
     });
 
@@ -35,7 +35,7 @@ export async function geocodeAddress(
       return null;
     }
 
-    const results = await response.json() as Array<{
+    const results = (await response.json()) as Array<{
       lat: string;
       lon: string;
       display_name: string;
@@ -71,17 +71,17 @@ export function getLagosCenter(): { latitude: number; longitude: number } {
 export async function geocodeEventLocation(
   venue: string,
   address: string,
-  city: string
+  city: string,
 ): Promise<{ latitude: string | null; longitude: string | null }> {
   const fullAddress = [address, venue].filter(Boolean).join(", ");
-  
+
   if (!fullAddress.trim()) {
     const lagos = getLagosCenter();
     return { latitude: String(lagos.latitude), longitude: String(lagos.longitude) };
   }
 
   const result = await geocodeAddress(fullAddress, city);
-  
+
   if (result) {
     return { latitude: String(result.latitude), longitude: String(result.longitude) };
   }

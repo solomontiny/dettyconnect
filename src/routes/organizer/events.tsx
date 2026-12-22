@@ -2,20 +2,32 @@ import { Link, useLoaderData, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption } from "@/components/ui/table";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  getOrganizerEvents,
-  updateEventStatusFn,
-} from "@/lib/neon-queries";
+import { getOrganizerEvents, updateEventStatusFn } from "@/lib/neon-queries";
 import { createAdminEventFn } from "@/admin.server";
 import {
   Loader2,
@@ -80,9 +92,8 @@ function OrganizerEventTable({ events }: { events: OrganizerEvent[] }) {
       </TableHeader>
       <TableBody>
         {events.map((event) => {
-          const ticketTypeNames = event.ticket_types
-            .map((t) => t.name)
-            .join(", ") || "No ticket types";
+          const ticketTypeNames =
+            event.ticket_types.map((t) => t.name).join(", ") || "No ticket types";
           return (
             <TableRow key={event.id}>
               <TableCell>
@@ -95,9 +106,7 @@ function OrganizerEventTable({ events }: { events: OrganizerEvent[] }) {
               <TableCell>
                 <Badge variant="default">{event.status}</Badge>
               </TableCell>
-              <TableCell>
-                {format(new Date(event.starts_at), "MMM d, yyyy")}
-              </TableCell>
+              <TableCell>{format(new Date(event.starts_at), "MMM d, yyyy")}</TableCell>
               <TableCell>{ticketTypeNames}</TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-1">
@@ -222,9 +231,7 @@ function CreateEventForm({
         <Input
           id="organizer-event-name"
           value={formData.name}
-          onChange={(e) =>
-            setFormData({ ...formData, name: e.target.value })
-          }
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           required
           placeholder="e.g., Afrobeats Festival Lagos"
         />
@@ -235,9 +242,7 @@ function CreateEventForm({
           id="organizer-event-description"
           className="min-h-[100px] sm:min-h-[120px]"
           value={formData.description}
-          onChange={(e) =>
-            setFormData({ ...formData, description: e.target.value })
-          }
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           required
           placeholder="Describe your event..."
         />
@@ -353,16 +358,12 @@ function CreateEventForm({
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Click to change poster
-                </p>
+                <p className="text-sm text-muted-foreground mt-2">Click to change poster</p>
               </>
             ) : (
               <>
                 <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  Click to upload poster (max 5MB)
-                </p>
+                <p className="text-sm text-muted-foreground">Click to upload poster (max 5MB)</p>
                 <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
               </>
             )}
@@ -402,11 +403,7 @@ function OrganizerEventsPage() {
         <p className="text-muted-foreground mt-1">Events you've created</p>
       </div>
 
-      <Button
-        variant="outline"
-        onClick={() => setCreateEventDialogOpen(true)}
-        className="mb-4"
-      >
+      <Button variant="outline" onClick={() => setCreateEventDialogOpen(true)} className="mb-4">
         <Plus className="h-4 w-4" />
         Create Event
       </Button>
@@ -436,16 +433,12 @@ function OrganizerEventsPage() {
         <div className="animate-pulse">
           <div className="h-64 bg-muted" />
         </div>
+      ) : eventsData?.events.length > 0 ? (
+        <OrganizerEventTable events={eventsData.events} />
       ) : (
-        eventsData?.events.length > 0 ? (
-          <OrganizerEventTable events={eventsData.events} />
-        ) : (
-          <div className="text-center py-16">
-            <p className="text-muted-foreground">
-              No events found. Create your first event above.
-            </p>
-          </div>
-        )
+        <div className="text-center py-16">
+          <p className="text-muted-foreground">No events found. Create your first event above.</p>
+        </div>
       )}
     </div>
   );

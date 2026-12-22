@@ -95,12 +95,8 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -257,12 +253,8 @@
           "name": "events_organizer_id_organizers_id_fk",
           "tableFrom": "events",
           "tableTo": "organizers",
-          "columnsFrom": [
-            "organizer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organizer_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -272,9 +264,7 @@
         "events_slug_unique": {
           "name": "events_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -330,12 +320,8 @@
           "name": "order_items_order_id_orders_id_fk",
           "tableFrom": "order_items",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["order_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -343,12 +329,8 @@
           "name": "order_items_ticket_type_id_ticket_types_id_fk",
           "tableFrom": "order_items",
           "tableTo": "ticket_types",
-          "columnsFrom": [
-            "ticket_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ticket_type_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -466,12 +448,8 @@
           "name": "orders_user_id_profiles_id_fk",
           "tableFrom": "orders",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -479,12 +457,8 @@
           "name": "orders_event_id_events_id_fk",
           "tableFrom": "orders",
           "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -494,9 +468,7 @@
         "orders_transaction_reference_unique": {
           "name": "orders_transaction_reference_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "transaction_reference"
-          ]
+          "columns": ["transaction_reference"]
         }
       },
       "policies": {},
@@ -560,12 +532,8 @@
           "name": "organizers_user_id_profiles_id_fk",
           "tableFrom": "organizers",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -575,9 +543,7 @@
         "organizers_user_id_unique": {
           "name": "organizers_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
+          "columns": ["user_id"]
         }
       },
       "policies": {},
@@ -641,12 +607,8 @@
           "name": "payments_order_id_orders_id_fk",
           "tableFrom": "payments",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["order_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -656,16 +618,12 @@
         "payments_order_id_unique": {
           "name": "payments_order_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "order_id"
-          ]
+          "columns": ["order_id"]
         },
         "payments_provider_reference_unique": {
           "name": "payments_provider_reference_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "provider_reference"
-          ]
+          "columns": ["provider_reference"]
         }
       },
       "policies": {},
@@ -747,12 +705,8 @@
           "name": "saved_events_user_id_profiles_id_fk",
           "tableFrom": "saved_events",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -760,12 +714,8 @@
           "name": "saved_events_event_id_events_id_fk",
           "tableFrom": "saved_events",
           "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -773,10 +723,7 @@
       "compositePrimaryKeys": {
         "saved_events_user_id_event_id_pk": {
           "name": "saved_events_user_id_event_id_pk",
-          "columns": [
-            "user_id",
-            "event_id"
-          ]
+          "columns": ["user_id", "event_id"]
         }
       },
       "uniqueConstraints": {},
@@ -845,12 +792,8 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -860,9 +803,7 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -955,12 +896,8 @@
           "name": "ticket_types_event_id_events_id_fk",
           "tableFrom": "ticket_types",
           "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1108,12 +1045,8 @@
           "name": "tickets_order_id_orders_id_fk",
           "tableFrom": "tickets",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["order_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1121,12 +1054,8 @@
           "name": "tickets_user_id_profiles_id_fk",
           "tableFrom": "tickets",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1134,12 +1063,8 @@
           "name": "tickets_event_id_events_id_fk",
           "tableFrom": "tickets",
           "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1147,12 +1072,8 @@
           "name": "tickets_ticket_type_id_ticket_types_id_fk",
           "tableFrom": "tickets",
           "tableTo": "ticket_types",
-          "columnsFrom": [
-            "ticket_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ticket_type_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1162,9 +1083,7 @@
         "tickets_qr_code_unique": {
           "name": "tickets_qr_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "qr_code"
-          ]
+          "columns": ["qr_code"]
         }
       },
       "policies": {},
@@ -1228,9 +1147,7 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -1298,12 +1215,8 @@
           "name": "user_roles_user_id_profiles_id_fk",
           "tableFrom": "user_roles",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1370,62 +1283,32 @@
     "public.app_role": {
       "name": "app_role",
       "schema": "public",
-      "values": [
-        "customer",
-        "organizer",
-        "admin",
-        "staff"
-      ]
+      "values": ["customer", "organizer", "admin", "staff"]
     },
     "public.checkin_result": {
       "name": "checkin_result",
       "schema": "public",
-      "values": [
-        "valid",
-        "already_used",
-        "invalid"
-      ]
+      "values": ["valid", "already_used", "invalid"]
     },
     "public.event_status": {
       "name": "event_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "pending",
-        "published",
-        "cancelled",
-        "rejected"
-      ]
+      "values": ["draft", "pending", "published", "cancelled", "rejected"]
     },
     "public.organizer_verification": {
       "name": "organizer_verification",
       "schema": "public",
-      "values": [
-        "pending",
-        "verified",
-        "suspended"
-      ]
+      "values": ["pending", "verified", "suspended"]
     },
     "public.payment_status": {
       "name": "payment_status",
       "schema": "public",
-      "values": [
-        "pending",
-        "paid",
-        "failed",
-        "expired",
-        "refunded"
-      ]
+      "values": ["pending", "paid", "failed", "expired", "refunded"]
     },
     "public.ticket_status": {
       "name": "ticket_status",
       "schema": "public",
-      "values": [
-        "pending_payment",
-        "valid",
-        "used",
-        "cancelled"
-      ]
+      "values": ["pending_payment", "valid", "used", "cancelled"]
     }
   },
   "schemas": {},

@@ -1,7 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
-import { getDefaultPreferences, getPreferencesFromCookies, type UserPreferences } from "@/lib/i18n/config";
+import {
+  getDefaultPreferences,
+  getPreferencesFromCookies,
+  type UserPreferences,
+} from "@/lib/i18n/config";
 
 export const getRouter = async () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.

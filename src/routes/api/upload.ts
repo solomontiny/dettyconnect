@@ -39,15 +39,16 @@ export const Route = createFileRoute("/api/upload")({
             WHERE upm.user_id = ${session.user.id}
           `);
 
-          const isAdmin = profileResult.rows?.some(
-            (r: Record<string, unknown>) => r["role"] === "admin",
-          ) ?? false;
-          const isOrganizer = profileResult.rows?.some(
-            (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
-          ) ?? false;
-          const isCustomer = profileResult.rows?.some(
-            (r: Record<string, unknown>) => r["role"] === "customer",
-          ) ?? false;
+          const isAdmin =
+            profileResult.rows?.some((r: Record<string, unknown>) => r["role"] === "admin") ??
+            false;
+          const isOrganizer =
+            profileResult.rows?.some(
+              (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
+            ) ?? false;
+          const isCustomer =
+            profileResult.rows?.some((r: Record<string, unknown>) => r["role"] === "customer") ??
+            false;
 
           if (!isAdmin && !isOrganizer && !isCustomer) {
             return new Response(JSON.stringify({ error: "Organizer or admin access required" }), {
@@ -58,10 +59,13 @@ export const Route = createFileRoute("/api/upload")({
 
           const contentType = request.headers.get("content-type");
           if (!contentType?.includes("multipart/form-data")) {
-            return new Response(JSON.stringify({ error: "Content-Type must be multipart/form-data" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json" },
-            });
+            return new Response(
+              JSON.stringify({ error: "Content-Type must be multipart/form-data" }),
+              {
+                status: 400,
+                headers: { "Content-Type": "application/json" },
+              },
+            );
           }
 
           const formData = await request.formData();
@@ -77,10 +81,13 @@ export const Route = createFileRoute("/api/upload")({
           // Validate file type
           const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
           if (!allowedTypes.includes(file.type)) {
-            return new Response(JSON.stringify({ error: "Invalid file type. Allowed: JPEG, PNG, WebP, GIF" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json" },
-            });
+            return new Response(
+              JSON.stringify({ error: "Invalid file type. Allowed: JPEG, PNG, WebP, GIF" }),
+              {
+                status: 400,
+                headers: { "Content-Type": "application/json" },
+              },
+            );
           }
 
           // Validate file size (max 5MB)
@@ -178,14 +185,22 @@ async function uploadToStorage(
 async function uploadToR2(
   file: File,
   userId: string,
-  config: { accountId: string; accessKeyId: string; secretAccessKey: string; bucketName: string; publicUrl?: string },
+  config: {
+    accountId: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    bucketName: string;
+    publicUrl?: string;
+  },
 ): Promise<{ success: boolean; url?: string; fileName?: string; error?: string }> {
   try {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = new Uint8Array(arrayBuffer);
 
     const fileName = `uploads/${userId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-    const publicUrl = config.publicUrl || `https://${config.bucketName}.${config.accountId}.r2.cloudflarestorage.com`;
+    const publicUrl =
+      config.publicUrl ||
+      `https://${config.bucketName}.${config.accountId}.r2.cloudflarestorage.com`;
 
     // Use AWS SDK compatible API for R2
     const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
@@ -220,7 +235,14 @@ async function uploadToR2(
 async function uploadToS3(
   file: File,
   userId: string,
-  config: { region: string; accessKeyId: string; secretAccessKey: string; bucketName: string; endpoint?: string; publicUrl?: string },
+  config: {
+    region: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    bucketName: string;
+    endpoint?: string;
+    publicUrl?: string;
+  },
 ): Promise<{ success: boolean; url?: string; fileName?: string; error?: string }> {
   try {
     const arrayBuffer = await file.arrayBuffer();
@@ -249,7 +271,8 @@ async function uploadToS3(
       }),
     );
 
-    const publicUrl = config.publicUrl || `https://${config.bucketName}.s3.${config.region}.amazonaws.com`;
+    const publicUrl =
+      config.publicUrl || `https://${config.bucketName}.s3.${config.region}.amazonaws.com`;
     return { success: true, url: `${publicUrl}/${fileName}`, fileName };
   } catch (error) {
     console.error("[S3 Upload] Error:", error);

@@ -598,9 +598,7 @@ function DiscoverPage() {
           <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
             {t("discover.title")}
           </h1>
-          <p className="text-muted-foreground mt-2">
-            {t("discover.subtitle")}
-          </p>
+          <p className="text-muted-foreground mt-2">{t("discover.subtitle")}</p>
         </div>
 
         <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>

@@ -1,6 +1,7 @@
-import { Client } from 'pg';
+import { Client } from "pg";
 
-const pooledUrl = 'postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require';
+const pooledUrl =
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 const client = new Client({
   connectionString: pooledUrl,
   ssl: { rejectUnauthorized: false },
@@ -9,8 +10,8 @@ const client = new Client({
 async function runMigration() {
   try {
     await client.connect();
-    console.log('Connected to database');
-    
+    console.log("Connected to database");
+
     // Create tables one by one
     const tables = [
       `CREATE TABLE IF NOT EXISTS public.organizers (
@@ -125,21 +126,21 @@ async function runMigration() {
           target_id uuid,
           details jsonb NOT NULL DEFAULT '{}'::jsonb,
           created_at timestamptz DEFAULT now() NOT NULL
-      )`
+      )`,
     ];
-    
+
     for (const tableSql of tables) {
       try {
         await client.query(tableSql);
-        console.log('Table created OK');
+        console.log("Table created OK");
       } catch (error) {
-        console.error('Table creation error:', error.message);
+        console.error("Table creation error:", error.message);
       }
     }
-    
-    console.log('All tables processed');
+
+    console.log("All tables processed");
   } catch (error) {
-    console.error('Migration error:', error.message);
+    console.error("Migration error:", error.message);
   } finally {
     await client.end();
   }

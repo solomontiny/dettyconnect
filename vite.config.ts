@@ -15,7 +15,7 @@ export default defineConfig({
   },
   nitro: {
     output: {
-      dir: ".output.build"
+      dir: ".output.build",
     },
     cloudflare: {
       deployConfig: true,

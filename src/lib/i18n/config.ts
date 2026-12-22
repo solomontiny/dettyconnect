@@ -167,9 +167,7 @@ export function savePreferences(prefs: UserPreferences): void {
   }
 }
 
-export function getPreferencesFromCookies(
-  cookies: Record<string, string>,
-): UserPreferences | null {
+export function getPreferencesFromCookies(cookies: Record<string, string>): UserPreferences | null {
   const country = cookies[STORAGE_KEYS.COUNTRY];
   const language = cookies[STORAGE_KEYS.LANGUAGE];
   const currency = cookies[STORAGE_KEYS.CURRENCY];

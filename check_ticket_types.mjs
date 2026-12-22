@@ -1,10 +1,11 @@
 import { Client } from "pg";
-const pooledUrl = "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
+const pooledUrl =
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 const client = new Client({ connectionString: pooledUrl, ssl: { rejectUnauthorized: false } });
 
 async function test() {
   await client.connect();
-  
+
   const res = await client.query(`
     SELECT column_name, data_type FROM information_schema.columns 
     WHERE table_schema = 'public' AND table_name = 'ticket_types'
@@ -12,7 +13,7 @@ async function test() {
   `);
   console.log("ticket_types columns:");
   console.log(res.rows);
-  
+
   // Also check the first create_order_with_inventory function body
   const res2 = await client.query(`
     SELECT prosrc FROM pg_proc p
@@ -21,7 +22,7 @@ async function test() {
   `);
   console.log("\nFirst create_order_with_inventory function body:");
   console.log(res2.rows[0]?.prosrc);
-  
+
   // Check the second function body
   const res3 = await client.query(`
     SELECT prosrc FROM pg_proc p
@@ -30,7 +31,7 @@ async function test() {
   `);
   console.log("\nSecond create_order_with_inventory function body:");
   console.log(res3.rows[0]?.prosrc);
-  
+
   await client.end();
 }
 

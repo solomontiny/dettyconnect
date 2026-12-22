@@ -28,12 +28,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { EventCard, EventCardSkeleton } from "@/components/event-card";
-import {
-  getNearbyEvents,
-  getCategories,
-  getCities,
-  getExternalEvents,
-} from "./-near-you.server";
+import { getNearbyEvents, getCategories, getCities, getExternalEvents } from "./-near-you.server";
 import { DISTANCE_OPTIONS, DATE_FILTER_OPTIONS } from "@/lib/near-you";
 import { useI18n } from "@/lib/i18n";
 import { z } from "zod";
@@ -128,7 +123,8 @@ function NearbyFiltersPanel({
     } else {
       delete newSearch[key];
     }
-    delete newSearch.page; navigate({ search: newSearch as any });
+    delete newSearch.page;
+    navigate({ search: newSearch as any });
   };
 
   const activeFilterCount = Object.entries(search).filter(
@@ -204,7 +200,9 @@ function NearbyFiltersPanel({
               value={search["city"] || "__all__"}
               onValueChange={(v) => updateSearch("city", v === "__all__" ? undefined : v)}
             >
-              <SelectTrigger className={search["city"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}>
+              <SelectTrigger
+                className={search["city"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
+              >
                 <SelectValue placeholder="Or select a city" />
               </SelectTrigger>
               <SelectContent>
@@ -252,7 +250,9 @@ function NearbyFiltersPanel({
             value={search["category"] || "__all__"}
             onValueChange={(v) => updateSearch("category", v === "__all__" ? undefined : v)}
           >
-            <SelectTrigger className={search["category"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}>
+            <SelectTrigger
+              className={search["category"] ? "border-amber-700 ring-1 ring-amber-700/20" : ""}
+            >
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -349,7 +349,10 @@ function NearbyResults({
               <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-secondary/50 flex items-center justify-center">
                 <MapPin className="h-8 w-8 md:h-10 md:w-10 text-muted-foreground/50" />
               </div>
-              <div className="absolute -inset-1 rounded-full border border-border/50 animate-pulse" aria-hidden="true" />
+              <div
+                className="absolute -inset-1 rounded-full border border-border/50 animate-pulse"
+                aria-hidden="true"
+              />
             </div>
           </div>
           <h3 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
@@ -363,7 +366,9 @@ function NearbyResults({
           {hasActiveFilters && (
             <Button
               variant="outline"
-              onClick={() => { navigate({ search: {} as any }); }}
+              onClick={() => {
+                navigate({ search: {} as any });
+              }}
               className="gap-2"
             >
               <X className="h-4 w-4" />
@@ -413,7 +418,9 @@ function NearbyResults({
             variant="outline"
             size="sm"
             disabled={page === 1}
-              onClick={() => { navigate({ search: { ...search, page: String(page - 1) } as any }); }}
+            onClick={() => {
+              navigate({ search: { ...search, page: String(page - 1) } as any });
+            }}
           >
             <ChevronLeft className="h-4 w-4" />
             Previous
@@ -425,7 +432,9 @@ function NearbyResults({
             variant="outline"
             size="sm"
             disabled={page === totalPages}
-              onClick={() => { navigate({ search: { ...search, page: String(page + 1) } as any }); }}
+            onClick={() => {
+              navigate({ search: { ...search, page: String(page + 1) } as any });
+            }}
           >
             Next
             <ChevronRight className="h-4 w-4" />
@@ -488,7 +497,8 @@ function NearYouPage() {
   });
 
   const hasActiveFilters = Object.keys(search).some(
-    (key) => !["page", "limit", "view", "lat", "lng"].includes(key) && search[key as keyof NearbyFilters],
+    (key) =>
+      !["page", "limit", "view", "lat", "lng"].includes(key) && search[key as keyof NearbyFilters],
   );
 
   const handleViewChange = (newView: "list" | "map") => {
@@ -516,15 +526,16 @@ function NearYouPage() {
           <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
             {t("nearYou.title")}
           </h1>
-          <p className="text-muted-foreground mt-2">
-            {t("nearYou.subtitle")}
-          </p>
+          <p className="text-muted-foreground mt-2">{t("nearYou.subtitle")}</p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="lg:hidden gap-2 self-start sm:self-auto w-full sm:w-auto">
+              <Button
+                variant="outline"
+                className="lg:hidden gap-2 self-start sm:self-auto w-full sm:w-auto"
+              >
                 <SlidersHorizontal className="h-4 w-4" />
                 {t("discover.filters")}
               </Button>

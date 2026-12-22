@@ -1,7 +1,8 @@
 import { Client } from "pg";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 
-const pooledUrl = "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
+const pooledUrl =
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 const client = new Client({ connectionString: pooledUrl, ssl: { rejectUnauthorized: false } });
 
 async function test() {
@@ -26,16 +27,21 @@ async function test() {
   const verificationToken = "verify_" + crypto.randomUUID();
   const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-  const result = await client.query(`
+  const result = await client.query(
+    `
     SELECT * FROM register_user_with_profile(
       $1, $2, $3, $4, $5, $6, $7
     )
-  `, [email, hash, name, sessionToken, sessionExpiresAt, verificationToken, verificationExpiresAt]);
+  `,
+    [email, hash, name, sessionToken, sessionExpiresAt, verificationToken, verificationExpiresAt],
+  );
 
   console.log("Registration result:", result.rows[0]);
 
   // Verify password from database
-  const accountResult = await client.query(`SELECT password FROM account WHERE user_id = $1`, [result.rows[0].user_id]);
+  const accountResult = await client.query(`SELECT password FROM account WHERE user_id = $1`, [
+    result.rows[0].user_id,
+  ]);
   const storedHash = accountResult.rows[0].password;
   console.log("Stored hash:", storedHash);
 

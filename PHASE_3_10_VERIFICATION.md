@@ -8,59 +8,60 @@
 
 ### Public Schema Tables (14)
 
-| Table | Type | Rows | Status |
-|-------|------|------|--------|
-| `account` | Better Auth | 0 | ✅ Created |
-| `events` | Marketplace | 0 | ✅ Created |
-| `order_items` | Marketplace | 0 | ✅ Created |
-| `orders` | Marketplace | 0 | ✅ Created |
-| `organizers` | Marketplace | 0 | ✅ Created |
-| `payments` | Marketplace | 0 | ✅ Created |
-| `profiles` | Marketplace | 0 | ✅ Created |
-| `saved_events` | Marketplace | 0 | ✅ Created |
-| `session` | Better Auth | 0 | ✅ Created |
-| `ticket_types` | Marketplace | 0 | ✅ Created |
-| `tickets` | Marketplace | 0 | ✅ Created |
-| `user` | Better Auth | 0 | ✅ Created |
-| `user_roles` | Marketplace | 0 | ✅ Created |
-| `verification` | Better Auth | 0 | ✅ Created |
+| Table          | Type        | Rows | Status     |
+| -------------- | ----------- | ---- | ---------- |
+| `account`      | Better Auth | 0    | ✅ Created |
+| `events`       | Marketplace | 0    | ✅ Created |
+| `order_items`  | Marketplace | 0    | ✅ Created |
+| `orders`       | Marketplace | 0    | ✅ Created |
+| `organizers`   | Marketplace | 0    | ✅ Created |
+| `payments`     | Marketplace | 0    | ✅ Created |
+| `profiles`     | Marketplace | 0    | ✅ Created |
+| `saved_events` | Marketplace | 0    | ✅ Created |
+| `session`      | Better Auth | 0    | ✅ Created |
+| `ticket_types` | Marketplace | 0    | ✅ Created |
+| `tickets`      | Marketplace | 0    | ✅ Created |
+| `user`         | Better Auth | 0    | ✅ Created |
+| `user_roles`   | Marketplace | 0    | ✅ Created |
+| `verification` | Better Auth | 0    | ✅ Created |
 
 **Note:** The 14 SupplierAffordable tables (`categories`, `products`, `coupons`, `shop_settings`, `bundles`, `bulk_requests`, `notifications`, `payment_receipts`, `order_stock_reservations`, `customer_notifications`) remain preserved in the database but are not part of the DETTYCONNECT marketplace schema.
 
 ### Auth Schema Tables (14) - Supabase Auth (Preserved)
 
-| Table | Status |
-|-------|--------|
-| `users` | ✅ Preserved (119 rows) |
-| `sessions` | ✅ Preserved (145 rows) |
-| `identities` | ✅ Preserved (119 rows) |
-| `refresh_tokens` | ✅ Preserved (538 rows) |
-| `instances` | ✅ Preserved |
-| `audit_log_entries` | ✅ Preserved |
+| Table               | Status                       |
+| ------------------- | ---------------------------- |
+| `users`             | ✅ Preserved (119 rows)      |
+| `sessions`          | ✅ Preserved (145 rows)      |
+| `identities`        | ✅ Preserved (119 rows)      |
+| `refresh_tokens`    | ✅ Preserved (538 rows)      |
+| `instances`         | ✅ Preserved                 |
+| `audit_log_entries` | ✅ Preserved                 |
 | `schema_migrations` | ✅ Preserved (85 migrations) |
-| `mfa_factors` | ✅ Preserved |
-| `mfa_challenges` | ✅ Preserved |
-| `mfa_amr_claims` | ✅ Preserved (145 rows) |
-| `sso_providers` | ✅ Preserved |
-| `sso_domains` | ✅ Preserved |
-| `saml_providers` | ✅ Preserved |
-| `flow_state` | ✅ Preserved |
-| ... and more | ✅ Preserved |
+| `mfa_factors`       | ✅ Preserved                 |
+| `mfa_challenges`    | ✅ Preserved                 |
+| `mfa_amr_claims`    | ✅ Preserved (145 rows)      |
+| `sso_providers`     | ✅ Preserved                 |
+| `sso_domains`       | ✅ Preserved                 |
+| `saml_providers`    | ✅ Preserved                 |
+| `flow_state`        | ✅ Preserved                 |
+| ... and more        | ✅ Preserved                 |
 
 ### Enums (6/6 Required - All Present)
 
-| Enum | Values | Status |
-|------|--------|--------|
-| `app_role` | customer, organizer, admin, staff | ✅ |
-| `event_status` | draft, pending, published, cancelled, rejected | ✅ |
-| `ticket_status` | pending_payment, valid, used, cancelled | ✅ |
-| `checkin_result` | valid, already_used, invalid | ✅ |
-| `organizer_verification` | pending, verified, suspended | ✅ |
-| `payment_status` | pending, paid, failed, expired, refunded | ✅ |
+| Enum                     | Values                                         | Status |
+| ------------------------ | ---------------------------------------------- | ------ |
+| `app_role`               | customer, organizer, admin, staff              | ✅     |
+| `event_status`           | draft, pending, published, cancelled, rejected | ✅     |
+| `ticket_status`          | pending_payment, valid, used, cancelled        | ✅     |
+| `checkin_result`         | valid, already_used, invalid                   | ✅     |
+| `organizer_verification` | pending, verified, suspended                   | ✅     |
+| `payment_status`         | pending, paid, failed, expired, refunded       | ✅     |
 
 ### Foreign Keys & Constraints - Verified
 
 All foreign key constraints from migration `0001_chubby_pepper_potts.sql` are present:
+
 - `account.user_id → user.id` (CASCADE)
 - `session.user_id → user.id` (CASCADE)
 - `events.organizer_id → organizers.id` (CASCADE)
@@ -80,6 +81,7 @@ All foreign key constraints from migration `0001_chubby_pepper_potts.sql` are pr
 ### Indexes - Verified
 
 All required indexes present:
+
 - `events_status_starts_at_idx` (status, starts_at)
 - `events_organizer_id_idx` (organizer_id)
 - `orders_user_id_created_at_idx` (user_id, created_at)
@@ -94,6 +96,7 @@ All required indexes present:
 ### RPC Functions
 
 Only 2 existing functions (SupplierAffordable legacy):
+
 - `create_customer_payment_confirmation_notification`
 - `rls_auto_enable`
 
@@ -109,19 +112,19 @@ All 14 DETTYCONNECT marketplace + Better Auth tables are created.
 
 ### Secrets Configured on `dettyconnect-auth-preview`
 
-| Secret | Status | Value |
-|--------|--------|-------|
-| `BETTER_AUTH_SECRET` | ✅ Set | `dev-secret-change-in-production` (preview only) |
-| `BETTER_AUTH_URL` | ✅ Set | `https://dettyconnect-auth-preview.scotttinys.workers.dev` |
-| `DATABASE_URL` | ✅ Set | Preview Neon branch connection string |
+| Secret               | Status | Value                                                      |
+| -------------------- | ------ | ---------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | ✅ Set | `dev-secret-change-in-production` (preview only)           |
+| `BETTER_AUTH_URL`    | ✅ Set | `https://dettyconnect-auth-preview.scotttinys.workers.dev` |
+| `DATABASE_URL`       | ✅ Set | Preview Neon branch connection string                      |
 
 ### Environment Variables (wrangler.preview.toml)
 
-| Variable | Value |
-|----------|-------|
-| `VITE_SUPABASE_URL` | `https://c--988b2ca6-ff16-4ae5-ad01-e3003d879b17-prod.lovable.cloud` |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_Eny9JHAUC0TTGUio9WbniA_KbKUPzcW` |
-| `VITE_BETTER_AUTH_URL` | `https://dettyconnect-auth-preview.scotttinys.workers.dev` |
+| Variable                        | Value                                                                |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | `https://c--988b2ca6-ff16-4ae5-ad01-e3003d879b17-prod.lovable.cloud` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_Eny9JHAUC0TTGUio9WbniA_KbKUPzcW`                     |
+| `VITE_BETTER_AUTH_URL`          | `https://dettyconnect-auth-preview.scotttinys.workers.dev`           |
 
 **Note:** No production secrets were accessed or modified. All preview secrets are isolated.
 
@@ -157,12 +160,13 @@ betterAuth({
     resend({
       apiKey: process.env.RESEND_API_KEY,
       from: "DettyConnect <noreply@dettyconnect.com>",
-    })
-  ]
-})
+    }),
+  ],
+});
 ```
 
 **Required Secrets:**
+
 - `RESEND_API_KEY` - Resend API key
 - Verified sender domain in Resend dashboard
 
@@ -182,9 +186,9 @@ betterAuth({
         pass: process.env.SMTP_PASS,
       },
       from: "DettyConnect <noreply@dettyconnect.com>",
-    })
-  ]
-})
+    }),
+  ],
+});
 ```
 
 #### Option C: SendGrid
@@ -198,9 +202,9 @@ betterAuth({
     sendgrid({
       apiKey: process.env.SENDGRID_API_KEY,
       from: "DettyConnect <noreply@dettyconnect.com>",
-    })
-  ]
-})
+    }),
+  ],
+});
 ```
 
 ### Preview Testing Workaround
@@ -237,13 +241,13 @@ The Neon HTTP driver (`@neondatabase/serverless`) does **not support ACID transa
 
 ### Operations at Risk
 
-| Operation | Steps | Failure Mode |
-|-----------|-------|--------------|
-| User Registration | 1. Create user → 2. Create account → 3. Create session → 4. Create verification | User exists but no account/session/verification |
-| Sign In | 1. Create session → 2. Update user.lastSignInAt | Session exists but user not updated |
-| Password Reset | 1. Create verification → 2. Update user.password | Verification exists but password not updated |
-| Email Verification | 1. Update user.emailVerified → 2. Delete verification | User verified but verification record remains |
-| Account Linking | 1. Create account → 2. Update user | Account exists but user not linked |
+| Operation          | Steps                                                                           | Failure Mode                                    |
+| ------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| User Registration  | 1. Create user → 2. Create account → 3. Create session → 4. Create verification | User exists but no account/session/verification |
+| Sign In            | 1. Create session → 2. Update user.lastSignInAt                                 | Session exists but user not updated             |
+| Password Reset     | 1. Create verification → 2. Update user.password                                | Verification exists but password not updated    |
+| Email Verification | 1. Update user.emailVerified → 2. Delete verification                           | User verified but verification record remains   |
+| Account Linking    | 1. Create account → 2. Update user                                              | Account exists but user not linked              |
 
 ### Current Mitigations (Database Level)
 
@@ -258,28 +262,33 @@ The Neon HTTP driver (`@neondatabase/serverless`) does **not support ACID transa
 **For true ACID guarantees with Cloudflare Workers + Neon, one of these architecture changes is required:**
 
 #### Option 1: Neon WebSocket Driver (Recommended)
+
 - Use `@neondatabase/serverless` with WebSocket connection (`ws://` or `wss://`)
 - Supports true transactions via `BEGIN`/`COMMIT`/`ROLLBACK`
 - Requires persistent connection - challenging in stateless Workers
 - **Feasibility:** Low for Workers (connection lifecycle management)
 
 #### Option 2: Neon Serverless Driver with Transaction Pooling
+
 - Use Neon's transaction pooling endpoint (port 5433)
 - Requires standard `pg` driver (not HTTP)
 - **Feasibility:** Low - Cloudflare Workers don't support TCP connections
 
 #### Option 3: External Transaction Coordinator
+
 - Implement saga pattern with compensating transactions
 - Use a durable execution platform (Temporal, Inngest, or custom)
 - **Feasibility:** Medium - adds complexity
 
 #### Option 4: Database-Level Atomic Operations
+
 - Move multi-step logic to PostgreSQL functions (PL/pgSQL)
 - Call single atomic function from Worker
 - **Feasibility:** High - best fit for current architecture
 - Example: `create_user_with_account_session_verification()` function
 
 #### Option 5: Different Database Provider
+
 - Use a database with HTTP API supporting transactions (e.g., Turso/libSQL, PlanetScale)
 - **Feasibility:** Medium - migration effort
 
@@ -288,6 +297,7 @@ The Neon HTTP driver (`@neondatabase/serverless`) does **not support ACID transa
 **Implement Option 4: PostgreSQL Functions for Critical Operations**
 
 Create atomic PL/pgSQL functions for:
+
 1. `register_user(email, password_hash, name)` → returns user_id, session_token
 2. `verify_email_token(token)` → atomic verification
 3. `reset_password(token, new_password_hash)` → atomic reset
@@ -297,12 +307,12 @@ This keeps the Worker stateless while providing ACID guarantees at the database 
 
 ### Summary
 
-| Aspect | Current | Required for Production |
-|--------|---------|------------------------|
-| Transaction Support | ❌ None (HTTP) | ✅ ACID via DB functions |
-| Data Integrity | Constraints only | Constraints + Atomic functions |
-| Failure Recovery | Manual cleanup | Automatic rollback |
-| Architecture Change | None | Add PL/pgSQL functions |
+| Aspect              | Current          | Required for Production        |
+| ------------------- | ---------------- | ------------------------------ |
+| Transaction Support | ❌ None (HTTP)   | ✅ ACID via DB functions       |
+| Data Integrity      | Constraints only | Constraints + Atomic functions |
+| Failure Recovery    | Manual cleanup   | Automatic rollback             |
+| Architecture Change | None             | Add PL/pgSQL functions         |
 
 ---
 
@@ -310,20 +320,20 @@ This keeps the Worker stateless while providing ACID guarantees at the database 
 
 ### Deployment Status
 
-| Component | Status | Details |
-|-----------|--------|---------|
-| Worker Build | ✅ Success | Vite + Nitro build completed |
-| Worker Deploy | ✅ Success | `dettyconnect-auth-preview` deployed |
-| Worker Startup | ✅ 108ms | Healthy startup time reported |
-| Secrets Configured | ✅ 3/3 | BETTER_AUTH_SECRET, BETTER_AUTH_URL, DATABASE_URL |
-| Database Schema | ✅ Complete | All 14 tables + 6 enums present |
+| Component          | Status      | Details                                           |
+| ------------------ | ----------- | ------------------------------------------------- |
+| Worker Build       | ✅ Success  | Vite + Nitro build completed                      |
+| Worker Deploy      | ✅ Success  | `dettyconnect-auth-preview` deployed              |
+| Worker Startup     | ✅ 108ms    | Healthy startup time reported                     |
+| Secrets Configured | ✅ 3/3      | BETTER_AUTH_SECRET, BETTER_AUTH_URL, DATABASE_URL |
+| Database Schema    | ✅ Complete | All 14 tables + 6 enums present                   |
 
 ### Network Connectivity Issue
 
 **⚠️ CRITICAL: Cannot reach worker from this environment**
 
 ```
-curl: (28) Failed to connect to dettyconnect-auth-preview.scotttinys.workers.dev 
+curl: (28) Failed to connect to dettyconnect-auth-preview.scotttinys.workers.dev
 port 443 after 21265 ms: Could not connect to server
 ```
 
@@ -335,21 +345,21 @@ port 443 after 21265 ms: Could not connect to server
 
 ### Authentication Test Results
 
-| Test | Status | HTTP Code | Notes |
-|------|--------|-----------|-------|
-| Worker Homepage | ❌ Untestable | - | Network timeout |
-| Better Auth Endpoints | ❌ Untestable | - | Network timeout |
-| Registration Flow | ❌ Untestable | - | Network timeout |
-| Duplicate Email Rejection | ❌ Untestable | - | Network timeout |
-| Valid Login | ❌ Untestable | - | Network timeout |
-| Invalid Login | ❌ Untestable | - | Network timeout |
-| Session Persistence | ❌ Untestable | - | Network timeout |
-| Logout/Session Invalidation | ❌ Untestable | - | Network timeout |
-| Password Reset | ❌ Untestable | - | Network timeout |
-| Email Verification | ❌ Untestable | - | Network timeout + no email provider |
-| Role Lookup | ❌ Untestable | - | Network timeout |
-| Protected Admin Access | ❌ Untestable | - | Network timeout |
-| Protected Organizer Access | ❌ Untestable | - | Network timeout |
+| Test                        | Status        | HTTP Code | Notes                               |
+| --------------------------- | ------------- | --------- | ----------------------------------- |
+| Worker Homepage             | ❌ Untestable | -         | Network timeout                     |
+| Better Auth Endpoints       | ❌ Untestable | -         | Network timeout                     |
+| Registration Flow           | ❌ Untestable | -         | Network timeout                     |
+| Duplicate Email Rejection   | ❌ Untestable | -         | Network timeout                     |
+| Valid Login                 | ❌ Untestable | -         | Network timeout                     |
+| Invalid Login               | ❌ Untestable | -         | Network timeout                     |
+| Session Persistence         | ❌ Untestable | -         | Network timeout                     |
+| Logout/Session Invalidation | ❌ Untestable | -         | Network timeout                     |
+| Password Reset              | ❌ Untestable | -         | Network timeout                     |
+| Email Verification          | ❌ Untestable | -         | Network timeout + no email provider |
+| Role Lookup                 | ❌ Untestable | -         | Network timeout                     |
+| Protected Admin Access      | ❌ Untestable | -         | Network timeout                     |
+| Protected Organizer Access  | ❌ Untestable | -         | Network timeout                     |
 
 ### Required Next Steps for Verification
 
@@ -362,20 +372,21 @@ port 443 after 21265 ms: Could not connect to server
 
 ## 6. Remaining Blockers
 
-| Blocker | Severity | Resolution |
-|---------|----------|------------|
-| Network connectivity to preview worker | High | Test from external network / CI |
-| Email provider not configured | High | Add Resend/SendGrid plugin + secrets |
-| No RPC functions for Better Auth integration | Medium | Create PL/pgSQL functions for atomic ops |
-| Transaction safety (ACID) not guaranteed | High | Implement Option 4 (DB functions) |
-| Profile ↔ Better Auth user linking missing | Medium | Add trigger or registration hook |
-| No automated tests for auth flows | Medium | Add integration tests |
+| Blocker                                      | Severity | Resolution                               |
+| -------------------------------------------- | -------- | ---------------------------------------- |
+| Network connectivity to preview worker       | High     | Test from external network / CI          |
+| Email provider not configured                | High     | Add Resend/SendGrid plugin + secrets     |
+| No RPC functions for Better Auth integration | Medium   | Create PL/pgSQL functions for atomic ops |
+| Transaction safety (ACID) not guaranteed     | High     | Implement Option 4 (DB functions)        |
+| Profile ↔ Better Auth user linking missing   | Medium   | Add trigger or registration hook         |
+| No automated tests for auth flows            | Medium   | Add integration tests                    |
 
 ---
 
 ## 7. Summary
 
 ### ✅ Completed
+
 - Database schema fully reconciled (14 DETTYCONNECT tables + 4 Better Auth tables + 6 enums)
 - All foreign keys, indexes, constraints verified
 - Preview secrets configured (3/3)
@@ -384,12 +395,14 @@ port 443 after 21265 ms: Could not connect to server
 - No production resources modified
 
 ### ⚠️ Requires Action
+
 - **Email provider configuration** (Resend recommended)
 - **Network connectivity verification** from external environment
 - **Transaction safety** via PostgreSQL atomic functions
 - **Profile-user linking** mechanism for Better Auth
 
 ### 🚫 Not Started (Phase 4)
+
 - Production migration
 - User migration from Supabase Auth
 - Paystack/checkout/events/tickets modifications

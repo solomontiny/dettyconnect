@@ -274,7 +274,10 @@ export const userProfileMap = pgTable(
   "user_profile_map",
   {
     userId: text("user_id").notNull().unique(),
-    profileId: uuid("profile_id").notNull().unique().references(() => profiles.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .unique()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({

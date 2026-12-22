@@ -1,7 +1,8 @@
-import { Client } from 'pg';
-import * as fs from 'fs';
+import { Client } from "pg";
+import * as fs from "fs";
 
-const pooledUrl = 'postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require';
+const pooledUrl =
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 const client = new Client({
   connectionString: pooledUrl,
   ssl: { rejectUnauthorized: false },
@@ -10,10 +11,10 @@ const client = new Client({
 async function runMigration() {
   try {
     await client.connect();
-    console.log('Connected to database');
-    
+    console.log("Connected to database");
+
     // Step 1: Create enums
-    console.log('Creating enums...');
+    console.log("Creating enums...");
     await client.query(`
       DO $$ BEGIN CREATE TYPE public.app_role AS ENUM ('customer', 'organizer', 'admin', 'staff'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
       DO $$ BEGIN CREATE TYPE public.event_status AS ENUM ('draft', 'pending', 'published', 'cancelled', 'rejected'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -22,10 +23,10 @@ async function runMigration() {
       DO $$ BEGIN CREATE TYPE public.checkin_result AS ENUM ('valid', 'already_used', 'invalid'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
       DO $$ BEGIN CREATE TYPE public.organizer_verification AS ENUM ('pending', 'verified', 'suspended'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
     `);
-    console.log('Enums created');
-    
+    console.log("Enums created");
+
     // Step 2: Create Better Auth tables
-    console.log('Creating Better Auth tables...');
+    console.log("Creating Better Auth tables...");
     await client.query(`
       CREATE TABLE IF NOT EXISTS public."user" (
           id text PRIMARY KEY NOT NULL,
@@ -74,10 +75,10 @@ async function runMigration() {
           updated_at timestamp DEFAULT now() NOT NULL
       );
     `);
-    console.log('Better Auth tables created');
-    
+    console.log("Better Auth tables created");
+
     // Step 3: Create DETTYCONNECT tables (except profiles and user_roles which exist)
-    console.log('Creating DETTYCONNECT tables...');
+    console.log("Creating DETTYCONNECT tables...");
     await client.query(`
       CREATE TABLE IF NOT EXISTS public.organizers (
           id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -204,10 +205,10 @@ async function runMigration() {
           created_at timestamptz DEFAULT now() NOT NULL
       );
     `);
-    console.log('DETTYCONNECT tables created');
-    
+    console.log("DETTYCONNECT tables created");
+
     // Step 4: Create indexes
-    console.log('Creating indexes...');
+    console.log("Creating indexes...");
     await client.query(`
       CREATE INDEX IF NOT EXISTS events_status_starts_at_idx ON public.events(status, starts_at);
       CREATE INDEX IF NOT EXISTS events_organizer_id_idx ON public.events(organizer_id);
@@ -221,10 +222,10 @@ async function runMigration() {
       CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON public.audit_logs(created_at DESC);
       CREATE UNIQUE INDEX IF NOT EXISTS unique_user_role ON public.user_roles(user_id, role);
     `);
-    console.log('Indexes created');
-    
+    console.log("Indexes created");
+
     // Step 5: Create atomic functions
-    console.log('Creating atomic functions...');
+    console.log("Creating atomic functions...");
     await client.query(`
       CREATE OR REPLACE FUNCTION public.register_user_with_profile(
           p_email text,
@@ -549,11 +550,11 @@ FOREACH v_order_item SLICE 1 IN ARRAY v_order_items LOOP
           );
       $$;
     `);
-    console.log('Atomic functions created');
-    
-    console.log('Migration completed successfully!');
+    console.log("Atomic functions created");
+
+    console.log("Migration completed successfully!");
   } catch (error) {
-    console.error('Migration error:', error.message);
+    console.error("Migration error:", error.message);
     console.error(error.stack);
   } finally {
     await client.end();

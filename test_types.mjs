@@ -1,8 +1,10 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
-import { sql } from 'drizzle-orm';
+import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-http";
+import { sql } from "drizzle-orm";
 
-const sqlClient = neon('postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require');
+const sqlClient = neon(
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require",
+);
 const db = drizzle(sqlClient);
 
 async function test() {
@@ -35,7 +37,7 @@ async function test() {
       WHERE e.slug = 'test-event'
       GROUP BY e.id, o.id
     `);
-    
+
     if (result.rows[0]) {
       const row = result.rows[0];
       for (const [key, value] of Object.entries(row)) {
@@ -43,7 +45,7 @@ async function test() {
       }
     }
   } catch (e) {
-    console.log('Error:', e.message);
+    console.log("Error:", e.message);
   }
 }
 

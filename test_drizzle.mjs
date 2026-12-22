@@ -1,8 +1,10 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
-import { sql } from 'drizzle-orm';
+import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-http";
+import { sql } from "drizzle-orm";
 
-const sqlClient = neon('postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require');
+const sqlClient = neon(
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require",
+);
 const db = drizzle(sqlClient);
 
 async function test() {
@@ -35,21 +37,21 @@ async function test() {
       WHERE e.slug = 'test-event'
       GROUP BY e.id, o.id
     `);
-    
-    console.log('Result type:', typeof result);
-    console.log('Result keys:', Object.keys(result));
-    console.log('Rows type:', typeof result.rows);
-    console.log('Rows length:', result.rows.length);
-    console.log('Row 0 type:', typeof result.rows[0]);
-    console.log('Row 0 keys:', Object.keys(result.rows[0]));
-    console.log('Row 0 constructor:', result.rows[0].constructor.name);
-    
+
+    console.log("Result type:", typeof result);
+    console.log("Result keys:", Object.keys(result));
+    console.log("Rows type:", typeof result.rows);
+    console.log("Rows length:", result.rows.length);
+    console.log("Row 0 type:", typeof result.rows[0]);
+    console.log("Row 0 keys:", Object.keys(result.rows[0]));
+    console.log("Row 0 constructor:", result.rows[0].constructor.name);
+
     // Test JSON serialization
     const json = JSON.stringify(result.rows[0]);
-    console.log('JSON length:', json.length);
-    console.log('JSON valid:', json.substring(0, 200));
+    console.log("JSON length:", json.length);
+    console.log("JSON valid:", json.substring(0, 200));
   } catch (e) {
-    console.log('Error:', e.message, e.stack);
+    console.log("Error:", e.message, e.stack);
   }
 }
 

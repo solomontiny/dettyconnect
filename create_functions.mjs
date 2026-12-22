@@ -1,6 +1,7 @@
-import { Client } from 'pg';
+import { Client } from "pg";
 
-const pooledUrl = 'postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require';
+const pooledUrl =
+  "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 const client = new Client({
   connectionString: pooledUrl,
   ssl: { rejectUnauthorized: false },
@@ -9,12 +10,12 @@ const client = new Client({
 async function createFunctions() {
   try {
     await client.connect();
-    console.log('Connected to database');
-    
+    console.log("Connected to database");
+
     // Drop existing process_payment_atomic if exists
-    await client.query('DROP FUNCTION IF EXISTS public.process_payment_atomic(uuid, text, text)');
-    console.log('Dropped existing process_payment_atomic');
-    
+    await client.query("DROP FUNCTION IF EXISTS public.process_payment_atomic(uuid, text, text)");
+    console.log("Dropped existing process_payment_atomic");
+
     // Create atomic functions
     await client.query(`
       CREATE OR REPLACE FUNCTION public.register_user_with_profile(
@@ -59,8 +60,8 @@ async function createFunctions() {
       END;
       $$;
     `);
-    console.log('Created register_user_with_profile');
-    
+    console.log("Created register_user_with_profile");
+
     await client.query(`
       CREATE OR REPLACE FUNCTION public.verify_email_token(
           p_token text
@@ -102,8 +103,8 @@ async function createFunctions() {
       END;
       $$;
     `);
-    console.log('Created verify_email_token');
-    
+    console.log("Created verify_email_token");
+
     await client.query(`
       CREATE OR REPLACE FUNCTION public.reset_password_with_token(
           p_token text,
@@ -145,8 +146,8 @@ async function createFunctions() {
       END;
       $$;
     `);
-    console.log('Created reset_password_with_token');
-    
+    console.log("Created reset_password_with_token");
+
     await client.query(`
       CREATE OR REPLACE FUNCTION public.link_oauth_account(
           p_user_id text,
@@ -179,8 +180,8 @@ async function createFunctions() {
       END;
       $$;
     `);
-    console.log('Created link_oauth_account');
-    
+    console.log("Created link_oauth_account");
+
     await client.query(`
       CREATE OR REPLACE FUNCTION public.create_order_with_inventory(
           p_user_id uuid,
@@ -262,8 +263,8 @@ async function createFunctions() {
       END;
       $$;
     `);
-    console.log('Created create_order_with_inventory');
-    
+    console.log("Created create_order_with_inventory");
+
     await client.query(`
       CREATE OR REPLACE FUNCTION public.process_payment_atomic(
           p_order_id uuid,
@@ -342,8 +343,8 @@ async function createFunctions() {
       END;
       $$;
     `);
-    console.log('Created process_payment_atomic');
-    
+    console.log("Created process_payment_atomic");
+
     await client.query(`
       CREATE OR REPLACE FUNCTION public.has_role(
           p_user_id uuid,
@@ -355,11 +356,11 @@ async function createFunctions() {
           );
       $$;
     `);
-    console.log('Created has_role');
-    
-    console.log('All functions created successfully!');
+    console.log("Created has_role");
+
+    console.log("All functions created successfully!");
   } catch (error) {
-    console.error('Error:', error.message);
+    console.error("Error:", error.message);
     console.error(error.stack);
   } finally {
     await client.end();

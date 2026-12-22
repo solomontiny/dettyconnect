@@ -1,19 +1,19 @@
-import { neon } from '@neondatabase/serverless';
-import { hashPassword } from 'better-auth/crypto';
+import { neon } from "@neondatabase/serverless";
+import { hashPassword } from "better-auth/crypto";
 
 const sql = neon(process.env.DATABASE_URL);
 
 async function bootstrapAdmin() {
-  const adminEmail = process.env.ADMIN_EMAIL || 'admin@dettyconnect.com';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
-  const adminName = process.env.ADMIN_NAME || 'Admin User';
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@dettyconnect.com";
+  const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe123!";
+  const adminName = process.env.ADMIN_NAME || "Admin User";
 
   console.log(`Bootstrapping admin user: ${adminEmail}`);
 
   // Check if admin already exists
   const existing = await sql`SELECT * FROM public."user" WHERE email = ${adminEmail}`;
   if (existing.length > 0) {
-    console.log('Admin user already exists');
+    console.log("Admin user already exists");
     return;
   }
 
@@ -37,7 +37,7 @@ async function bootstrapAdmin() {
 
   const row = result[0];
   if (!row) {
-    throw new Error('Failed to create admin user');
+    throw new Error("Failed to create admin user");
   }
 
   const userId = row.user_id;
@@ -49,12 +49,12 @@ async function bootstrapAdmin() {
   // Add admin role
   await sql`INSERT INTO public.user_roles (user_id, role) VALUES (${profileId}, 'admin') ON CONFLICT DO NOTHING`;
 
-  console.log('Admin user created successfully!');
+  console.log("Admin user created successfully!");
   console.log(`User ID: ${userId}`);
   console.log(`Profile ID: ${profileId}`);
   console.log(`Email: ${adminEmail}`);
   console.log(`Password: ${adminPassword}`);
-  console.log('\nIMPORTANT: Change the password after first login!');
+  console.log("\nIMPORTANT: Change the password after first login!");
 }
 
 bootstrapAdmin().catch(console.error);

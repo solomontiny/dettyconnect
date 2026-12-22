@@ -5,6 +5,7 @@ Generated from: dettyconnect_migration.sql and drizzle/schema.ts
 ## Tables (23 total)
 
 ### Better Auth Tables (4)
+
 1. **user** - Better Auth user accounts
    - id (text, PK)
    - name (text, not null)

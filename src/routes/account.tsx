@@ -20,7 +20,12 @@ import { format } from "date-fns";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { getUserTickets, getUserOrders, getUserProfile, updateUserProfileAvatar } from "@/lib/neon-queries";
+import {
+  getUserTickets,
+  getUserOrders,
+  getUserProfile,
+  updateUserProfileAvatar,
+} from "@/lib/neon-queries";
 import { getAuthenticatedProfileId, getUserRoles } from "@/lib/authz";
 import { useI18n } from "@/lib/i18n";
 import type { TranslationKey } from "@/lib/i18n";
@@ -108,8 +113,17 @@ export const getUserProfileFn = createServerFn({ method: "GET" })
     return { profile, roles: rolesResult.roles ?? [], email: email || undefined };
   });
 
+export const updateUserProfileNameFn = createServerFn({ method: "POST" })
+  .validator((data: { profileId: string; fullName: string }) => data)
+  .handler(async ({ data }) => {
+    const result = await updateUserProfileName(data.profileId, data.fullName);
+    return result;
+  });
+
 function AccountPage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [updatingProfile, setUpdatingProfile] = useState(false);
+  const [newName, setNewName] = useState("");
   const { t, formatPrice } = useI18n();
   const { data: tickets, isLoading: ticketsLoading } = useQuery({
     queryKey: ["user-tickets"],
@@ -125,6 +139,15 @@ function AccountPage() {
     queryKey: ["user-profile"],
     queryFn: () => getUserProfileFn(),
   });
+
+  const profile = profileData?.profile;
+  const roles = profileData?.roles ?? [];
+  const email = profileData?.email;
+
+  // Initialize name state from profile
+  useEffect(() => {
+    setNewName(profile?.full_name || "");
+  }, [profile?.full_name]);
 
   if (profileLoading || ticketsLoading || ordersLoading) {
     return (
@@ -146,9 +169,6 @@ function AccountPage() {
     );
   }
 
-  const profile = profileData?.profile;
-  const roles = profileData?.roles ?? [];
-  const email = profileData?.email;
 
   const upcomingTickets = tickets?.filter((t) => new Date(t.events.starts_at) > new Date()) ?? [];
   const pastTickets = tickets?.filter((t) => new Date(t.events.starts_at) <= new Date()) ?? [];
@@ -165,6 +185,14 @@ function AccountPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="text-center space-y-4">
+                <h2 className="text-2xl font-display font-bold mb-2">
+                  {t("account.welcomeBack", {
+                    name: profile?.full_name || "",
+                  })}
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  {t("account.welcomeSubtitle")}
+                </p>
                 <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
                   <svg className="h-10 w-10 text-primary" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
@@ -174,7 +202,7 @@ function AccountPage() {
                   <p className="font-semibold text-lg">{profile?.full_name || "User"}</p>
                   <p className="text-sm text-muted-foreground">{email || "No email"}</p>
                 </div>
-                <div className="flex flex-wrap justify-center gap-1">
+                <div className="flex flex-wrap justify-center gap-1 mb-4">
                   {roles.map((role: string) => (
                     <Badge key={role} variant="secondary" className="capitalize">
                       {role}
@@ -182,6 +210,56 @@ function AccountPage() {
                   ))}
                   {roles.length === 0 && <Badge variant="secondary">customer</Badge>}
                 </div>
+                {profile?.full_name && (
+                  <div className="space-y-3">
+                    <label
+                      htmlFor="profile-name-update"
+                      className="block text-sm text-muted-foreground mb-2"
+                    >
+                      {t("account.name")}
+                    </label>
+                    <Input
+                      id="profile-name-update"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      disabled={updatingProfile}
+                      placeholder={t("account.name")}
+                      className="w-full mb-3"
+                    />
+                    <Button
+                      variant="primary"
+                      disabled={updatingProfile || newName === (profile?.full_name || "")}
+                      onClick={async () => {
+                        if (!newName.trim()) return;
+                        setUpdatingProfile(true);
+                        try {
+                          const result = await updateUserProfileNameFn({
+                            profileId: profile?.id || "",
+                            fullName: newName,
+                          });
+                          if (result.success) {
+                            toast.success("Profile updated successfully");
+                            setNewName(newName);
+                            // Refresh the profile data
+                            await queryClient.invalidateQueries({
+                              queryKey: ["user-profile"],
+                            });
+                          } else {
+                            toast.error(result.error || "Failed to update profile");
+                          }
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error ? err.message : "Failed to update profile"
+                          );
+                        } finally {
+                          setUpdatingProfile(false);
+                        }
+                      }}
+                    >
+                      {updatingProfile ? "Updating..." : t("account.saveName")}
+                    </Button>
+                  </div>
+                )}
                 <Button
                   variant="outline"
                   className="w-full"
@@ -243,7 +321,9 @@ function AccountPage() {
               <TabsTrigger value="tickets">
                 {t("account.tickets")} ({upcomingTickets.length + pastTickets.length})
               </TabsTrigger>
-              <TabsTrigger value="orders">{t("account.orders")} ({orders?.length ?? 0})</TabsTrigger>
+              <TabsTrigger value="orders">
+                {t("account.orders")} ({orders?.length ?? 0})
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="tickets" className="mt-6">
@@ -251,9 +331,9 @@ function AccountPage() {
                 <div className="mb-8">
                   <h2 className="text-lg font-semibold mb-4">{t("account.upcomingEvents")}</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {upcomingTickets.map((ticket) => (
-                <TicketCard key={ticket.id} ticket={ticket} t={t} formatPrice={formatPrice} />
-              ))}
+                    {upcomingTickets.map((ticket) => (
+                      <TicketCard key={ticket.id} ticket={ticket} t={t} formatPrice={formatPrice} />
+                    ))}
                   </div>
                 </div>
               )}
@@ -262,9 +342,9 @@ function AccountPage() {
                 <div>
                   <h2 className="text-lg font-semibold mb-4">{t("account.pastEvents")}</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pastTickets.map((ticket) => (
-                <TicketCard key={ticket.id} ticket={ticket} t={t} formatPrice={formatPrice} />
-              ))}
+                    {pastTickets.map((ticket) => (
+                      <TicketCard key={ticket.id} ticket={ticket} t={t} formatPrice={formatPrice} />
+                    ))}
                   </div>
                 </div>
               )}
@@ -273,9 +353,7 @@ function AccountPage() {
                 <div className="text-center py-16">
                   <Ticket className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
                   <h3 className="text-xl font-semibold mb-2">{t("account.noTicketsYet")}</h3>
-                  <p className="text-muted-foreground mb-6">
-                    {t("account.startExploring")}
-                  </p>
+                  <p className="text-muted-foreground mb-6">{t("account.startExploring")}</p>
                   <Link to="/discover">
                     <Button className="gap-2">
                       <ArrowRight className="h-4 w-4" />
@@ -289,17 +367,15 @@ function AccountPage() {
             <TabsContent value="orders" className="mt-6">
               {orders && orders.length > 0 ? (
                 <div className="space-y-4">
-              {orders.map((order) => (
-                <OrderCard key={order.id} order={order} t={t} formatPrice={formatPrice} />
-              ))}
+                  {orders.map((order) => (
+                    <OrderCard key={order.id} order={order} t={t} formatPrice={formatPrice} />
+                  ))}
                 </div>
               ) : (
                 <div className="text-center py-16">
                   <TicketCheck className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
                   <h3 className="text-xl font-semibold mb-2">{t("account.noOrdersYet")}</h3>
-                  <p className="text-muted-foreground mb-6">
-                    {t("account.purchaseHistory")}
-                  </p>
+                  <p className="text-muted-foreground mb-6">{t("account.purchaseHistory")}</p>
                   <Link to="/discover">
                     <Button className="gap-2">
                       <ArrowRight className="h-4 w-4" />
@@ -329,7 +405,15 @@ function getStatusBadge(status: string) {
   return config[status] ?? { variant: "outline", label: status };
 }
 
-function TicketCard({ ticket, t, formatPrice }: { ticket: TicketWithEvent; t: (key: TranslationKey) => string; formatPrice: (amount: number) => string }) {
+function TicketCard({
+  ticket,
+  t,
+  formatPrice,
+}: {
+  ticket: TicketWithEvent;
+  t: (key: TranslationKey) => string;
+  formatPrice: (amount: number) => string;
+}) {
   const event = ticket.events;
   const ticketType = ticket.ticket_types;
   const isUpcoming = new Date(event.starts_at) > new Date();
@@ -384,9 +468,7 @@ function TicketCard({ ticket, t, formatPrice }: { ticket: TicketWithEvent; t: (k
             </span>
           </div>
           <div className="mt-3 pt-3 border-t flex items-center justify-between">
-            <span className="font-medium text-primary">
-              {formatPrice(ticketType.price_ngn)}
-            </span>
+            <span className="font-medium text-primary">{formatPrice(ticketType.price_ngn)}</span>
             <span className="font-mono text-xs text-muted-foreground">{ticket.ticket_number}</span>
           </div>
         </CardContent>
@@ -395,7 +477,15 @@ function TicketCard({ ticket, t, formatPrice }: { ticket: TicketWithEvent; t: (k
   );
 }
 
-function OrderCard({ order, t, formatPrice }: { order: OrderWithItems; t: (key: TranslationKey) => string; formatPrice: (amount: number) => string }) {
+function OrderCard({
+  order,
+  t,
+  formatPrice,
+}: {
+  order: OrderWithItems;
+  t: (key: TranslationKey) => string;
+  formatPrice: (amount: number) => string;
+}) {
   const event = order.events;
   const statusConfig: Record<
     string,
@@ -432,9 +522,7 @@ function OrderCard({ order, t, formatPrice }: { order: OrderWithItems; t: (key: 
             <Badge variant={config.variant} className="w-fit mx-auto md:mx-0">
               {config.label}
             </Badge>
-            <p className="font-semibold text-lg text-primary">
-              {formatPrice(order.amount_ngn)}
-            </p>
+            <p className="font-semibold text-lg text-primary">{formatPrice(order.amount_ngn)}</p>
             <p className="text-xs text-muted-foreground">{order.transaction_reference}</p>
             <p className="text-xs text-muted-foreground">
               {format(new Date(order.created_at), "MMM d, yyyy")}

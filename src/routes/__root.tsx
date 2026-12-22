@@ -77,7 +77,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient; i18nPreferences: UserPreferences }>()({
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+  i18nPreferences: UserPreferences;
+}>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },

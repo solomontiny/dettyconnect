@@ -804,7 +804,10 @@ function OrganizerDashboard() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="organizer-banner">Event Poster</Label>
-                  <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
+                  <div
+                    className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+                    onClick={() => document.getElementById("organizer-banner")?.click()}
+                  >
                     <Input
                       id="organizer-banner"
                       type="file"
