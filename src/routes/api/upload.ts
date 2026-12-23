@@ -40,18 +40,18 @@ export const Route = createFileRoute("/api/upload")({
              WHERE upm.user_id = ${session.user.id}
            `);
 
-           const isAdmin =
-             profileResult.rows?.some(
-               (r: { role: string }) => r.role === "admin",
-             ) ?? false;
-           const isOrganizer =
-             profileResult.rows?.some(
-               (r: { role: string }) => r.role === "organizer" || r.role === "admin",
-             ) ?? false;
-           const isCustomer =
-             profileResult.rows?.some(
-               (r: { role: string }) => r.role === "customer",
-             ) ?? false;
+const isAdmin =
+              profileResult.rows?.some(
+                (r: Record<string, unknown>) => r["role"] === "admin",
+              ) ?? false;
+const isOrganizer =
+              profileResult.rows?.some(
+                (r: Record<string, unknown>) => r["role"] === "organizer" || r["role"] === "admin",
+              ) ?? false;
+            const isCustomer =
+              profileResult.rows?.some(
+                (r: Record<string, unknown>) => r["role"] === "customer",
+              ) ?? false;
 
            if (!isAdmin && !isOrganizer && !isCustomer) {
              return new Response(JSON.stringify({ error: "Organizer or admin access required" }), {

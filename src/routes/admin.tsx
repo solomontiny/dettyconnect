@@ -49,6 +49,7 @@ import {
   updateUserRoleFn,
   updateEventStatusFn,
   createAdminEventFn,
+  updateAdminEventFn,
   getAdminOrganizersFn,
 } from "../admin.server";
 import {
@@ -91,14 +92,21 @@ interface AdminEvent {
   id: string;
   name: string;
   slug: string;
+  description: string;
   category: string;
   status: string;
   starts_at: string;
+  ends_at: string;
   city: string;
   organizer_id: string;
   created_at: string;
   organizers: { business_name: string; user_id: string } | null;
   profiles: { full_name: string; email: string } | null;
+  venue: string;
+  address: string;
+  banner_url: string | null;
+  latitude: string | null;
+  longitude: string | null;
 }
 
 interface AdminOrder {
@@ -1839,9 +1847,11 @@ function AdminDashboard() {
                         credentials: "include",
                         body: formData,
                       })
-                        .then((res) => res.json())
+                        .then((res) => {
+                          if (!res.ok) throw new Error("Upload failed");
+                          return res.json();
+                        })
                         .then((data) => {
-                          if (!res.ok) throw new Error(data.error || "Upload failed");
                           setEditFormData({ ...editFormData, banner_url: data.url });
                           toast.success("Poster uploaded successfully");
                         })

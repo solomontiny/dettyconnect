@@ -235,7 +235,7 @@ export const createAdminEventFn = createServerFn({ method: "POST" })
         SELECT profile_id FROM user_profile_map WHERE user_id = ${userId}
       `);
 
-      let profileId: string;
+      let profileId: string = "";
       if (profileResult.rows[0]) {
         profileId = profileResult.rows[0]["profile_id"] as string;
       } else if (UUID_REGEX.test(userId)) {
@@ -274,7 +274,7 @@ export const createAdminEventFn = createServerFn({ method: "POST" })
 
       const { latitude, longitude } = await geocodeEventLocation(venue, address, city);
 
-      return updateEventAdmin(userId, eventId, {
+      const updatesData = {
         name: String(data["name"] ?? ""),
         description: String(data["description"] ?? ""),
         category: String(data["category"] ?? ""),
@@ -286,7 +286,8 @@ export const createAdminEventFn = createServerFn({ method: "POST" })
         banner_url: bannerUrl,
         latitude,
         longitude,
-      });
+      };
+
     }
 
     // Admins can specify organizer_id directly, or we resolve their own organizer record
@@ -301,7 +302,7 @@ export const createAdminEventFn = createServerFn({ method: "POST" })
         SELECT profile_id FROM user_profile_map WHERE user_id = ${userId}
       `);
 
-      let profileId: string;
+      let profileId: string = "";
       if (profileResult.rows[0]) {
         profileId = profileResult.rows[0]["profile_id"] as string;
       } else if (UUID_REGEX.test(userId)) {
