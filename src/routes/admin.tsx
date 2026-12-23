@@ -267,6 +267,19 @@ function AdminDashboard() {
 
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [editEventId, setEditEventId] = useState<string | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    name: "",
+    description: "",
+    category: "",
+    starts_at: "",
+    ends_at: "",
+    venue: "",
+    address: "",
+    city: "Lagos",
+    banner_url: "",
+  });
   const [createEventFormData, setCreateEventFormData] = useState({
     name: "",
     description: "",
@@ -384,6 +397,19 @@ function AdminDashboard() {
       });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create event");
+    }
+  };
+
+  const handleEditEventSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await updateAdminEventFn({ data: { eventId: editEventId!, updates: editFormData } });
+      toast.success("Event updated!");
+      await queryClient.invalidateQueries({ queryKey: ["admin-events"] });
+      setEditDialogOpen(false);
+      setEditEventId(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update event");
     }
   };
 
@@ -807,73 +833,87 @@ function AdminDashboard() {
                             label: event.status,
                           };
                           return (
-                            <TableRow key={event.id}>
-                              <TableCell>
-                                <div>
-                                  <p className="font-medium">{event.name}</p>
-                                  <p className="text-sm text-muted-foreground">{event.city}</p>
-                                </div>
-                              </TableCell>
-                              <TableCell>
-                                <p className="font-medium">
-                                  {event.organizers?.business_name || "Unknown"}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                  {event.profiles?.email || ""}
-                                </p>
-                              </TableCell>
-                              <TableCell>{event.category}</TableCell>
-                              <TableCell>
-                                <Badge variant={config.variant}>{config.label}</Badge>
-                              </TableCell>
-                              <TableCell>
-                                {format(new Date(event.starts_at), "MMM d, yyyy")}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex items-center justify-end gap-1">
-                                  {eventStatuses
-                                    .filter((s) => s !== event.status)
-                                    .map((status) => (
+                            <>
+                              <TableRow key={event.id}>
+                                <TableCell>
+                                  <div>
+                                    <p className="font-medium">{event.name}</p>
+                                    <p className="text-sm text-muted-foreground">{event.city}</p>
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <p className="font-medium">
+                                    {event.organizers?.business_name || "Unknown"}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {event.profiles?.email || ""}
+                                  </p>
+                                </TableCell>
+                                <TableCell>{event.category}</TableCell>
+                                <TableCell>
+                                  <Badge variant={config.variant}>{config.label}</Badge>
+                                </TableCell>
+                                <TableCell>
+                                  {format(new Date(event.starts_at), "MMM d, yyyy")}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <div className="flex items-center justify-end gap-1">
+                                    {eventStatuses
+                                      .filter((s) => s !== event.status)
+                                      .map((status) => (
+                                        <Button
+                                          key={status}
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={async () => {
+                                            try {
+                                              await updateEventStatusFn({
+                                                data: { eventId: event.id, status },
+                                              });
+                                              toast.success(`Event marked ${status}`);
+                                              await queryClient.invalidateQueries({
+                                                queryKey: ["admin-events"],
+                                              });
+                                            } catch (err) {
+                                              toast.error(
+                                                err instanceof Error
+                                                  ? err.message
+                                                  : "Failed to update status",
+                                              );
+                                            }
+                                          }}
+                                        >
+                                          {status}
+                                        </Button>
+                                      ))}
+                                    {event.status === "draft" && (
                                       <Button
-                                        key={status}
-                                        variant="outline"
+                                        key="edit"
+                                        variant="secondary"
                                         size="sm"
-                                        onClick={async () => {
-                                          try {
-                                            await updateEventStatusFn({
-                                              data: { eventId: event.id, status },
-                                            });
-                                            toast.success(`Event marked ${status}`);
-                                            await queryClient.invalidateQueries({
-                                              queryKey: ["admin-events"],
-                                            });
-                                          } catch (err) {
-                                            toast.error(
-                                              err instanceof Error
-                                                ? err.message
-                                                : "Failed to update status",
-                                            );
-                                          }
+                                        onClick={() => {
+                                          setEditEventId(event.id);
+                                          setEditFormData({
+                                            name: event.name,
+                                            description: event.description,
+                                            category: event.category,
+                                            starts_at: event.starts_at.slice(0, 16),
+                                            ends_at: event.ends_at?.slice(0, 16) || "",
+                                            venue: event.venue,
+                                            address: event.address,
+                                            city: event.city,
+                                            banner_url: event.banner_url ?? "",
+                                          });
+                                          setEditDialogOpen(true);
                                         }}
                                       >
-                                        {status}
+                                        Edit
                                       </Button>
-                                    ))}
-                                  {event.status === "draft" && (
-                                    <Button
-                                      key="edit"
-                                      variant="secondary"
-                                      size="sm"
-                                      onClick={() => {
-                                        toast.info("Edit functionality available via API");
-                                      }}
-                                    >
-                                      Edit
-                                    </Button>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
+                                    )}
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            </>
                           );
                         })}
                       </TableBody>
@@ -906,223 +946,6 @@ function AdminDashboard() {
               )}
             </CardContent>
           </Card>
-
-          <Dialog open={createEventDialogOpen} onOpenChange={setCreateEventDialogOpen}>
-            <DialogContent className="max-w-[90vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Create New Event</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleCreateEventSubmit} className="space-y-4 p-4 sm:p-6">
-                <div className="space-y-2">
-                  <Label htmlFor="admin-event-name">Event Name</Label>
-                  <Input
-                    id="admin-event-name"
-                    value={createEventFormData.name}
-                    onChange={(e) =>
-                      setCreateEventFormData({ ...createEventFormData, name: e.target.value })
-                    }
-                    required
-                    placeholder="e.g., Afrobeats Festival Lagos"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="admin-event-description">Description</Label>
-                  <Textarea
-                    id="admin-event-description"
-                    className="min-h-[100px] sm:min-h-[120px]"
-                    value={createEventFormData.description}
-                    onChange={(e) =>
-                      setCreateEventFormData({
-                        ...createEventFormData,
-                        description: e.target.value,
-                      })
-                    }
-                    required
-                    placeholder="Describe your event..."
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="admin-event-organizer">Organizer</Label>
-                  <Select
-                    value={createEventFormData.organizer_id}
-                    onValueChange={(v) =>
-                      setCreateEventFormData({ ...createEventFormData, organizer_id: v })
-                    }
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select organizer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {organizersData?.map((org) => (
-                        <SelectItem key={org.id} value={org.id}>
-                          {org.business_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="admin-event-category">Category</Label>
-                  <Select
-                    value={createEventFormData.category}
-                    onValueChange={(v) =>
-                      setCreateEventFormData({ ...createEventFormData, category: v })
-                    }
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((c) => (
-                        <SelectItem key={c} value={c}>
-                          {c}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="admin-event-starts_at">Start Date & Time</Label>
-                    <Input
-                      id="admin-event-starts_at"
-                      type="datetime-local"
-                      value={createEventFormData.starts_at}
-                      onChange={(e) =>
-                        setCreateEventFormData({
-                          ...createEventFormData,
-                          starts_at: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="admin-event-ends_at">End Date & Time</Label>
-                    <Input
-                      id="admin-event-ends_at"
-                      type="datetime-local"
-                      value={createEventFormData.ends_at}
-                      onChange={(e) =>
-                        setCreateEventFormData({ ...createEventFormData, ends_at: e.target.value })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="admin-event-venue">Venue</Label>
-                  <Input
-                    id="admin-event-venue"
-                    value={createEventFormData.venue}
-                    onChange={(e) =>
-                      setCreateEventFormData({ ...createEventFormData, venue: e.target.value })
-                    }
-                    required
-                    placeholder="e.g., Eko Convention Center"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="admin-event-address">Address</Label>
-                    <Input
-                      id="admin-event-address"
-                      value={createEventFormData.address}
-                      onChange={(e) =>
-                        setCreateEventFormData({ ...createEventFormData, address: e.target.value })
-                      }
-                      placeholder="e.g., Plot 1415, Adetokunbo Ademola St, Victoria Island"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="admin-event-city">City</Label>
-                    <Input
-                      id="admin-event-city"
-                      value={createEventFormData.city}
-                      onChange={(e) =>
-                        setCreateEventFormData({ ...createEventFormData, city: e.target.value })
-                      }
-                      placeholder="Lagos"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="admin-event-banner">Event Poster</Label>
-                  <div className="space-y-2">
-                    <div
-                      className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
-                      onClick={() => document.getElementById("admin-event-banner")?.click()}
-                    >
-                      <Input
-                        id="admin-event-banner"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        className="hidden"
-                        onChange={handleBannerUpload}
-                        disabled={uploadingBanner}
-                      />
-                      {createEventFormData.banner_url ? (
-                        <>
-                          <div className="relative max-w-xs">
-                            <img
-                              src={createEventFormData.banner_url}
-                              alt="Preview"
-                              className="w-full h-auto rounded-lg border border-border"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setCreateEventFormData({ ...createEventFormData, banner_url: "" });
-                              }}
-                              className="absolute top-2 right-2 p-1 bg-destructive/90 text-destructive-foreground rounded-full hover:bg-destructive transition-colors"
-                              aria-label="Remove poster"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                          <p className="text-sm text-muted-foreground mt-2">
-                            Click to change poster
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">
-                            Click to upload poster (max 5MB)
-                          </p>
-                          <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
-                        </>
-                      )}
-                    </div>
-                    {uploadingBanner && (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Uploading...
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <DialogFooter className="flex-col sm:flex-row gap-3 w-full">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full sm:w-auto"
-                    onClick={() => setCreateEventDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={eventsLoading} className="w-full sm:w-auto">
-                    Create Event
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
         </TabsContent>
 
         <TabsContent value="orders" className="mt-6">
@@ -1654,6 +1477,445 @@ function AdminDashboard() {
       </Tabs>
 
       <Toaster position="bottom-right" />
+
+      {/* Create Event Dialog */}
+      <Dialog open={createEventDialogOpen} onOpenChange={setCreateEventDialogOpen}>
+        <DialogContent className="max-w-[90vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create New Event</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateEventSubmit} className="space-y-4 p-4 sm:p-6">
+            <div className="space-y-2">
+              <Label htmlFor="admin-event-name">Event Name</Label>
+              <Input
+                id="admin-event-name"
+                value={createEventFormData.name}
+                onChange={(e) =>
+                  setCreateEventFormData({ ...createEventFormData, name: e.target.value })
+                }
+                required
+                placeholder="e.g., Afrobeats Festival Lagos"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-event-description">Description</Label>
+              <Textarea
+                id="admin-event-description"
+                className="min-h-[100px] sm:min-h-[120px]"
+                value={createEventFormData.description}
+                onChange={(e) =>
+                  setCreateEventFormData({
+                    ...createEventFormData,
+                    description: e.target.value,
+                  })
+                }
+                required
+                placeholder="Describe your event..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-event-organizer">Organizer</Label>
+              <Select
+                value={createEventFormData.organizer_id}
+                onValueChange={(v) =>
+                  setCreateEventFormData({ ...createEventFormData, organizer_id: v })
+                }
+                required
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select organizer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {organizersData?.map((org) => (
+                    <SelectItem key={org.id} value={org.id}>
+                      {org.business_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-event-category">Category</Label>
+              <Select
+                value={createEventFormData.category}
+                onValueChange={(v) =>
+                  setCreateEventFormData({ ...createEventFormData, category: v })
+                }
+                required
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="admin-event-starts_at">Start Date & Time</Label>
+                <Input
+                  id="admin-event-starts_at"
+                  type="datetime-local"
+                  value={createEventFormData.starts_at}
+                  onChange={(e) =>
+                    setCreateEventFormData({
+                      ...createEventFormData,
+                      starts_at: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admin-event-ends_at">End Date & Time</Label>
+                <Input
+                  id="admin-event-ends_at"
+                  type="datetime-local"
+                  value={createEventFormData.ends_at}
+                  onChange={(e) =>
+                    setCreateEventFormData({ ...createEventFormData, ends_at: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-event-venue">Venue</Label>
+              <Input
+                id="admin-event-venue"
+                value={createEventFormData.venue}
+                onChange={(e) =>
+                  setCreateEventFormData({ ...createEventFormData, venue: e.target.value })
+                }
+                required
+                placeholder="e.g., Eko Convention Center"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="admin-event-address">Address</Label>
+                <Input
+                  id="admin-event-address"
+                  value={createEventFormData.address}
+                  onChange={(e) =>
+                    setCreateEventFormData({ ...createEventFormData, address: e.target.value })
+                  }
+                  placeholder="e.g., Plot 1415, Adetokunbo Ademola St, Victoria Island"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admin-event-city">City</Label>
+                <Input
+                  id="admin-event-city"
+                  value={createEventFormData.city}
+                  onChange={(e) =>
+                    setCreateEventFormData({ ...createEventFormData, city: e.target.value })
+                  }
+                  placeholder="Lagos"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-event-banner">Event Poster</Label>
+              <div className="space-y-2">
+                <div
+                  className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+                  onClick={() => document.getElementById("admin-event-banner")?.click()}
+                >
+                  <Input
+                    id="admin-event-banner"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={handleBannerUpload}
+                    disabled={uploadingBanner}
+                  />
+                  {createEventFormData.banner_url ? (
+                    <>
+                      <div className="relative max-w-xs">
+                        <img
+                          src={createEventFormData.banner_url}
+                          alt="Preview"
+                          className="w-full h-auto rounded-lg border border-border"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCreateEventFormData({ ...createEventFormData, banner_url: "" });
+                          }}
+                          className="absolute top-2 right-2 p-1 bg-destructive/90 text-destructive-foreground rounded-full hover:bg-destructive transition-colors"
+                          aria-label="Remove poster"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Click to change poster
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        Click to upload poster (max 5MB)
+                      </p>
+                      <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
+                    </>
+                  )}
+                </div>
+                {uploadingBanner && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Uploading...
+                  </div>
+                )}
+              </div>
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-3 w-full">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => setCreateEventDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={eventsLoading} className="w-full sm:w-auto">
+                Create Event
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Event Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-[90vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Event</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleEditEventSubmit} className="space-y-4 p-4 sm:p-6">
+            <input type="hidden" value={editEventId || ""} name="eventId" />
+            <div className="space-y-2">
+              <Label htmlFor="edit-event-name">Event Name</Label>
+              <Input
+                id="edit-event-name"
+                value={editFormData.name}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, name: e.target.value })
+                }
+                required
+                placeholder="e.g., Afrobeats Festival Lagos"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-event-description">Description</Label>
+              <Textarea
+                id="edit-event-description"
+                className="min-h-[100px] sm:min-h-[120px]"
+                value={editFormData.description}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    description: e.target.value,
+                  })
+                }
+                required
+                placeholder="Describe your event..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-event-category">Category</Label>
+              <Select
+                value={editFormData.category}
+                onValueChange={(v) =>
+                  setEditFormData({ ...editFormData, category: v })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-event-starts_at">Start Date & Time</Label>
+                <Input
+                  id="edit-event-starts_at"
+                  type="datetime-local"
+                  value={editFormData.starts_at}
+                  onChange={(e) =>
+                    setEditFormData({
+                      ...editFormData,
+                      starts_at: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-event-ends_at">End Date & Time</Label>
+                <Input
+                  id="edit-event-ends_at"
+                  type="datetime-local"
+                  value={editFormData.ends_at}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, ends_at: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-event-venue">Venue</Label>
+              <Input
+                id="edit-event-venue"
+                value={editFormData.venue}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, venue: e.target.value })
+                }
+                required
+                placeholder="e.g., Eko Convention Center"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-event-address">Address</Label>
+                <Input
+                  id="edit-event-address"
+                  value={editFormData.address}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, address: e.target.value })
+                  }
+                  placeholder="e.g., Plot 1415, Adetokunbo Ademola St, Victoria Island"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-event-city">City</Label>
+                <Input
+                  id="edit-event-city"
+                  value={editFormData.city}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, city: e.target.value })
+                  }
+                  placeholder="Lagos"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-event-banner">Event Poster</Label>
+              <div className="space-y-2">
+                <div
+                  className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+                  onClick={() => document.getElementById("edit-event-banner")?.click()}
+                >
+                  <Input
+                    id="edit-event-banner"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingBanner(true);
+                      const formData = new FormData();
+                      formData.append("file", file);
+                      fetch("/api/upload", {
+                        method: "POST",
+                        credentials: "include",
+                        body: formData,
+                      })
+                        .then((res) => res.json())
+                        .then((data) => {
+                          if (!res.ok) throw new Error(data.error || "Upload failed");
+                          setEditFormData({ ...editFormData, banner_url: data.url });
+                          toast.success("Poster uploaded successfully");
+                        })
+                        .catch((err) => {
+                          toast.error(
+                            err instanceof Error ? err.message : "Failed to upload poster"
+                          );
+                        })
+                        .finally(() => setUploadingBanner(false));
+                      e.target.value = "";
+                    }}
+                    disabled={uploadingBanner}
+                  />
+                  {editFormData.banner_url ? (
+                    <>
+                      <div className="relative max-w-xs">
+                        <img
+                          src={editFormData.banner_url}
+                          alt="Preview"
+                          className="w-full h-auto rounded-lg border border-border"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditFormData({ ...editFormData, banner_url: "" });
+                          }}
+                          className="absolute top-2 right-2 p-1 bg-destructive/90 text-destructive-foreground rounded-full hover:bg-destructive transition-colors"
+                          aria-label="Remove poster"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Click to change poster
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        Click to upload poster (max 5MB)
+                      </p>
+                      <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF</p>
+                    </>
+                  )}
+                </div>
+                {uploadingBanner && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Uploading...
+                  </div>
+                )}
+              </div>
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-3 w-full">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => setEditDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={eventsLoading} className="w-full sm:w-auto">
+                Update Event
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { getAuth } from "@/lib/auth";
 import { db } from "@/lib/db-http";
 import { sql } from "drizzle-orm";
+import { resolveProfileId } from "@/lib/authz";
 
 function UploadApiComponent() {
   return null;
@@ -31,35 +32,43 @@ export const Route = createFileRoute("/api/upload")({
             });
           }
 
-          // Check if user is admin or organizer
-          const profileResult = await db.execute(sql`
-            SELECT upm.profile_id, ur.role
-            FROM user_profile_map upm
-            LEFT JOIN user_roles ur ON ur.user_id = upm.profile_id
-            WHERE upm.user_id = ${session.user.id}
-          `);
+           // Check if user is admin or organizer
+           const profileResult = await db.execute(sql`
+             SELECT upm.profile_id, ur.role
+             FROM user_profile_map upm
+             LEFT JOIN user_roles ur ON ur.user_id = upm.profile_id
+             WHERE upm.user_id = ${session.user.id}
+           `);
 
-          const isAdmin =
-            profileResult.rows?.some(
-              (r: { role: string }) => r.role === "admin",
-            ) ?? false;
-          const isOrganizer =
-            profileResult.rows?.some(
-              (r: { role: string }) => r.role === "organizer" || r.role === "admin",
-            ) ?? false;
-          const isCustomer =
-            profileResult.rows?.some(
-              (r: { role: string }) => r.role === "customer",
-            ) ?? false;
+           const isAdmin =
+             profileResult.rows?.some(
+               (r: { role: string }) => r.role === "admin",
+             ) ?? false;
+           const isOrganizer =
+             profileResult.rows?.some(
+               (r: { role: string }) => r.role === "organizer" || r.role === "admin",
+             ) ?? false;
+           const isCustomer =
+             profileResult.rows?.some(
+               (r: { role: string }) => r.role === "customer",
+             ) ?? false;
 
-          if (!isAdmin && !isOrganizer && !isCustomer) {
-            return new Response(JSON.stringify({ error: "Organizer or admin access required" }), {
-              status: 403,
-              headers: { "Content-Type": "application/json" },
-            });
-          }
+           if (!isAdmin && !isOrganizer && !isCustomer) {
+             return new Response(JSON.stringify({ error: "Organizer or admin access required" }), {
+               status: 403,
+               headers: { "Content-Type": "application/json" },
+             });
+           }
 
-          const profileId = profileResult.rows[0]?.profile_id;
+           const profileId = await resolveProfileId(session.user.id);
+
+           if (!profileId) {
+             console.error("[Upload API] No profile mapping found for user:", session.user.id);
+             return new Response(JSON.stringify({ error: "User profile not found. Please complete onboarding." }), {
+               status: 403,
+               headers: { "Content-Type": "application/json" },
+             });
+           }
 
           const contentType = request.headers.get("content-type");
           if (!contentType?.includes("multipart/form-data")) {
@@ -107,7 +116,7 @@ export const Route = createFileRoute("/api/upload")({
           }
 
           // Upload to Neon PostgreSQL
-          const uploadResult = await uploadToDatabase(file, profileId ?? session.user.id);
+          const uploadResult = await uploadToDatabase(file, profileId);
 
           if (!uploadResult.success) {
             return new Response(JSON.stringify({ error: uploadResult.error }), {
