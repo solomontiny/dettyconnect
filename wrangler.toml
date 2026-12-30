@@ -9,8 +9,11 @@ directory = ".output.build/public"
 [vars]
 VITE_BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
 BETTER_AUTH_URL = "https://dettyconnect.scotttinys.workers.dev"
-BETTER_AUTH_SECRET = "production-secret-change-really-this-time"
-DATABASE_URL = "postgresql://neondb_owner:npg_gFM2E0XWIDcb@ep-falling-snow-bbr7xrvp-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require"
 NODE_ENV = "production"
+
+# The following secrets MUST be set as Cloudflare Worker encrypted secrets,
+# NOT as plain [vars]. Set them via the Cloudflare dashboard or `npx wrangler secret put`.
+# See: https://developers.cloudflare.com/workers/secrets/
+# DATABASE_URL BETTER_AUTH_SECRET
 
 main = ".output.build/server/index.mjs"
